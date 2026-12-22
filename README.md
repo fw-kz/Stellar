@@ -49,7 +49,7 @@ Titles show their logo where one exists, English first. [ani.zip](https://api.an
 - English text throughout
 - Show info from AniList instead of Bangumi, with title artwork
 - No built-in source list, schedule, app updater, Bangumi sync or Bangumi discussions
-- Live comments no longer match automatically; they can be chosen by title in the player
+- Live comments are off by default and no longer match automatically. They come from DanDanPlay, which needs an [AppId and AppSecret](https://doc.dandanplay.com/open). This folder has none, so comments will not load until you build with your own (`DANDANAPI_APPID` and `DANDANAPI_KEY`, passed with `--dart-define`)
 - iPhone only: other devices' code, packages, settings and player controls removed
 - Needs iOS 15 or later
 
