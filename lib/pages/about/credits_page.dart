@@ -52,12 +52,6 @@ class CreditsPage extends StatelessWidget {
                   url: 'https://www.thetvdb.com',
                 ),
                 AboutLinkTile(
-                  icon: Icons.subtitles_rounded,
-                  title: 'DanDanPlay',
-                  subtitle: 'Live comments',
-                  url: ApiEndpoints.dandanIndex,
-                ),
-                AboutLinkTile(
                   icon: Icons.image_search_rounded,
                   title: 'trace.moe',
                   subtitle: 'Image search',

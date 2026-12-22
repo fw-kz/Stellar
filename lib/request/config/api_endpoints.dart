@@ -38,9 +38,6 @@ class ApiEndpoints {
   static const String latestAppMirror =
       '$bangumiMirrorDomain/kazumi/v1/app/latest';
 
-  /// 弹弹官网
-  static const String dandanIndex = 'https://www.dandanplay.com/';
-
   /// Bangumi 官网
   static const String bangumiIndex = 'https://bangumi.tv/';
 
@@ -116,21 +113,6 @@ class ApiEndpoints {
   /// 番剧角色评论
   static const String bangumiCharacterCommentsByIDNext =
       '/p1/characters/{0}/comments';
-
-  /// DanDanPlay API Domain
-  static const String dandanAPIDomain = 'https://api.dandanplay.net';
-
-  /// 获取弹幕
-  static const String dandanAPIComment = "/api/v2/comment/";
-
-  /// 检索弹弹番剧元数据
-  static const String dandanAPISearchEpisodes = "/api/v2/search/episodes";
-
-  /// 获取弹弹番剧元数据
-  static const String dandanAPIInfo = "/api/v2/bangumi/";
-
-  /// 获取弹弹番剧元数据（通过BGM番剧ID）
-  static const String dandanAPIInfoByBgmBangumiId = "/api/v2/bangumi/bgmtv/{0}";
 
   /// 图片识别番剧
   static const String traceApi = 'https://api.trace.moe/search';

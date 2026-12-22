@@ -42,7 +42,6 @@ dependencies:
   xpath_selector_html_parser: ^3.0.1
   json_path: ^0.9.0
 
-  canvas_danmaku: ^0.3.3
   webdav_client: ^1.2.2
   dlna_dart: ^0.1.1
   logger: ^2.6.2
@@ -52,7 +51,6 @@ dependencies:
   screen_brightness_ios: ^2.1.2
   screen_brightness_platform_interface: ^2.1.0
   synchronized: any
-  flutter_svg: ^2.2.3
   antlr4: ^4.13.2
   fl_chart: ^1.1.1
   skeletonizer: ^2.1.2

@@ -190,13 +190,13 @@ abstract class _PlayerSyncPlayController with Store {
             return;
           }
           final String sender = (message['username'] ?? '').toString();
-          final String text = (message['message'] ?? '').toString();
-          final bool fromRemote = message['username'] != username;
-
+          // The server repeats our own messages, already shown when sent. It
+          // may also have changed our name to keep it unique.
+          if (sender == (client.username ?? username)) return;
           emitChatMessage(
             username: sender,
-            message: text,
-            fromRemote: fromRemote,
+            message: (message['message'] ?? '').toString(),
+            fromRemote: true,
           );
         },
         onError: (error) {
@@ -319,12 +319,23 @@ abstract class _PlayerSyncPlayController with Store {
         () => client.sendSyncPlaySyncRequest(doSeek: doSeek));
   }
 
-  Future<void> sendChatMessage(String message) async {
+  /// Whether the message went out to the room.
+  Future<bool> sendChatMessage(String message) async {
     final client = syncplayController;
-    if (client == null) {
-      return;
+    if (client == null || syncplayRoom.isEmpty) {
+      return false;
     }
-    await _runBestEffortSync(() => client.sendChatMessage(message));
+    try {
+      await client.sendChatMessage(message);
+    } on SyncplayConnectionException {
+      return false;
+    }
+    emitChatMessage(
+      username: client.username ?? '',
+      message: message,
+      fromRemote: false,
+    );
+    return true;
   }
 
   Future<void> _runBestEffortSync(Future<void> Function() operation) async {

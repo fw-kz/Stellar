@@ -45,15 +45,14 @@ class _SyncSettingsPageState extends State<SyncSettingsPage> {
                 GStorage.getSetting(SettingsKeys.webDavEnable);
             final hasSyncContent =
                 GStorage.getSetting(SettingsKeys.webDavEnableHistory) ||
-                    GStorage.getSetting(SettingsKeys.webDavEnableCollect) ||
-                    GStorage.getSetting(SettingsKeys.webDavEnableDanmakuShield);
+                    GStorage.getSetting(SettingsKeys.webDavEnableCollect);
             final colors = Theme.of(context).colorScheme;
             final cards = [
               _SyncServiceCard(
                 title: 'Sync devices',
                 service: 'WebDAV',
                 description: 'Carry on watching on another device through your own cloud storage.',
-                content: 'History · Library · Comment filters',
+                content: 'History · Library',
                 icon: Icons.devices_rounded,
                 color: colors.tertiaryContainer,
                 onColor: colors.onTertiaryContainer,

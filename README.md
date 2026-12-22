@@ -48,8 +48,8 @@ Titles show their logo where one exists, English first. [ani.zip](https://api.an
 - New Discover and title pages, glass tab bar and player controls, black theme and a new icon
 - English text throughout
 - Show info from AniList instead of Bangumi, with title artwork
-- No built-in source list, schedule, app updater, Bangumi sync or Bangumi discussions
-- Live comments are off by default and no longer match automatically. They come from DanDanPlay, which needs an [AppId and AppSecret](https://doc.dandanplay.com/open). This folder has none, so comments will not load until you build with your own (`DANDANAPI_APPID` and `DANDANAPI_KEY`, passed with `--dart-define`)
+- No built-in source list, schedule, live comments, app updater, Bangumi sync or Bangumi discussions
+- Watch Together chat has its own message box, and messages show over the video
 - iPhone only: other devices' code, packages, settings and player controls removed
 - Needs iOS 15 or later
 

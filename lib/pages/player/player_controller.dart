@@ -4,7 +4,6 @@ import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/services/player/external_playback_launcher.dart';
-import 'package:kazumi/pages/player/controller/player_danmaku_controller.dart';
 import 'package:kazumi/pages/player/controller/player_debug_controller.dart';
 import 'package:kazumi/pages/player/controller/player_models.dart';
 import 'package:kazumi/pages/player/controller/player_seek_controller.dart';
@@ -16,23 +15,13 @@ import 'package:kazumi/pages/player/controller/player_syncplay_controller.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
-import 'package:kazumi/pages/download/download_controller.dart';
 import 'package:kazumi/services/player/audio_controller.dart';
 import 'package:kazumi/utils/async_session.dart';
 
 export 'package:kazumi/pages/player/controller/player_models.dart';
 
 class PlayerController implements Disposable {
-  PlayerController(
-    this.shaderAssetService,
-    DownloadController downloadController,
-    this.audioController,
-  ) {
-    danmaku = PlayerDanmakuController(
-      isLocalPlayback: () => isLocalPlayback,
-      downloadController: downloadController,
-    );
-  }
+  PlayerController(this.shaderAssetService, this.audioController);
 
   final ShaderAssetService shaderAssetService;
   final AudioController audioController;
@@ -41,7 +30,6 @@ class PlayerController implements Disposable {
   final PlayerPanelController panel = PlayerPanelController();
   final PlayerDebugController debug = PlayerDebugController();
 
-  late final PlayerDanmakuController danmaku;
   late final PlayerPlaybackController playback = PlayerPlaybackController(
     shaderAssetService: shaderAssetService,
     debug: debug,
@@ -62,7 +50,6 @@ class PlayerController implements Disposable {
   );
   late final PlayerSeekController seeking = PlayerSeekController(
     playback: playback,
-    danmaku: danmaku,
     pause: pause,
     play: play,
     onSeekCompleted: _onSeekCompleted,
@@ -75,7 +62,6 @@ class PlayerController implements Disposable {
 
   late int bangumiId;
   late int currentEpisode;
-  late int currentDanmakuEpisodeNumber;
   late int currentRoad;
   late String referer;
   String? coverUrl;
@@ -154,7 +140,6 @@ class PlayerController implements Disposable {
     isLocalPlayback = params.isLocalPlayback;
     bangumiId = params.bangumiId;
     currentEpisode = params.episode;
-    currentDanmakuEpisodeNumber = params.danmakuEpisodeNumber;
     currentRoad = params.currentRoad;
     referer = params.referer;
 
@@ -265,13 +250,6 @@ class PlayerController implements Disposable {
 
   Future<void> setPlaybackSpeed(double playerSpeed) async {
     await playback.setPlaybackSpeed(playerSpeed);
-    try {
-      updateDanmakuSpeed();
-    } catch (_) {}
-  }
-
-  void updateDanmakuSpeed() {
-    danmaku.updateDanmakuSpeed(playback.playerSpeed);
   }
 
   Future<void> setVolume(double value) async {
@@ -305,7 +283,6 @@ class PlayerController implements Disposable {
   Future<void> pause({bool enableSync = true}) async {
     final player = playback.mediaPlayer;
     if (player == null) return;
-    danmaku.canvasController.pause();
     try {
       await player.pause();
     } catch (_) {
@@ -323,7 +300,6 @@ class PlayerController implements Disposable {
   Future<void> play({bool enableSync = true}) async {
     final player = playback.mediaPlayer;
     if (player == null) return;
-    danmaku.canvasController.resume();
     try {
       await player.play();
     } catch (_) {
@@ -449,9 +425,8 @@ class PlayerController implements Disposable {
     await syncplay.requestSync(doSeek: doSeek);
   }
 
-  Future<void> sendSyncPlayChatMessage(String message) async {
-    await syncplay.sendChatMessage(message);
-  }
+  Future<bool> sendSyncPlayChatMessage(String message) =>
+      syncplay.sendChatMessage(message);
 
   Future<void> exitSyncPlayRoom() async {
     await syncplay.exitRoom();

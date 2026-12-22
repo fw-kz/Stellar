@@ -1,11 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/modules/download/download_module.dart';
-import 'package:kazumi/pages/player/controller/player_models.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
 
 void main() {
   group('EpisodeRef', () {
-    test('online keeps list index for history and parses title for danmaku',
+    test('online keeps list index for history and parses title for discussions',
         () {
       final episode = EpisodeRef.online(
         listIndex: 1,
@@ -15,7 +14,7 @@ void main() {
       );
 
       expect(episode.historyEpisodeNumber, 1);
-      expect(episode.danmakuEpisodeNumber, 13);
+      expect(episode.discussionEpisodeNumber, 13);
       expect(episode.sortNumber, 13);
       expect(episode.originalRoadIndex, 0);
       expect(episode.pageUrl, '/episode/13');
@@ -31,12 +30,12 @@ void main() {
       );
 
       expect(episode.historyEpisodeNumber, 2);
-      expect(episode.danmakuEpisodeNumber, 2);
+      expect(episode.discussionEpisodeNumber, 2);
       expect(episode.sortNumber, isNull);
       expect(episode.originalRoadIndex, 1);
     });
 
-    test('offline uses downloaded episode number for history and danmaku', () {
+    test('offline uses downloaded episode number for history and discussions', () {
       const episode = EpisodeRef.offline(
         listIndex: 1,
         roadIndex: 0,
@@ -47,32 +46,12 @@ void main() {
       );
 
       expect(episode.historyEpisodeNumber, 13);
-      expect(episode.danmakuEpisodeNumber, 13);
+      expect(episode.discussionEpisodeNumber, 13);
       expect(episode.sortNumber, 13);
       expect(episode.originalRoadIndex, 2);
       expect(episode.listIndex, 1);
       expect(episode.pageUrl, '/episode/13');
     });
-  });
-
-  test('PlaybackInitParams carries danmaku episode independently', () {
-    const params = PlaybackInitParams(
-      videoUrl: 'file:///tmp/video.mp4',
-      offset: 0,
-      isLocalPlayback: true,
-      bangumiId: 1,
-      pluginName: 'plugin',
-      episode: 1,
-      danmakuEpisodeNumber: 13,
-      httpHeaders: {},
-      adBlockerEnabled: false,
-      episodeTitle: '第13话',
-      referer: '',
-      currentRoad: 0,
-    );
-
-    expect(params.episode, 1);
-    expect(params.danmakuEpisodeNumber, 13);
   });
 
   group('OfflineRoadListSnapshot', () {

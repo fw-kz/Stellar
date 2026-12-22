@@ -6,9 +6,9 @@ import 'package:kazumi/pages/player/super_resolution_dialog.dart';
 import 'package:kazumi/pages/player/player_panel_hold.dart';
 import 'package:kazumi/pages/player/player_gesture_detector.dart';
 import 'package:kazumi/pages/player/player_screenshot_feedback_overlay.dart';
+import 'package:kazumi/pages/player/syncplay_chat.dart';
 import 'package:kazumi/pages/player/syncplay_sheet.dart';
 import 'package:kazumi/utils/constants.dart';
-import 'package:kazumi/utils/theme.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/sync/webdav.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
@@ -16,17 +16,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
-import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/pages/player/video_details_sheet.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/services/storage/storage.dart';
-import 'package:kazumi/modules/danmaku/danmaku_module.dart';
-import 'package:kazumi/pages/player/danmaku_source_sheet.dart';
 import 'package:kazumi/pages/player/player_item_surface.dart';
 import 'package:mobx/mobx.dart' as mobx;
-import 'package:kazumi/pages/my/my_controller.dart';
 import 'package:saver_gallery/saver_gallery.dart';
 import 'package:kazumi/services/player/audio_controller.dart';
 
@@ -68,7 +64,6 @@ class _PlayerItemState extends State<PlayerItem>
   late final VideoPageController videoPageController =
       widget.videoPageController;
   final HistoryController historyController = inject<HistoryController>();
-  final MyController myController = inject<MyController>();
   AudioController get _audioController => playerController.audioController;
   late final Map<String, PlayerShortcutAction> keyboardActions;
   late final Map<String, PlayerLongPressShortcutActions>
@@ -76,29 +71,6 @@ class _PlayerItemState extends State<PlayerItem>
 
   late bool webDavEnable;
   late bool webDavEnableHistory;
-
-  final _danmuKey = GlobalKey();
-  late bool _border;
-  late double _opacity;
-  double get _fontSize => GStorage.getSetting(
-        SettingsKeys.danmakuFontSize,
-        context: SettingContext(
-          compactLayout: MediaQuery.sizeOf(context).shortestSide < 600,
-        ),
-      );
-  late double _danmakuArea;
-  late bool _hideTop;
-  late bool _hideBottom;
-  late bool _hideScroll;
-  late bool _massiveMode;
-  late bool _danmakuColor;
-  late bool _danmakuBiliBiliSource;
-  late bool _danmakuGamerSource;
-  late bool _danmakuDanDanSource;
-  late double _danmakuDuration;
-  late double _danmakuLineHeight;
-  late int _danmakuFontWeight;
-  late double _danmakuBorderSize;
 
   late bool autoPlayNext;
   late bool backgroundPlayback;
@@ -110,8 +82,6 @@ class _PlayerItemState extends State<PlayerItem>
   Timer? hideTimer;
   Timer? playerTimer;
   Timer? _adjustmentHudHideTimer;
-  late final StreamSubscription<Duration> _danmakuPositionSubscription;
-  late Duration _lastDanmakuPosition;
   final Set<PlayerPanelHold> _playerPanelHolds = <PlayerPanelHold>{};
   int _openPlayerMenuCount = 0;
   PlayerPanelHold? _progressBarDragHold;
@@ -134,13 +104,7 @@ class _PlayerItemState extends State<PlayerItem>
           await playerController.pause(enableSync: false);
         } catch (_) {}
       }
-      return;
     }
-    try {
-      if (playerController.playback.playerPlaying) {
-        playerController.danmaku.canvasController.resume();
-      }
-    } catch (_) {}
   }
 
   void _initKeyboardActions() {
@@ -157,7 +121,6 @@ class _PlayerItemState extends State<PlayerItem>
       'screenshot': handleScreenshot,
       'skip': skipOP,
       'exitfullscreen': () => handleShortcutExitFullscreen(),
-      'toggledanmaku': () => handleDanmaku(),
       'speed1': () => setPlaybackSpeed(1.0),
       'speed2': () => setPlaybackSpeed(2.0),
       'speed3': () => setPlaybackSpeed(3.0),
@@ -317,21 +280,6 @@ class _PlayerItemState extends State<PlayerItem>
     );
   }
 
-  void handleDanmaku() {
-    playerController.danmaku.canvasController.clear();
-    if (playerController.danmaku.danmakuOn) {
-      playerController.danmaku.setDanmakuEnabled(false);
-      GStorage.putSetting(SettingsKeys.danmakuEnabledByDefault, false);
-      return;
-    }
-    if (playerController.danmaku.danDanmakus.isEmpty) {
-      showDanmakuSwitch();
-      return;
-    }
-    playerController.danmaku.setDanmakuEnabled(true);
-    GStorage.putSetting(SettingsKeys.danmakuEnabledByDefault, true);
-  }
-
   Future<void> _syncHistoryWithWebDav() async {
     if (webDavEnable && webDavEnableHistory) {
       try {
@@ -414,7 +362,6 @@ class _PlayerItemState extends State<PlayerItem>
   void _handleFullscreenChange() async {
     playerController.panel.lockPanel = false;
     _releasePlayerPanelHolds();
-    playerController.danmaku.canvasController.clear();
 
     await _syncHistoryWithWebDav();
   }
@@ -665,68 +612,6 @@ class _PlayerItemState extends State<PlayerItem>
     hideTimer = null;
   }
 
-  bool _isDanmakuSourceEnabled(DanmakuEntry danmaku) {
-    if (!_danmakuBiliBiliSource && danmaku.source.contains('BiliBili')) {
-      return false;
-    }
-    if (!_danmakuGamerSource && danmaku.source.contains('Gamer')) {
-      return false;
-    }
-    if (!_danmakuDanDanSource &&
-        !(danmaku.source.contains('BiliBili') ||
-            danmaku.source.contains('Gamer'))) {
-      return false;
-    }
-    return true;
-  }
-
-  DanmakuItemType _danmakuItemType(DanmakuEntry danmaku) {
-    if (danmaku.type == 4) {
-      return DanmakuItemType.bottom;
-    }
-    if (danmaku.type == 5) {
-      return DanmakuItemType.top;
-    }
-    return DanmakuItemType.scroll;
-  }
-
-  // Wall-clock playback beyond which a position change is a jump.
-  static const _maxPlaybackStep = Duration(milliseconds: 1500);
-
-  void _emitDanmakusPlayedTo(Duration position) {
-    final previous = _lastDanmakuPosition;
-    final step = position - previous;
-    if (step.abs() > _maxPlaybackStep * playerController.playback.playerSpeed) {
-      _lastDanmakuPosition = position;
-      playerController.danmaku.canvasController.clear();
-      return;
-    }
-    if (step <= Duration.zero) {
-      return;
-    }
-    _lastDanmakuPosition = position;
-    if (!playerController.playback.playerPlaying ||
-        playerController.playback.playerBuffering ||
-        !playerController.danmaku.danmakuOn) {
-      return;
-    }
-
-    for (final danmaku
-        in playerController.danmaku.danmakusPlayedBetween(previous, position)) {
-      if (!_isDanmakuSourceEnabled(danmaku) ||
-          myController.isDanmakuBlocked(danmaku.message)) {
-        continue;
-      }
-      playerController.danmaku.canvasController.addDanmaku(
-        DanmakuContentItem(
-          danmaku.message,
-          color: _danmakuColor ? danmaku.color : Colors.white,
-          type: _danmakuItemType(danmaku),
-        ),
-      );
-    }
-  }
-
   Timer getPlayerTimer() {
     return Timer.periodic(const Duration(seconds: 1), (timer) {
       playerController.syncPlaybackState();
@@ -777,16 +662,6 @@ class _PlayerItemState extends State<PlayerItem>
     });
   }
 
-  void showDanmakuSwitch() {
-    unawaited(showDanmakuSourceSheet(
-      context,
-      bangumiId: videoPageController.bangumiItem.id,
-      initialKeyword: videoPageController.title,
-      danmakuController: playerController.danmaku,
-      onBeforeApply: videoPageController.cancelAutomaticDanmakuLoad,
-    ));
-  }
-
   void showVideoInfo() {
     showVideoDetailsSheet(context, playerController: playerController);
   }
@@ -825,26 +700,6 @@ class _PlayerItemState extends State<PlayerItem>
     );
     webDavEnable = GStorage.getSetting(SettingsKeys.webDavEnable);
     webDavEnableHistory = GStorage.getSetting(SettingsKeys.webDavEnableHistory);
-    playerController.danmaku.setDanmakuEnabled(
-      GStorage.getSetting(SettingsKeys.danmakuEnabledByDefault),
-    );
-    _border = GStorage.getSetting(SettingsKeys.danmakuBorder);
-    _opacity = GStorage.getSetting(SettingsKeys.danmakuOpacity);
-    _danmakuArea = GStorage.getSetting(SettingsKeys.danmakuArea);
-    _hideTop = !GStorage.getSetting(SettingsKeys.danmakuTop);
-    _hideBottom = !GStorage.getSetting(SettingsKeys.danmakuBottom);
-    _hideScroll = !GStorage.getSetting(SettingsKeys.danmakuScroll);
-    _massiveMode = GStorage.getSetting(SettingsKeys.danmakuMassive);
-    _danmakuColor = GStorage.getSetting(SettingsKeys.danmakuColor);
-    _danmakuDuration = GStorage.getSetting(SettingsKeys.danmakuDuration);
-    _danmakuLineHeight = GStorage.getSetting(SettingsKeys.danmakuLineHeight);
-    _danmakuBiliBiliSource =
-        GStorage.getSetting(SettingsKeys.danmakuBiliBiliSource);
-    _danmakuGamerSource = GStorage.getSetting(SettingsKeys.danmakuGamerSource);
-    _danmakuDanDanSource =
-        GStorage.getSetting(SettingsKeys.danmakuDanDanSource);
-    _danmakuFontWeight = GStorage.getSetting(SettingsKeys.danmakuFontWeight);
-    _danmakuBorderSize = GStorage.getSetting(SettingsKeys.danmakuBorderSize);
     autoPlayNext = GStorage.getSetting(SettingsKeys.autoPlayNext);
     backgroundPlayback = GStorage.getSetting(SettingsKeys.backgroundPlayback);
     brightnessVolumeGesture =
@@ -855,9 +710,6 @@ class _PlayerItemState extends State<PlayerItem>
         GStorage.getSetting(SettingsKeys.defaultShortcutForwardPlaySpeed);
     unawaited(_bindAudioService());
     playerTimer = getPlayerTimer();
-    _lastDanmakuPosition = playerController.playback.playerPosition;
-    _danmakuPositionSubscription =
-        playerController.playback.positionStream.listen(_emitDanmakusPlayedTo);
     showVideoController();
   }
 
@@ -870,7 +722,6 @@ class _PlayerItemState extends State<PlayerItem>
     playerTimer?.cancel();
     hideTimer?.cancel();
     _adjustmentHudHideTimer?.cancel();
-    _danmakuPositionSubscription.cancel();
     _panelVisibilityController.dispose();
     _screenshotFeedbackController.dispose();
     playerController.panel.reset();
@@ -938,28 +789,17 @@ class _PlayerItemState extends State<PlayerItem>
                       ),
                     ),
                     Positioned.fill(
-                      child: DanmakuScreen(
-                        key: _danmuKey,
-                        createdController: (DanmakuController e) {
-                          playerController.danmaku.canvasController = e;
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            playerController.updateDanmakuSpeed();
-                          });
-                        },
-                        option: DanmakuOption(
-                          hideTop: _hideTop,
-                          hideScroll: _hideScroll,
-                          hideBottom: _hideBottom,
-                          area: _danmakuArea,
-                          opacity: _opacity,
-                          fontSize: _fontSize,
-                          fontFamily: AppleFont.forSize(_fontSize),
-                          // Speed scaling is applied after canvas creation.
-                          duration: _danmakuDuration,
-                          lineHeight: _danmakuLineHeight,
-                          strokeWidth: _border ? _danmakuBorderSize : 0.0,
-                          fontWeight: _danmakuFontWeight,
-                          massiveMode: _massiveMode,
+                      child: SafeArea(
+                        top: false,
+                        bottom: false,
+                        left: widget.fillsWindow,
+                        right: widget.fillsWindow,
+                        child: SyncPlayChatOverlay(
+                          messages: playerController.syncplay.chatStream,
+                          controlsVisible:
+                              playerController.panel.showVideoController &&
+                                  !playerController.panel.lockPanel,
+                          disableAnimations: widget.disableAnimations,
                         ),
                       ),
                     ),
@@ -974,7 +814,6 @@ class _PlayerItemState extends State<PlayerItem>
                             videoPageController: videoPageController,
                             onBackPressed: widget.onBackPressed,
                             setPlaybackSpeed: setPlaybackSpeed,
-                            showDanmakuSwitch: showDanmakuSwitch,
                             onToggleSidePanel: widget.onToggleSidePanel,
                             handleFullscreen: handleFullscreen,
                             handleProgressBarDragStart:
@@ -989,7 +828,6 @@ class _PlayerItemState extends State<PlayerItem>
                             acquirePlayerPanelHold: acquirePlayerPanelHold,
                             onMenuVisibilityChanged:
                                 _handlePlayerMenuVisibilityChanged,
-                            handleDanmaku: handleDanmaku,
                             showVideoInfo: showVideoInfo,
                             showSyncPlayPanel: showSyncPlayPanel,
                             pauseForTimedShutdown: widget.pauseForTimedShutdown,

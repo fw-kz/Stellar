@@ -5,7 +5,6 @@ import 'package:kazumi/pages/download/download_page_module.dart';
 import 'package:kazumi/pages/history/history_module.dart';
 import 'package:kazumi/pages/logs/logs_page.dart';
 import 'package:kazumi/pages/plugin_editor/plugin_module.dart';
-import 'package:kazumi/pages/settings/danmaku/danmaku_module.dart';
 import 'package:kazumi/pages/settings/decoder_settings.dart';
 import 'package:kazumi/pages/settings/download_settings.dart';
 import 'package:kazumi/pages/settings/interface_settings.dart';
@@ -21,7 +20,6 @@ import 'package:kazumi/pages/settings/sync/webdav_sync_page.dart';
 import 'package:kazumi/pages/settings/theme_settings_page.dart';
 import 'package:kazumi/pages/settings/update_settings.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
-import 'package:kazumi/services/sync/danmaku_shield_sync_service.dart';
 
 final settingsModule = createModule(
   path: '/settings',
@@ -36,9 +34,7 @@ final settingsModule = createModule(
           ..route('/bangumi/',
               child: (context, state) => const BangumiSyncPage())
           ..route('/webdav/',
-              child: (context, state) => WebDavSyncPage(
-                    danmakuShieldSync: inject<DanmakuShieldSyncService>(),
-                  ))
+              child: (context, state) => const WebDavSyncPage())
           ..route('/webdav/editor',
               child: (context, state) => const WebDavServerPage())
           ..route(
@@ -67,7 +63,6 @@ final settingsModule = createModule(
           )
           ..module(aboutModule)
           ..module(pluginModule)
-          ..module(danmakuModule)
           ..route(
             '/download-settings',
             child: (context, state) => const DownloadSettingsPage(),

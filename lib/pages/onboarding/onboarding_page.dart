@@ -5,7 +5,6 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/pages/router.dart';
-import 'package:kazumi/pages/my/my_controller.dart';
 import 'package:kazumi/pages/onboarding/steps/disclaimer_step.dart';
 import 'package:kazumi/pages/onboarding/steps/plugin_shop_step.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
@@ -15,11 +14,9 @@ class OnboardingPage extends StatefulWidget {
   const OnboardingPage({
     super.key,
     required this.pluginsController,
-    required this.myController,
   });
 
   final PluginsController pluginsController;
-  final MyController myController;
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();

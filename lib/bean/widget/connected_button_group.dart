@@ -135,7 +135,7 @@ class _ConnectedButtonState extends State<_ConnectedButton> {
             padding: WidgetStatePropertyAll(
               EdgeInsets.symmetric(
                 horizontal: widget.expanded
-                    ? 8
+                    ? 4
                     : segment.label == null
                         ? 12
                         : 16,

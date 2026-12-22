@@ -72,12 +72,6 @@ abstract class _PlayerPlaybackController with Store {
   Player? get mediaPlayer => _ownedPlayer?.player;
   VideoController? videoController;
 
-  final StreamController<Duration> _positions =
-      StreamController<Duration>.broadcast();
-
-  // Positions of whichever player is current.
-  Stream<Duration> get positionStream => _positions.stream;
-
 
   bool hAenable = true;
   late String hardwareDecoder;
@@ -266,11 +260,6 @@ abstract class _PlayerPlaybackController with Store {
       return null;
     }
     _ownedPlayer = candidate;
-    player.stream.position.listen((position) {
-      if (isCurrentPlayer(player)) {
-        _positions.add(position);
-      }
-    });
     cachePolicy.startWatching();
 
     try {

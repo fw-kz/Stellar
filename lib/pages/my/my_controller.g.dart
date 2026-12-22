@@ -27,24 +27,6 @@ mixin _$MyController on _MyController, Store {
     });
   }
 
-  late final _$shieldListAtom = Atom(
-    name: '_MyController.shieldList',
-    context: context,
-  );
-
-  @override
-  ObservableList<String> get shieldList {
-    _$shieldListAtom.reportRead();
-    return super.shieldList;
-  }
-
-  @override
-  set shieldList(ObservableList<String> value) {
-    _$shieldListAtom.reportWrite(value, super.shieldList, () {
-      super.shieldList = value;
-    });
-  }
-
   late final _$_MyControllerActionController = ActionController(
     name: '_MyController',
     context: context,
@@ -65,8 +47,7 @@ mixin _$MyController on _MyController, Store {
   @override
   String toString() {
     return '''
-watchStats: ${watchStats},
-shieldList: ${shieldList}
+watchStats: ${watchStats}
     ''';
   }
 }

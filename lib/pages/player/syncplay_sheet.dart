@@ -10,6 +10,7 @@ import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/split_list_row.dart';
 import 'package:kazumi/bean/widget/tonal_card.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
+import 'package:kazumi/pages/player/syncplay_chat.dart';
 import 'package:kazumi/services/player/syncplay_endpoint.dart';
 import 'package:kazumi/services/storage/storage.dart';
 
@@ -292,6 +293,8 @@ class _SyncPlayHomeSheet extends StatelessWidget {
           label: 'Current room',
           trailing: [_CopyButton(value: room)],
         ),
+        const SizedBox(height: 12),
+        SyncPlayChatField(onSend: playerController.sendSyncPlayChatMessage),
         const SizedBox(height: 12),
         TonalCard(
           child: Column(

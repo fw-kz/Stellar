@@ -1,8 +1,5 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 import 'package:kazumi/modules/download/download_module.dart';
-import 'package:kazumi/modules/danmaku/danmaku_module.dart';
 import 'package:kazumi/plugins/plugins.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/repositories/download_repository.dart';
@@ -11,7 +8,6 @@ import 'package:kazumi/utils/episode_url.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/video_source/services.dart';
-import 'package:kazumi/request/apis/danmaku_api.dart';
 import 'package:mobx/mobx.dart';
 import 'package:path/path.dart' as path;
 
@@ -65,45 +61,7 @@ abstract class _DownloadController with Store {
       _replaceRecords(_repository.getAllRecords());
     }
 
-    // 将旧 Hive danmakuData 迁移到独立文件，防止 Hive compact 时 OOM
-    await _migrateDanmakuDataToFiles();
-
     _downloadManager.onProgress = _onDownloadProgress;
-  }
-
-  /// 启动时将所有旧 Hive danmakuData 迁移到独立文件并清空 Hive 字段
-  Future<void> _migrateDanmakuDataToFiles() async {
-    int migratedCount = 0;
-    for (final record in records) {
-      bool recordChanged = false;
-      for (final entry in record.episodes.entries) {
-        final episode = entry.value;
-        if (episode.danmakuData.isEmpty || episode.downloadDirectory.isEmpty) {
-          continue;
-        }
-        try {
-          // danmakuData 已经是弹幕数组的 JSON 字符串，直接拼接成新格式写入
-          // 避免 jsonDecode → DanmakuEntry.fromJson × N → toJson × N → jsonEncode 的开销
-          final file = File(_danmakuFilePath(episode.downloadDirectory));
-          await file.writeAsString(
-              '{"danDanBangumiID":${episode.danDanBangumiID},"danmakus":${episode.danmakuData}}');
-          episode.danmakuData = '';
-          recordChanged = true;
-          migratedCount++;
-        } catch (e) {
-          KazumiLogger().w(
-              'DownloadController: danmaku migration failed for episode ${entry.key}',
-              error: e);
-        }
-      }
-      if (recordChanged) {
-        await _repository.putRecord(record);
-      }
-    }
-    if (migratedCount > 0) {
-      KazumiLogger().i(
-          'DownloadController: migrated danmaku data for $migratedCount episodes');
-    }
   }
 
   final Map<String, double> _speeds = {};
@@ -117,13 +75,6 @@ abstract class _DownloadController with Store {
       return;
     }
     _repository.updateEpisode(recordKey, episodeNumber, episode);
-
-    // 下载目录在实际开始下载时才创建，排队或暂停后恢复的剧集统一在完成时缓存弹幕
-    if (episode.status == DownloadStatus.completed &&
-        GStorage.getSetting(SettingsKeys.downloadDanmaku)) {
-      _fetchAndCacheDanmakuAsync(
-          record.bangumiId, episodeNumber, episode.downloadDirectory);
-    }
 
     final key = '${recordKey}_$episodeNumber';
 
@@ -232,8 +183,6 @@ abstract class _DownloadController with Store {
       episode.errorMessage,
       episode.totalBytes,
       episode.episodePageUrl,
-      danmakuData: episode.danmakuData,
-      danDanBangumiID: episode.danDanBangumiID,
     );
   }
 
@@ -267,99 +216,6 @@ abstract class _DownloadController with Store {
 
   List<DownloadEpisode> getCompletedEpisodes(int bangumiId, String pluginName) {
     return _repository.getCompletedEpisodes(bangumiId, pluginName);
-  }
-
-  /// 弹幕文件路径
-  String _danmakuFilePath(String downloadDirectory) {
-    return '$downloadDirectory/danmaku.json';
-  }
-
-  /// 从文件读取弹幕数据
-  /// 支持新格式 (带 danDanBangumiID 的 wrapper) 和旧格式 (纯数组)
-  Future<({List<DanmakuEntry> danmakus, int danDanBangumiID})?>
-      _readDanmakuFromFile(String downloadDirectory) async {
-    if (downloadDirectory.isEmpty) return null;
-    final file = File(_danmakuFilePath(downloadDirectory));
-    if (!await file.exists()) return null;
-    try {
-      final content = await file.readAsString();
-      final decoded = jsonDecode(content);
-      if (decoded is List) {
-        // 旧格式：纯弹幕数组
-        final danmakus =
-            decoded.map((json) => DanmakuEntry.fromJson(json)).toList();
-        return (danmakus: danmakus, danDanBangumiID: 0);
-      } else if (decoded is Map<String, dynamic>) {
-        // 新格式：带 danDanBangumiID 的 wrapper
-        final danDanBangumiID = decoded['danDanBangumiID'] as int? ?? 0;
-        final List<dynamic> jsonList = decoded['danmakus'] as List? ?? [];
-        final danmakus =
-            jsonList.map((json) => DanmakuEntry.fromJson(json)).toList();
-        return (danmakus: danmakus, danDanBangumiID: danDanBangumiID);
-      }
-      return null;
-    } catch (e) {
-      KazumiLogger()
-          .w('DownloadController: failed to read danmaku file', error: e);
-      return null;
-    }
-  }
-
-  /// 写入弹幕数据到文件 (新格式，包含 danDanBangumiID)
-  Future<void> _writeDanmakuToFile(String downloadDirectory,
-      List<DanmakuEntry> danmakus, int danDanBangumiID) async {
-    if (downloadDirectory.isEmpty) return;
-    final file = File(_danmakuFilePath(downloadDirectory));
-    final wrapper = {
-      'danDanBangumiID': danDanBangumiID,
-      'danmakus': danmakus.map((d) => d.toJson()).toList(),
-    };
-    await file.writeAsString(jsonEncode(wrapper));
-  }
-
-  Future<List<DanmakuEntry>?> getCachedDanmakus(
-      int bangumiId, String pluginName, int episodeNumber) async {
-    final episode =
-        _repository.getEpisode(bangumiId, pluginName, episodeNumber);
-    if (episode == null) return null;
-
-    // 从文件读取
-    final fromFile = await _readDanmakuFromFile(episode.downloadDirectory);
-    if (fromFile != null && fromFile.danmakus.isNotEmpty) {
-      return fromFile.danmakus;
-    }
-
-    return null;
-  }
-
-  Future<void> updateCachedDanmakus(
-    int bangumiId,
-    String pluginName,
-    int episodeNumber,
-    List<DanmakuEntry> danmakus,
-    int danDanBangumiID,
-  ) async {
-    final recordKey = '${pluginName}_$bangumiId';
-    final record = _repository.getRecord(recordKey);
-    if (record == null) return;
-    final episode = record.episodes[episodeNumber];
-    if (episode == null) return;
-
-    try {
-      // 写入独立文件而非 Hive
-      await _writeDanmakuToFile(
-          episode.downloadDirectory, danmakus, danDanBangumiID);
-      // 确保 Hive 中不存储弹幕大数据
-      if (episode.danmakuData.isNotEmpty) {
-        episode.danmakuData = '';
-        await _repository.updateEpisode(recordKey, episodeNumber, episode);
-      }
-      KazumiLogger().i(
-          'DownloadController: updated cached danmakus for episode $episodeNumber');
-    } catch (e) {
-      KazumiLogger()
-          .w('DownloadController: failed to update cached danmaku', error: e);
-    }
   }
 
   Future<void> startDownload({
@@ -593,44 +449,6 @@ abstract class _DownloadController with Store {
     }
     _activeResolveLeases.clear();
     _resolverPool.cancelAll();
-  }
-
-  void _fetchAndCacheDanmakuAsync(
-      int bangumiId, int episodeNumber, String downloadDirectory) {
-    Future(() async {
-      try {
-        KazumiLogger().i(
-            'DownloadController: fetching danmaku for episode $episodeNumber (async)');
-
-        // 获取 DanDan 番剧 ID
-        final danDanBangumiID =
-            await DanmakuApi.getDanDanBangumiIDByBgmBangumiID(bangumiId);
-        if (danDanBangumiID == 0) {
-          KazumiLogger().w(
-              'DownloadController: failed to get DanDan bangumiID for $bangumiId');
-          return;
-        }
-
-        // 获取弹幕列表
-        final danmakus =
-            await DanmakuApi.getDanDanmaku(danDanBangumiID, episodeNumber);
-        if (danmakus.isEmpty) {
-          KazumiLogger().i(
-              'DownloadController: no danmaku found for episode $episodeNumber');
-          return;
-        }
-
-        // 写入独立文件
-        await _writeDanmakuToFile(downloadDirectory, danmakus, danDanBangumiID);
-
-        KazumiLogger().i(
-            'DownloadController: cached ${danmakus.length} danmakus for episode $episodeNumber');
-      } catch (e) {
-        // 弹幕获取失败不影响下载
-        KazumiLogger()
-            .w('DownloadController: failed to fetch danmaku', error: e);
-      }
-    });
   }
 
   void _failEpisode(String recordKey, int episodeNumber, String message) {

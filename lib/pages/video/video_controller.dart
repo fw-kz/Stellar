@@ -11,7 +11,6 @@ import 'package:kazumi/modules/history/history_module.dart';
 import 'package:kazumi/repositories/download_repository.dart';
 import 'package:kazumi/services/download/download_manager.dart';
 import 'package:kazumi/services/video_source/services.dart';
-import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:mobx/mobx.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/modules/bangumi/episode_item.dart';
@@ -107,11 +106,9 @@ abstract class _VideoPageController with Store implements Disposable {
   @observable
   bool isCommentsAscending = false;
 
-  // Playback, automatic danmaku loading, and comment loading have separate
-  // owners. Manual danmaku selection can cancel auto danmaku without touching
-  // playback; comment refreshes never cancel playback.
+  // Playback and comment loading have separate owners, so comment refreshes
+  // never cancel playback.
   final AsyncSessionOwner _playbackSessions = AsyncSessionOwner();
-  final AsyncSessionOwner _danmakuSessions = AsyncSessionOwner();
   final AsyncSessionOwner _commentSessions = AsyncSessionOwner();
 
   @observable
@@ -371,7 +368,7 @@ abstract class _VideoPageController with Store implements Disposable {
 
   int commentEpisodeForSelection(VideoEpisodeSelection selection) {
     final resolvedEpisode = resolveEpisode(selection);
-    return resolvedEpisode?.danmakuEpisodeNumber ?? selection.episode;
+    return resolvedEpisode?.discussionEpisodeNumber ?? selection.episode;
   }
 
   /// Resets pre-switch state as a single transaction so observers see one
@@ -424,8 +421,6 @@ abstract class _VideoPageController with Store implements Disposable {
       road: currentRoad,
     );
     _beginEpisodeSwitch(selection);
-    _danmakuSessions.cancel();
-    playerController.danmaku.finishDanmakuLoad();
     _videoSourceService?.cancel();
 
     await playerController.stop();
@@ -513,7 +508,6 @@ abstract class _VideoPageController with Store implements Disposable {
       bangumiId: bangumiItem.id,
       pluginName: _offlinePluginName,
       episode: resolvedEpisode.listIndex,
-      danmakuEpisodeNumber: resolvedEpisode.danmakuEpisodeNumber,
       pageUrl: resolvedEpisode.pageUrl,
       sortNumber: resolvedEpisode.sortNumber,
       httpHeaders: {},
@@ -529,51 +523,9 @@ abstract class _VideoPageController with Store implements Disposable {
     final initialized = await playerController.init(params);
     if (session.isActive && initialized) {
       playingEpisode = selection;
-      unawaited(_loadPlaybackDanmaku(playerController, params, session));
     } else if (session.isActive) {
       _playbackSessions.cancel();
     }
-  }
-
-  Future<void> _loadPlaybackDanmaku(
-    PlayerController playerController,
-    PlaybackInitParams params,
-    AsyncSession session,
-  ) async {
-    final danmakuSession = _danmakuSessions.begin();
-    playerController.danmaku.beginDanmakuLoad();
-    try {
-      final result = await playerController.danmaku.fetchDanmaku(
-        params.bangumiId,
-        params.pluginName,
-        params.danmakuEpisodeNumber,
-      );
-      if (session.isActive && danmakuSession.isActive) {
-        if (result.hasDanmakus) {
-          final bool enableDanmaku =
-              GStorage.getSetting(SettingsKeys.danmakuEnabledByDefault);
-          playerController.danmaku.applyDanmakuLoad(
-            result,
-            enableDanmaku: enableDanmaku,
-          );
-        } else {
-          playerController.danmaku.applyUnavailableDanmakuLoad(result);
-          if (result.isFailed) {
-            KazumiDialog.showToast(message: 'Couldn\'t load live comments. You can search for them yourself');
-          }
-        }
-      }
-    } catch (e) {
-      if (session.isActive && danmakuSession.isActive) {
-        playerController.danmaku.finishDanmakuLoad(disableDanmaku: true);
-        KazumiDialog.showToast(message: 'Couldn\'t load live comments. You can search for them yourself');
-      }
-      KazumiLogger().w('VideoPageController: failed to load danmaku', error: e);
-    }
-  }
-
-  void cancelAutomaticDanmakuLoad() {
-    _danmakuSessions.cancel();
   }
 
   String? _getLocalVideoPath(
@@ -624,8 +576,7 @@ abstract class _VideoPageController with Store implements Disposable {
         bangumiId: bangumiItem.id,
         pluginName: currentPlugin.name,
         episode: resolvedEpisode.listIndex,
-        danmakuEpisodeNumber: resolvedEpisode.danmakuEpisodeNumber,
-        pageUrl: resolvedEpisode.pageUrl,
+          pageUrl: resolvedEpisode.pageUrl,
         sortNumber: resolvedEpisode.sortNumber,
         httpHeaders: {
           'user-agent': currentPlugin.userAgent.isEmpty
@@ -650,7 +601,6 @@ abstract class _VideoPageController with Store implements Disposable {
           episode: resolvedEpisode.listIndex,
           road: resolvedEpisode.roadIndex,
         );
-        unawaited(_loadPlaybackDanmaku(playerController, params, session));
       } else if (session.isActive) {
         _playbackSessions.cancel();
       }
@@ -742,7 +692,6 @@ abstract class _VideoPageController with Store implements Disposable {
   void dispose() {
     unawaited(fullscreen.close());
     _playbackSessions.cancel();
-    _danmakuSessions.cancel();
     _commentSessions.cancel();
     _logSubscription?.cancel();
     _logSubscription = null;
@@ -821,7 +770,7 @@ class EpisodeRef {
     required this.pageUrl,
     required this.sortNumber,
     required this.historyEpisodeNumber,
-    required this.danmakuEpisodeNumber,
+    required this.discussionEpisodeNumber,
     required this.originalRoadIndex,
   });
 
@@ -836,7 +785,7 @@ class EpisodeRef {
   /// - Offline: always the download record's episodeNumber.
   final int? sortNumber;
   final int historyEpisodeNumber;
-  final int danmakuEpisodeNumber;
+  final int discussionEpisodeNumber;
   final int originalRoadIndex;
 
   factory EpisodeRef.online({
@@ -853,7 +802,7 @@ class EpisodeRef {
       pageUrl: pageUrl,
       sortNumber: parsedEpisodeNumber > 0 ? parsedEpisodeNumber : null,
       historyEpisodeNumber: listIndex,
-      danmakuEpisodeNumber:
+      discussionEpisodeNumber:
           parsedEpisodeNumber > 0 ? parsedEpisodeNumber : listIndex,
       originalRoadIndex: roadIndex,
     );
@@ -880,6 +829,6 @@ class _OfflineEpisodeRef extends EpisodeRef {
   }) : super(
           sortNumber: episodeNumber,
           historyEpisodeNumber: episodeNumber,
-          danmakuEpisodeNumber: episodeNumber,
+          discussionEpisodeNumber: episodeNumber,
         );
 }

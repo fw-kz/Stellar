@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:canvas_danmaku/models/danmaku_content_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
@@ -68,7 +67,6 @@ class _VideoPageState extends State<VideoPage>
 
   late final bool disableAnimations;
 
-  StreamSubscription<SyncPlayChatMessage>? _syncChatSubscription;
   late ModalRoute<Object?> _route;
 
   static const Duration _offlinePlayerInitDelay = Duration(milliseconds: 400);
@@ -104,27 +102,6 @@ class _VideoPageState extends State<VideoPage>
     } else {
       _initOnlineMode();
     }
-
-    _syncChatSubscription =
-        playerController.syncplay.chatStream.listen((event) {
-      final localUsername =
-          playerController.syncplay.syncplayController?.username ?? '';
-      final String displayText = '${event.username}：${event.message}';
-
-      if (playerController.danmaku.danmakuOn &&
-          event.username != localUsername &&
-          event.fromRemote) {
-        playerController.danmaku.canvasController.addDanmaku(
-          DanmakuContentItem(
-            displayText,
-            color: Colors.orange,
-            isColorful: true,
-            type: DanmakuItemType.bottom,
-            extra: DateTime.now().millisecondsSinceEpoch,
-          ),
-        );
-      }
-    });
   }
 
   void _initOfflineMode() {
@@ -194,9 +171,6 @@ class _VideoPageState extends State<VideoPage>
   @override
   void dispose() {
     clearExternalNavigationMark(_route);
-    try {
-      _syncChatSubscription?.cancel();
-    } catch (_) {}
     try {
       _logSubscription?.cancel();
     } catch (_) {}

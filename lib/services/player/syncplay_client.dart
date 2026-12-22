@@ -495,7 +495,8 @@ class SyncplayClient {
           return;
         }
         if (event == RawSocketEvent.read) {
-          while (true) {
+          // Reading an empty socket is an error in debug builds.
+          while (socket.available() > 0) {
             final data = socket.read();
             if (data == null || data.isEmpty) {
               break;

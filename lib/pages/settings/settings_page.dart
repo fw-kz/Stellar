@@ -40,12 +40,6 @@ const List<_SettingsGroup> _settingsGroups = [
         icon: Icons.display_settings_rounded,
         path: '/settings/player',
       ),
-      _SettingsCategory(
-        label: 'Live comments',
-        description: 'Comment sources and appearance',
-        icon: Icons.subtitles_rounded,
-        path: '/settings/danmaku',
-      ),
     ],
   ),
   _SettingsGroup(
@@ -59,7 +53,7 @@ const List<_SettingsGroup> _settingsGroups = [
       ),
       _SettingsCategory(
         label: 'Downloads',
-        description: 'Speed and live comments',
+        description: 'How many run at once',
         icon: Icons.downloading_rounded,
         path: '/settings/download-settings',
       ),
@@ -82,7 +76,7 @@ const List<_SettingsGroup> _settingsGroups = [
       ),
       _SettingsCategory(
         label: 'Sync',
-        description: 'Watch status and your devices',
+        description: 'History and library across devices',
         icon: Icons.cloud_rounded,
         path: '/settings/sync',
       ),

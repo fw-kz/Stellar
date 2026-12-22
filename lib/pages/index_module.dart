@@ -17,10 +17,8 @@ import 'package:kazumi/pages/settings/settings_module.dart';
 import 'package:kazumi/pages/video/video_module.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/pages/collect/collect_controller.dart';
-import 'package:kazumi/pages/my/my_controller.dart';
 import 'package:kazumi/pages/download/download_controller.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
-import 'package:kazumi/services/sync/danmaku_shield_sync_service.dart';
 
 final _tabTransition = CustomTransition(
   duration: const Duration(milliseconds: 70),
@@ -72,9 +70,7 @@ final indexModule = createModule(
           pluginsController: inject<PluginsController>(),
           collectController: inject<CollectController>(),
           shaderAssetService: inject<ShaderAssetService>(),
-          myController: inject<MyController>(),
           downloadController: inject<DownloadController>(),
-          danmakuShieldSync: inject<DanmakuShieldSyncService>(),
         ),
         transition: TransitionType.none,
       )
@@ -82,7 +78,6 @@ final indexModule = createModule(
         '/onboarding',
         child: (context, state) => OnboardingPage(
           pluginsController: inject<PluginsController>(),
-          myController: inject<MyController>(),
         ),
         transition: TransitionType.none,
       )

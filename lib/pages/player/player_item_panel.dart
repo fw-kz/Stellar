@@ -1,29 +1,24 @@
 import 'dart:async';
 
-import 'package:canvas_danmaku/models/danmaku_content_item.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/kazumi_menu.dart';
 import 'package:kazumi/bean/widget/play_pause_icon.dart';
 import 'package:kazumi/pages/player/player_adjustment_hud.dart';
-import 'package:kazumi/pages/player/danmaku_destination_sheet.dart';
 import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
 import 'package:kazumi/pages/player/player_panel_hold.dart';
-import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:kazumi/services/player/remote.dart';
-import 'package:kazumi/pages/settings/danmaku/danmaku_settings_sheet.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/services/player/timed_shutdown_service.dart';
 import 'package:kazumi/utils/format.dart';
 import 'package:kazumi/pages/player/player_transport_bar.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
+import 'package:kazumi/pages/player/syncplay_chat.dart';
 
 class PlayerItemPanel extends StatefulWidget {
   const PlayerItemPanel({
@@ -33,7 +28,6 @@ class PlayerItemPanel extends StatefulWidget {
     required this.fillsWindow,
     required this.onBackPressed,
     required this.setPlaybackSpeed,
-    required this.showDanmakuSwitch,
     required this.handleFullscreen,
     required this.handleScreenShot,
     required this.onNextEpisode,
@@ -45,7 +39,6 @@ class PlayerItemPanel extends StatefulWidget {
     required this.keyboardFocus,
     required this.acquirePlayerPanelHold,
     required this.onMenuVisibilityChanged,
-    required this.handleDanmaku,
     required this.skipOP,
     required this.showVideoInfo,
     required this.showSyncPlayPanel,
@@ -58,7 +51,6 @@ class PlayerItemPanel extends StatefulWidget {
   final bool fillsWindow;
   final VoidCallback onBackPressed;
   final Future<void> Function(double) setPlaybackSpeed;
-  final VoidCallback showDanmakuSwitch;
   final VoidCallback? onToggleSidePanel;
   final VoidCallback handleFullscreen;
   final VoidCallback handleScreenShot;
@@ -69,7 +61,6 @@ class PlayerItemPanel extends StatefulWidget {
   final FocusNode keyboardFocus;
   final PlayerPanelHold Function() acquirePlayerPanelHold;
   final ValueChanged<bool> onMenuVisibilityChanged;
-  final VoidCallback handleDanmaku;
   final VoidCallback onNextEpisode;
   final VoidCallback skipOP;
   final VoidCallback showVideoInfo;
@@ -88,217 +79,6 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
   late final VideoPageController videoPageController =
       widget.videoPageController;
   late final PlayerController playerController;
-  final TextEditingController textController = TextEditingController();
-  final FocusNode textFieldFocus = FocusNode();
-  int? _danmakuPauseTick;
-
-  /// Whether this editor currently owns a pause. The sleep timer bumps
-  /// [TimedShutdownService.expiryTicks] when it actually expires, which revokes
-  /// the ownership even if the panel was rebuilt in between.
-  bool get _pausedByDanmakuEdit =>
-      _danmakuPauseTick == TimedShutdownService().expiryTicks.value;
-  bool _holdResumeForDestinationSheet = false;
-
-  String? _cachedDanmakuColorHex;
-  late Widget _cachedDanmakuOnIcon;
-  late final Widget _cachedDanmakuOffIcon;
-  late final Widget _cachedDanmakuSettingsIcon;
-
-  static const double _danmakuIconSize = 24.0;
-  static const double _loadingIndicatorStrokeWidth = 2.0;
-
-  @override
-  void dispose() {
-    textFieldFocus.removeListener(_onDanmakuEditFocusChanged);
-    textController.dispose();
-    textFieldFocus.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submitDanmakuText(String message) async {
-    _holdResumeForDestinationSheet = true;
-    textFieldFocus.unfocus();
-
-    if (message.trim().isEmpty) {
-      KazumiDialog.showToast(message: 'Type a comment first');
-      _holdResumeForDestinationSheet = false;
-      _onDanmakuEditFocusChanged();
-      return;
-    }
-
-    final destination = await showDanmakuDestinationSheet(context);
-    _holdResumeForDestinationSheet = false;
-    if (!mounted) {
-      return;
-    }
-    _onDanmakuEditFocusChanged();
-    if (destination == null) {
-      return;
-    }
-
-    widget.keyboardFocus.requestFocus();
-    if (playerController.danmaku.danDanmakus.isEmpty) {
-      KazumiDialog.showToast(
-        message: 'Comments can\'t be sent for this episode',
-      );
-      return;
-    }
-    if (message.length > 100) {
-      KazumiDialog.showToast(message: 'That comment is too long');
-      return;
-    }
-
-    if (destination == DanmakuDestination.chatRoom) {
-      if (playerController.syncplay.syncplayRoom.isEmpty) {
-        KazumiDialog.showToast(
-          message: 'Join Watch Together to send chat messages',
-        );
-        return;
-      }
-
-      final sender =
-          playerController.syncplay.syncplayController?.username ?? 'Me';
-      playerController.danmaku.canvasController.addDanmaku(
-        DanmakuContentItem(
-          '$sender：$message',
-          color: Colors.orange,
-          isColorful: true,
-          type: DanmakuItemType.bottom,
-          extra: DateTime.now().millisecondsSinceEpoch,
-        ),
-      );
-      unawaited(playerController.sendSyncPlayChatMessage(message));
-    } else {
-      // This provider has no send API; display a local echo.
-      playerController.danmaku.canvasController.addDanmaku(
-        DanmakuContentItem(message, selfSend: true),
-      );
-    }
-    textController.clear();
-  }
-
-  // A SyncPlay room is left alone: a local pause there is either broadcast to
-  // everyone or undone by the next server state message.
-  void _onDanmakuEditFocusChanged() {
-    if (playerController.syncplay.hasSession) return;
-    if (textFieldFocus.hasFocus) {
-      if (GStorage.getSetting<bool>(SettingsKeys.pauseOnDanmakuEdit) &&
-          playerController.playback.playing) {
-        _danmakuPauseTick = TimedShutdownService().expiryTicks.value;
-        unawaited(playerController.pause(enableSync: false));
-      }
-    } else if (_canResumeAfterDanmakuEdit) {
-      _danmakuPauseTick = null;
-      unawaited(playerController.play(enableSync: false));
-    }
-  }
-
-  /// Only undoes a pause this editor created, and only when nothing else owns
-  /// playback: no destination sheet, no app in the background, and no dialog
-  /// on top.
-  bool get _canResumeAfterDanmakuEdit =>
-      _pausedByDanmakuEdit &&
-      !_holdResumeForDestinationSheet &&
-      (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
-          AppLifecycleState.resumed &&
-      (ModalRoute.of(context)?.isCurrent ?? false);
-
-  // Keeps the tap that dismisses the composer away from the video and the play
-  // button. The region must stay in the text field's group, or the paste/copy/
-  // select-all toolbar stops responding.
-  Widget _danmakuEditBarrier(Widget child) {
-    return ListenableBuilder(
-      listenable: textFieldFocus,
-      builder: (context, _) => TextFieldTapRegion(
-        consumeOutsideTaps: textFieldFocus.hasFocus && _pausedByDanmakuEdit,
-        child: child,
-      ),
-    );
-  }
-
-  Widget get _danmakuTextField {
-    return Observer(
-      builder: (context) {
-        return PlayerPanelHoldFocusRegion(
-          acquirePlayerPanelHold: widget.acquirePlayerPanelHold,
-          child: Container(
-            constraints: const BoxConstraints(maxHeight: 33),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: TextField(
-              focusNode: textFieldFocus,
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.white,
-              ),
-              controller: textController,
-              textAlignVertical: TextAlignVertical.center,
-              decoration: InputDecoration(
-                enabled: playerController.danmaku.danmakuOn,
-                filled: true,
-                fillColor: Colors.white38,
-                floatingLabelBehavior: FloatingLabelBehavior.never,
-                hintText: playerController.danmaku.danmakuOn
-                    ? 'Say something nice'
-                    : 'Live comments are off',
-                hintStyle: TextStyle(
-                  fontSize: 13,
-                  color: Colors.white60,
-                ),
-                alignLabelWithHint: true,
-                contentPadding: EdgeInsets.symmetric(
-                  vertical: 8,
-                  horizontal: 12,
-                ),
-                border: OutlineInputBorder(
-                  borderSide: BorderSide.none,
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(20),
-                  ),
-                ),
-                suffixIconConstraints: const BoxConstraints(minWidth: 0),
-                suffixIcon: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        unawaited(_submitDanmakuText(textController.text));
-                      },
-                      style: TextButton.styleFrom(
-                        foregroundColor: playerController.danmaku.danmakuOn
-                            ? Theme.of(context).colorScheme.onPrimaryContainer
-                            : Colors.white60,
-                        backgroundColor: playerController.danmaku.danmakuOn
-                            ? Theme.of(context).colorScheme.primaryContainer
-                            : Theme.of(context).disabledColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            20,
-                          ),
-                        ),
-                      ),
-                      child: const Text('Send'),
-                    ),
-                  ],
-                ),
-              ),
-              onSubmitted: (msg) {
-                unawaited(_submitDanmakuText(msg));
-              },
-              onTapOutside: (event) {
-                // Only a primary press dismisses the composer and resumes.
-                if ((event.buttons & kPrimaryButton) == 0) {
-                  ContextMenuController.removeAny();
-                  return;
-                }
-                textFieldFocus.unfocus();
-                widget.keyboardFocus.requestFocus();
-              },
-            ),
-          ),
-        );
-      },
-    );
-  }
 
   void _showForwardChange() {
     KazumiDialog.show(
@@ -343,7 +123,6 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
   void initState() {
     super.initState();
     playerController = widget.playerController;
-    textFieldFocus.addListener(_onDanmakuEditFocusChanged);
     final visibility = widget.panelVisibilityController.drive(
       CurveTween(curve: Curves.easeInOut),
     );
@@ -355,62 +134,6 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
     );
     _rightOffsetAnimation = visibility.drive(
       Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero),
-    );
-    _cachedDanmakuOffIcon = RepaintBoundary(
-      child: SvgPicture.asset(
-        'assets/images/danmaku_off.svg',
-        height: _danmakuIconSize,
-      ),
-    );
-
-    _cachedDanmakuSettingsIcon = RepaintBoundary(
-      child: SvgPicture.asset(
-        'assets/images/danmaku_setting.svg',
-        height: _danmakuIconSize,
-      ),
-    );
-  }
-
-  Widget _danmakuOnIcon(BuildContext context) {
-    final colorHex = Theme.of(
-      context,
-    ).colorScheme.primary.toARGB32().toRadixString(16).substring(2);
-
-    if (_cachedDanmakuColorHex != colorHex) {
-      _cachedDanmakuColorHex = colorHex;
-      final svgString = danmakuOnSvg.replaceFirst('00AEEC', colorHex);
-      _cachedDanmakuOnIcon = RepaintBoundary(
-        child: SvgPicture.string(svgString, height: _danmakuIconSize),
-      );
-    }
-
-    return _cachedDanmakuOnIcon;
-  }
-
-  Widget _buildDanmakuToggleButton(BuildContext context) {
-    return Observer(
-      builder: (context) {
-        final danmakuLoading = playerController.danmaku.danmakuLoading;
-        final danmakuOn = playerController.danmaku.danmakuOn;
-        return IconButton(
-          color: Colors.white,
-          icon: danmakuLoading
-              ? SizedBox(
-                  width: _danmakuIconSize,
-                  height: _danmakuIconSize,
-                  child: CircularProgressIndicator(
-                    strokeWidth: _loadingIndicatorStrokeWidth,
-                  ),
-                )
-              : (danmakuOn ? _danmakuOnIcon(context) : _cachedDanmakuOffIcon),
-          onPressed: danmakuLoading ? null : widget.handleDanmaku,
-          tooltip: danmakuLoading
-              ? 'Loading live comments...'
-              : (danmakuOn
-                    ? 'Turn off live comments'
-                    : 'Turn on live comments'),
-        );
-      },
     );
   }
 
@@ -619,15 +342,6 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
     },
   );
 
-  void _showDanmakuSettings() {
-    showDanmakuSettingsSheet(
-      context: context,
-      danmakuController: playerController.danmaku.canvasController,
-      onUpdateDanmakuSpeed: playerController.updateDanmakuSpeed,
-      onTimelineOffsetChanged: playerController.danmaku.canvasController.clear,
-    );
-  }
-
   List<Widget> _choiceItems<T>(
     Iterable<T> values, {
     required String Function(T) label,
@@ -669,38 +383,38 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
     menuChildren: items,
   );
 
-  Widget get _danmakuSettingsButton => IconButton(
-    onPressed: _showDanmakuSettings,
-    color: Colors.white,
-    icon: _cachedDanmakuSettingsIcon,
-    tooltip: 'Live comments',
-  );
-
   Widget get _syncPlayMenuItem => KazumiMenuItem(
     onPressed: widget.showSyncPlayPanel,
     label: 'Watch Together',
   );
 
-  Widget get _danmakuSettingsMenuItem =>
-      KazumiMenuItem(onPressed: _showDanmakuSettings, label: 'Live comments');
+  /// Only there in a Watch Together room.
+  Widget get _roomChat => Observer(
+    builder: (context) {
+      if (playerController.syncplay.syncplayRoom.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 360),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: PlayerPanelHoldFocusRegion(
+            acquirePlayerPanelHold: widget.acquirePlayerPanelHold,
+            child: SyncPlayChatField(
+              onVideo: true,
+              onSend: playerController.sendSyncPlayChatMessage,
+              onDone: widget.keyboardFocus.requestFocus,
+            ),
+          ),
+        ),
+      );
+    },
+  );
 
   Widget get _wideControls => Row(
     children: [
-        IconButton(
-          color: Colors.white,
-          icon: playerController.danmaku.danmakuOn
-              ? _danmakuOnIcon(context)
-              : _cachedDanmakuOffIcon,
-          onPressed: widget.handleDanmaku,
-          tooltip: playerController.danmaku.danmakuOn
-              ? 'Turn off live comments'
-              : 'Turn on live comments',
-        ),
-        if (playerController.danmaku.danmakuOn) ...[
-          _danmakuSettingsButton,
-          Expanded(child: _danmakuEditBarrier(_danmakuTextField)),
-        ] else
-          const Spacer(),
+      Expanded(child: _roomChat),
       TextButton(
         onPressed: widget.showSuperResolutionDialog,
         child: const Text('Upscaling', style: TextStyle(color: Colors.white)),
@@ -958,7 +672,6 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _forwardButton(),
-                      if (compact) _buildDanmakuToggleButton(context),
                       PlayerPanelHoldCollectButton(
                         acquirePlayerPanelHold: widget.acquirePlayerPanelHold,
                         bangumiItem: videoPageController.bangumiItem,
@@ -992,11 +705,6 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                             ),
                             _syncPlayMenuItem,
                           ],
-                          KazumiMenuItem(
-                            onPressed: widget.showDanmakuSwitch,
-                            label: 'Comment source',
-                          ),
-                          if (compact) _danmakuSettingsMenuItem,
                           KazumiMenuItem(
                             onPressed: widget.showVideoInfo,
                             label: 'Video details',

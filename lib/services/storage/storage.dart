@@ -24,7 +24,6 @@ class GStorage {
   static late Box<CollectedBangumi> collectibles;
   static late Box<History> histories;
   static late Box<CollectedBangumiChange> collectChanges;
-  static late Box<String> shieldList;
   static late final Box<dynamic> _setting;
   static late Box<SearchHistory> searchHistory;
   static late Box<DownloadRecord> downloads;
@@ -157,7 +156,6 @@ class GStorage {
     _setting = await _openBoxSafe<dynamic>('setting');
     collectChanges =
         await _openBoxSafe<CollectedBangumiChange>('collectchanges');
-    shieldList = await _openBoxSafe<String>('shieldList');
     searchHistory = await _openBoxSafe<SearchHistory>('searchHistory');
     downloads = await _openBoxSafe<DownloadRecord>('downloads');
     BangumiInterestStore.instance.initialize(
@@ -378,10 +376,6 @@ class GStorage {
 
   static Future<void> resetPlayerSettings() async {
     await resetSettings(SettingsKeys.byGroup(SettingGroup.player));
-  }
-
-  static Future<void> resetDanmakuSettings() async {
-    await resetSettings(SettingsKeys.byGroup(SettingGroup.danmaku));
   }
 
   GStorage._();

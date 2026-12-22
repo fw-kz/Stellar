@@ -8,7 +8,6 @@ import 'package:material_new_shapes/material_new_shapes.dart';
 enum MyDestination {
   theme,
   player,
-  danmaku,
   rules,
   history,
   downloads,
@@ -201,7 +200,6 @@ class _CompactSpaceLayout extends StatelessWidget {
             _entry('Community sources', Icons.extension_rounded, MyDestination.rules),
             _entry('Appearance', Icons.palette_rounded, MyDestination.theme),
             _entry('Playback', Icons.play_circle_rounded, MyDestination.player),
-            _entry('Live comments', Icons.subtitles_rounded, MyDestination.danmaku),
           ],
         ),
         const SizedBox(height: 24),
@@ -505,7 +503,6 @@ class _PreferencesPanel extends StatelessWidget {
   static const _entries = [
     ('Appearance', Icons.palette_rounded, MyDestination.theme),
     ('Play', Icons.play_circle_rounded, MyDestination.player),
-    ('Live comments', Icons.subtitles_rounded, MyDestination.danmaku),
   ];
 
   @override

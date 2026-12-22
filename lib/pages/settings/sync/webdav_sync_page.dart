@@ -8,12 +8,9 @@ import 'package:kazumi/pages/settings/sync/sync_settings_widgets.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/sync/webdav.dart';
-import 'package:kazumi/services/sync/danmaku_shield_sync_service.dart';
 
 class WebDavSyncPage extends StatefulWidget {
-  const WebDavSyncPage({super.key, required this.danmakuShieldSync});
-
-  final DanmakuShieldSyncService danmakuShieldSync;
+  const WebDavSyncPage({super.key});
 
   @override
   State<WebDavSyncPage> createState() => _WebDavSyncPageState();
@@ -71,18 +68,11 @@ class _WebDavSyncPageState extends State<WebDavSyncPage> {
     }
   }
 
-  Future<void> _syncDanmakuShield() => _run(() async {
-        if (mounted) setState(() => _message = 'Syncing comment filters…');
-        await widget.danmakuShieldSync.sync();
-        _message = 'Comment filters synced';
-      });
-
   @override
   Widget build(BuildContext context) {
     final enabled = GStorage.getSetting(SettingsKeys.webDavEnable);
     final history = GStorage.getSetting(SettingsKeys.webDavEnableHistory);
     final collect = GStorage.getSetting(SettingsKeys.webDavEnableCollect);
-    final shield = GStorage.getSetting(SettingsKeys.webDavEnableDanmakuShield);
     final url = GStorage.getSetting(SettingsKeys.webDavURL).trim();
     final configured = url.isNotEmpty;
     final host = Uri.tryParse(url)?.host;
@@ -96,7 +86,7 @@ class _WebDavSyncPageState extends State<WebDavSyncPage> {
             const SyncPageIntro(
               icon: Icons.devices_rounded,
               title: 'WebDAV',
-              description: 'Use your own cloud storage to sync history, library and comment filters.',
+              description: 'Use your own cloud storage to sync your history and library.',
             ),
             SettingsSection(
               margin: EdgeInsets.zero,
@@ -149,32 +139,11 @@ class _WebDavSyncPageState extends State<WebDavSyncPage> {
                     if (mounted) setState(() {});
                   },
                 ),
-                SettingsTile.switchTile(
-                  leading: Icons.filter_alt_rounded,
-                  title: const Text('Comment filters'),
-                  description: const Text('Syncs at startup and after changes, including regular expressions'),
-                  initialValue: shield,
-                  enabled: enabled && !_busy,
-                  onToggle: (value) async {
-                    final syncEnabled = value ?? !shield;
-                    await GStorage.putSetting(
-                        SettingsKeys.webDavEnableDanmakuShield, syncEnabled);
-                    if (!mounted) return;
-                    setState(() {});
-                    if (syncEnabled) await _syncDanmakuShield();
-                  },
-                ),
               ],
             ),
             StateActionButton(
               onPressed: enabled && !_busy ? _syncHistory : null,
               text: _busy ? 'Please wait…' : 'Sync history now',
-              icon: Icons.sync_rounded,
-            ),
-            StateActionButton.tonal(
-              onPressed:
-                  enabled && shield && !_busy ? _syncDanmakuShield : null,
-              text: 'Sync comment filters now',
               icon: Icons.sync_rounded,
             ),
             if (_message != null)

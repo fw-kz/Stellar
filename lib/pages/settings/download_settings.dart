@@ -15,7 +15,6 @@ class DownloadSettingsPage extends StatefulWidget {
 class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
   late int parallelEpisodes;
   late int parallelSegments;
-  late bool downloadDanmaku;
 
   @override
   void initState() {
@@ -24,7 +23,6 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
         GStorage.getSetting(SettingsKeys.downloadParallelEpisodes);
     parallelSegments =
         GStorage.getSetting(SettingsKeys.downloadParallelSegments);
-    downloadDanmaku = GStorage.getSetting(SettingsKeys.downloadDanmaku);
   }
 
   @override
@@ -69,24 +67,6 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
                     parallelSegments,
                   );
                 },
-              ),
-            ],
-          ),
-          SettingsSection(
-            title: Text('Download options'),
-            tiles: [
-              SettingsTile.switchTile(
-                leading: Icons.subtitles_rounded,
-                onToggle: (value) {
-                  setState(() => downloadDanmaku = value ?? !downloadDanmaku);
-                  GStorage.putSetting(
-                      SettingsKeys.downloadDanmaku, downloadDanmaku);
-                },
-                title: Text('Save live comments'),
-                description: Text(
-                  'Save live comments with downloaded videos',
-                ),
-                initialValue: downloadDanmaku,
               ),
             ],
           ),
