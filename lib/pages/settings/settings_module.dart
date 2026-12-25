@@ -74,9 +74,9 @@ final settingsModule = createModule(
       ..route(
         '/about/license',
         child: (context, state) => const LicensePage(
-          applicationName: 'Stellar',
+          applicationName: 'Starumi',
           applicationVersion: ApiEndpoints.version,
-          applicationLegalese: 'Stellar, based on Kazumi · GNU General Public License v3.0',
+          applicationLegalese: 'Starumi, based on Kazumi · GNU General Public License v3.0',
         ),
       )
       ..module(historyModule)

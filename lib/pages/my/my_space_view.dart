@@ -136,7 +136,7 @@ class _WideSpaceLayout extends StatelessWidget {
                 children: [
                   Icon(Icons.info_outline_rounded, size: 20),
                   SizedBox(width: 8),
-                  Flexible(child: Text('About Stellar')),
+                  Flexible(child: Text('About Starumi')),
                 ],
               ),
             ),
@@ -210,7 +210,7 @@ class _CompactSpaceLayout extends StatelessWidget {
             _entry(
                 'Storage', Icons.cleaning_services_rounded, MyDestination.storage),
             _entry(
-                'About Stellar', Icons.info_outline_rounded, MyDestination.about),
+                'About Starumi', Icons.info_outline_rounded, MyDestination.about),
           ],
         ),
       ],

@@ -84,7 +84,7 @@ final indexModule = createModule(
       ..route(
         '/error',
         child: (context, state) => Scaffold(
-          appBar: AppBar(title: const Text('Stellar')),
+          appBar: AppBar(title: const Text('Starumi')),
           body: const GeneralErrorWidget(
             title: 'Couldn\'t start',
             errMsg: 'Restart the app and try again.',

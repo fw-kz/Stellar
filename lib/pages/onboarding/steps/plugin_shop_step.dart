@@ -20,7 +20,7 @@ class PluginShopStep extends StatelessWidget {
             shape: OnboardingIconShape.flower,
           ),
           title: 'Add community sources',
-          subtitle: 'Stellar comes with no sources. Add ones you trust, for content you have the right to watch.',
+          subtitle: 'Starumi comes with no sources. Add ones you trust, for content you have the right to watch.',
           slivers: slivers,
         ),
       );

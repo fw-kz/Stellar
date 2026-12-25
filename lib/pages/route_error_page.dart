@@ -15,7 +15,7 @@ class RouteErrorPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SettingsDetailScaffold(
-      title: const Text('Stellar'),
+      title: const Text('Starumi'),
       body: GeneralErrorWidget(
         title: 'Couldn\'t open the page',
         errMsg: message,

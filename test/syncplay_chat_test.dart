@@ -102,7 +102,7 @@ void main() {
   test('a room carries messages both ways and shows our own only once',
       () async {
     Logger.level = Level.off;
-    final directory = await Directory.systemTemp.createTemp('stellar_chat_');
+    final directory = await Directory.systemTemp.createTemp('starumi_chat_');
     final originalPaths = PathProviderPlatform.instance;
     PathProviderPlatform.instance = _TestPaths(directory.path);
     Hive.init(directory.path);

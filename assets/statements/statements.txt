@@ -1,4 +1,4 @@
-Stellar is free, open-source software under the GPL-3.0 licence. It is a modified version of Kazumi.
+Starumi is free, open-source software under the GPL-3.0 licence. It is a modified version of Kazumi.
 The app contains no videos and no sources. Any source you add is written and run by other people.
 Only add sources you trust, and only watch content you have the right to watch where you live.
 Sources can open websites and run scripts, so treat them like any other download.
