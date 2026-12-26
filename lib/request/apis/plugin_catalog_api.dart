@@ -3,6 +3,7 @@ import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/request/config/rules_repository_config.dart';
 import 'package:kazumi/request/clients/rules_repo_client.dart';
 import 'package:kazumi/plugins/plugins.dart';
+import 'package:kazumi/services/plugin/foreign_source.dart';
 import 'package:kazumi/modules/plugin/plugin_http_module.dart';
 
 class PluginCatalogApi {
@@ -22,6 +23,8 @@ class PluginCatalogApi {
 
   static PluginCatalogParseResult parsePluginList(String raw) {
     final jsonData = json.decode(raw);
+    final foreign = ForeignSource.data(jsonData);
+    if (foreign != null) throw foreign;
     if (jsonData is! List) {
       throw const FormatException('Rule catalog root must be a JSON array');
     }

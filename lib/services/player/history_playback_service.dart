@@ -36,10 +36,12 @@ class HistoryPlaybackService {
   final DownloadController _downloadController;
 
   /// [cancelToken] lets the caller abort the online lookup, e.g. when the
-  /// loading dialog it put up is dismissed.
+  /// loading dialog it put up is dismissed. [episode] starts an online show
+  /// there instead of where it was left.
   Future<HistoryPlaybackResult> open(
     History history, {
     RuleCancelToken? cancelToken,
+    int? episode,
   }) async {
     if (HistoryEntryKind.normalize(history.entryKind) ==
         HistoryEntryKind.offline) {
@@ -49,7 +51,7 @@ class HistoryPlaybackService {
           : HistoryPlaybackReady(args);
     }
 
-    final args = await _onlineArgs(history, cancelToken);
+    final args = await _onlineArgs(history, cancelToken, episode);
     return args == null
         ? const HistoryPlaybackUnavailable('This source isn\'t available. Choose another')
         : HistoryPlaybackReady(args);
@@ -58,6 +60,7 @@ class HistoryPlaybackService {
   Future<VideoPlaybackArgs?> _onlineArgs(
     History history,
     RuleCancelToken? cancelToken,
+    int? episode,
   ) async {
     if (history.lastSrc.isEmpty) {
       return null;
@@ -88,6 +91,7 @@ class HistoryPlaybackService {
             : history.bangumiItem.nameCn,
         src: history.lastSrc,
         roads: roads,
+        episode: episode,
       );
     } catch (_) {
       KazumiLogger().w("QueryManager: failed to query roads");

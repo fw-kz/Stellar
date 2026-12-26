@@ -5,25 +5,24 @@ import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
+import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/request/core/dio_factory.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/services/show_details_service.dart';
 import 'package:kazumi/services/storage/storage.dart';
 
 /// A show's title artwork on a transparent background.
 class TitleLogoArt {
-  const TitleLogoArt(this.url, {required this.english});
+  const TitleLogoArt(this.url);
 
   final String url;
-
-  /// English artwork needs no written title beside it.
-  final bool english;
 }
 
-/// Finds title artwork for AniList shows.
+/// Finds English title artwork for AniList shows.
 ///
-/// ani.zip matches the AniList ID to IMDb and TheTVDB. Metahub, the artwork
-/// service Stremio uses, usually has the English logo; TheTVDB's is often the
-/// Japanese one, so it comes second.
+/// The pictures come from Metahub, the artwork service Stremio uses, which
+/// files them under IMDb IDs. ani.zip knows the ID of many shows; the rest,
+/// mostly later seasons, are looked up by name in Stremio's catalogue.
 class TitleLogoService {
   TitleLogoService._();
 
@@ -48,17 +47,17 @@ class TitleLogoService {
 
   /// Artwork found before, without waiting.
   TitleLogoArt? remembered(int id) => switch (_store['$id']) {
-    final String value when value.length > 1 => TitleLogoArt(
-      value.substring(1),
-      english: value.startsWith('e'),
-    ),
+    // Earlier versions also kept Japanese artwork, marked "o".
+    final String value when value.startsWith('e') && value.length > 1 =>
+      TitleLogoArt(value.substring(1)),
     _ => null,
   };
 
-  Future<TitleLogoArt?> find(int id) {
+  Future<TitleLogoArt?> find(BangumiItem item) {
+    final id = item.id;
     final known = remembered(id);
     if (known != null) return Future.value(known);
-    return _lookups[id] ??= _find(id)
+    return _lookups[id] ??= _find(item)
         .then((art) {
           if (art != null) _remember(id, art);
           return art;
@@ -72,53 +71,110 @@ class TitleLogoService {
   }
 
   void _remember(int id, TitleLogoArt art) {
-    final store = _store..['$id'] = '${art.english ? 'e' : 'o'}${art.url}';
+    final store = _store..['$id'] = 'e${art.url}';
     while (store.length > _maxSaved) {
       store.remove(store.keys.first);
     }
     unawaited(GStorage.putSetting(SettingsKeys.titleLogos, jsonEncode(store)));
   }
 
-  Future<TitleLogoArt?> _find(int id) async {
-    final Response<Map<String, dynamic>> response;
+  Future<TitleLogoArt?> _find(BangumiItem item) async {
+    final tried = <String>{};
+    Future<TitleLogoArt?> check(String? imdb) async {
+      if (imdb == null || !tried.add(imdb)) return null;
+      final art =
+          TitleLogoArt('https://images.metahub.space/logo/medium/$imdb/img');
+      return await _usable(art.url) ? art : null;
+    }
+
+    Object? problem;
     try {
-      response = await DioFactory.apiDio.get<Map<String, dynamic>>(
-        'https://api.ani.zip/mappings',
-        queryParameters: {'anilist_id': id},
+      final known = await check(
+          imdbId((await ShowDetailsService.lookup(item.id))['mappings']));
+      if (known != null) return known;
+    } catch (e) {
+      problem = e;
+    }
+    final film = item.images['format'] == 'MOVIE';
+    final year = int.tryParse(item.airDate.split('-').first);
+    for (final name in searchNames([item.nameCn, ...item.alias])) {
+      final response = await DioFactory.apiDio.get<Map<String, dynamic>>(
+        'https://v3-cinemeta.strem.io/catalog/${film ? 'movie' : 'series'}'
+        '/top/search=${Uri.encodeComponent(name)}.json',
         options: Options(
           responseType: ResponseType.json,
           receiveTimeout: const Duration(seconds: 8),
         ),
       );
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 404) return null;
-      rethrow;
+      final art = await check(match(response.data?['metas'], name, year));
+      if (art != null) return art;
     }
-    for (final art in candidates(response.data ?? const {})) {
-      if (await _usable(art.url)) return art;
-    }
+    // Finding nothing because a site was down isn't an answer worth keeping.
+    if (problem != null) throw problem;
     return null;
   }
 
   @visibleForTesting
-  static List<TitleLogoArt> candidates(Map<String, dynamic> data) {
-    final mappings = data['mappings'];
-    final imdb = mappings is Map ? mappings['imdb_id'] : null;
-    final images = data['images'];
-    return [
-      if (imdb is String && RegExp(r'^tt\d+$').hasMatch(imdb))
-        TitleLogoArt(
-          'https://images.metahub.space/logo/medium/$imdb/img',
-          english: true,
+  static String? imdbId(Object? mappings) {
+    final id = mappings is Map ? mappings['imdb_id'] : null;
+    return id is String && RegExp(r'^tt\d+$').hasMatch(id) ? id : null;
+  }
+
+  /// The names to look a show up by: its English and romanised titles, then
+  /// the same without "Season 2" and the like, then the part before a colon.
+  @visibleForTesting
+  static List<String> searchNames(List<String> titles) {
+    final latin = [
+      for (final title in titles)
+        if (RegExp(r'^[\x20-\x7E\u00C0-\u024F\u2010-\u2026\u00D7]+$')
+            .hasMatch(title))
+          title.trim(),
+    ].take(2).toList();
+    final names = <String>{
+      for (final title in latin) title,
+      for (final title in latin) withoutSeason(title),
+      for (final title in latin)
+        if (title.contains(':')) withoutSeason(title.split(':').first),
+    };
+    return names.where((name) => name.length > 1).take(5).toList();
+  }
+
+  @visibleForTesting
+  static String withoutSeason(String title) => title
+      .replaceAll(
+        RegExp(
+          r'[\s:\-–]*\b((the\s+)?final\s+season|season\s+\d+|'
+          r'\d+(st|nd|rd|th)\s+season|part\s+\d+|cour\s+\d+|'
+          r'(ii|iii|iv)$).*$',
+          caseSensitive: false,
         ),
-      if (images is List)
-        for (final image in images.whereType<Map>())
-          // Older entries are opaque icons filed under the same name.
-          if (image['coverType'] == 'Clearlogo' &&
-              '${image['url']}'.startsWith('https://') &&
-              '${image['url']}'.contains('/clearlogo/'))
-            TitleLogoArt('${image['url']}', english: false),
-    ];
+        '',
+      )
+      .trim();
+
+  /// The entry with exactly this name that began nearest to [year], so an
+  /// anime isn't given a live-action remake's title.
+  @visibleForTesting
+  static String? match(Object? metas, String name, int? year) {
+    if (metas is! List) return null;
+    String plain(Object? value) => '${value ?? ''}'
+        .toLowerCase()
+        .replaceAll('&', 'and')
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '');
+    final wanted = plain(name);
+    if (wanted.isEmpty) return null;
+    (String, int)? best;
+    for (final meta in metas.whereType<Map>()) {
+      final id = imdbId({'imdb_id': meta['imdb_id'] ?? meta['id']});
+      if (id == null || plain(meta['name']) != wanted) continue;
+      final began = int.tryParse(
+          RegExp(r'\d{4}').stringMatch('${meta['releaseInfo'] ?? ''}') ?? '');
+      // A later season may be years after the entry's start, never before it.
+      if (year != null && began != null && began > year + 1) continue;
+      final gap = year == null || began == null ? 1000 : (year - began).abs();
+      if (best == null || gap < best.$2) best = (id, gap);
+    }
+    return best?.$1;
   }
 
   /// Loads the picture and rejects near-black artwork, which would vanish

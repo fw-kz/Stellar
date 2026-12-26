@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kazumi/bean/card/network_img_layer.dart';
+import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:kazumi/bean/widget/connected_button_group.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
 import 'package:kazumi/bean/widget/kazumi_menu.dart';
@@ -451,43 +452,18 @@ class _CollectLibraryViewState extends State<CollectLibraryView>
     double contentWidth, {
     required CollectType? type,
   }) {
-    final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
-    final spacing = portrait ? (contentWidth < 600 ? 8.0 : 12.0) : 16.0;
-    final scaler = MediaQuery.textScalerOf(context);
-    final textScale = (scaler.scale(14) / 14).clamp(1.0, double.infinity);
-    final minWidth =
-        (contentWidth < 600 ? 136.0 : 172.0) + 32 * (textScale - 1);
-    final columns = portrait
-        ? 3
-        : ((contentWidth + spacing) / (minWidth + spacing)).floor().clamp(1, 6);
-    final width = (contentWidth - spacing * (columns - 1)) / columns;
-    final metrics = _CollectPosterMetrics(context, width);
-    final layouts = [
-      for (final entry in entries)
-        metrics.layout(
-          _ratingOf(entry.bangumiItem),
-          type == null ? CollectType.fromValue(entry.type).label : null,
-        ),
-    ];
-    final extent = layouts.fold<double>(
-      0,
-      (largest, layout) => layout.extent > largest ? layout.extent : largest,
-    );
-    return SliverGrid.builder(
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        crossAxisSpacing: spacing,
-        mainAxisSpacing: portrait ? 12 : spacing,
-        mainAxisExtent: extent,
-      ),
-      itemCount: entries.length,
-      itemBuilder: (context, index) => _CollectPosterCard(
-        key: ValueKey('collect-${entries[index].bangumiItem.id}'),
+    return SliverPosterGrid(
+      items: [for (final entry in entries) entry.bangumiItem],
+      badges: [
+        for (final entry in entries)
+          _ratingOf(entry.bangumiItem) ??
+              (type == null ? CollectType.fromValue(entry.type).label : null),
+      ],
+      width: contentWidth,
+      onOpen: widget.onOpen,
+      menuFor: (index) => _CollectEntryMenu(
         entry: entries[index],
-        metrics: metrics,
-        layout: layouts[index],
-        onOpen: () => widget.onOpen(entries[index].bangumiItem),
-        onChangeType: _changeTypeFor(entries[index]),
+        onChanged: _changeTypeFor(entries[index]),
       ),
     );
   }

@@ -141,9 +141,23 @@ class _PosterTileState extends State<PosterTile> {
 
 /// Posters in columns, as many as fit.
 class SliverPosterGrid extends StatelessWidget {
-  const SliverPosterGrid({super.key, required this.items, required this.width});
+  const SliverPosterGrid({
+    super.key,
+    required this.items,
+    required this.width,
+    this.badges,
+    this.menuFor,
+    this.onOpen,
+  });
 
   final List<BangumiItem> items;
+
+  /// Small text for each poster's corner.
+  final List<String?>? badges;
+
+  /// A button for the top corner of each poster.
+  final Widget Function(int index)? menuFor;
+  final ValueChanged<BangumiItem>? onOpen;
 
   /// The room there is across the page.
   final double width;
@@ -161,7 +175,24 @@ class SliverPosterGrid extends StatelessWidget {
         mainAxisExtent: PosterTile.heightFor(context, tile),
       ),
       itemCount: items.length,
-      itemBuilder: (_, index) => PosterTile(item: items[index], width: tile),
+      itemBuilder: (_, index) {
+        final item = items[index];
+        final poster = PosterTile(
+          key: ValueKey(item.id),
+          item: item,
+          width: tile,
+          badge: badges?[index],
+          onTap: onOpen == null ? null : () => onOpen!(item),
+        );
+        final menu = menuFor?.call(index);
+        if (menu == null) return poster;
+        return Stack(
+          children: [
+            poster,
+            Positioned(top: 0, right: 0, child: menu),
+          ],
+        );
+      },
     );
   }
 }

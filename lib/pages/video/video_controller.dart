@@ -27,6 +27,42 @@ import 'package:kazumi/pages/video/video_fullscreen_controller.dart';
 
 part 'video_controller.g.dart';
 
+/// Where a source keeps episode [number], as a 1-based position in a road.
+///
+/// Titles are trusted first. A source that numbers on from the last season
+/// has no such title, so the position in its list is used instead.
+({int episode, int road})? locateEpisode(
+  List<Road> roads,
+  int number, {
+  int preferredRoad = 0,
+}) {
+  final order = [
+    if (preferredRoad >= 0 && preferredRoad < roads.length) preferredRoad,
+    for (var i = 0; i < roads.length; i++)
+      if (i != preferredRoad) i,
+  ];
+  for (final road in order) {
+    final titles = roads[road].identifier;
+    for (var i = 0; i < titles.length && i < roads[road].data.length; i++) {
+      final found = RegExp(r'\d+').hasMatch(titles[i])
+          ? EpisodeRef.online(
+              listIndex: i + 1,
+              roadIndex: road,
+              displayTitle: titles[i],
+              pageUrl: roads[road].data[i],
+            ).discussionEpisodeNumber
+          : null;
+      if (found == number) return (episode: i + 1, road: road);
+    }
+  }
+  for (final road in order) {
+    if (number >= 1 && number <= roads[road].data.length) {
+      return (episode: number, road: road);
+    }
+  }
+  return null;
+}
+
 class VideoPageController = _VideoPageController with _$VideoPageController;
 
 class VideoEpisodeSelection {

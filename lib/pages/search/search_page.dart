@@ -5,9 +5,10 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
 import 'package:kazumi/bean/appbar/sys_app_bar.dart';
-import 'package:kazumi/bean/card/network_img_layer.dart';
+import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:kazumi/bean/dialog/adaptive_bottom_sheet.dart';
 import 'package:kazumi/bean/dialog/material_bottom_sheet.dart';
+import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/kazumi_menu.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
@@ -375,6 +376,7 @@ class _SearchPageState extends State<SearchPage> {
           backgroundColor: Colors.transparent, title: Text('Search')),
       body: SafeArea(
           top: false,
+          bottom: false,
           child: LayoutBuilder(builder: (context, constraints) {
             final horizontal = constraints.maxWidth >= 700 ? 32.0 : 20.0;
             final width = math.min(_hasSearched ? 1120.0 : 760.0,
@@ -389,7 +391,8 @@ class _SearchPageState extends State<SearchPage> {
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   slivers: [
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(inset, 0, inset, 24),
+                      padding: EdgeInsets.fromLTRB(inset, 0, inset,
+                          24 + MediaQuery.paddingOf(context).bottom),
                       sliver: SliverMainAxisGroup(slivers: slivers),
                     )
                   ],
@@ -400,7 +403,13 @@ class _SearchPageState extends State<SearchPage> {
                     padding: EdgeInsets.symmetric(horizontal: inset),
                     child: _header()),
               Expanded(
-                  child: _hasSearched
+                  child: EdgeBlur(
+                    top: 18,
+                    topInset: kToolbarHeight +
+                        MediaQuery.viewPaddingOf(context).top +
+                        (pinSearch ? 64 : 0),
+                    bottom: MediaQuery.viewPaddingOf(context).bottom + 24,
+                    child: _hasSearched
                       ? Observer(
                           builder: (_) => scrollView([
                                 if (!pinSearch)
@@ -410,7 +419,7 @@ class _SearchPageState extends State<SearchPage> {
                       : scrollView([
                           SliverToBoxAdapter(child: _header()),
                           SliverToBoxAdapter(child: _discovery()),
-                        ])),
+                        ]))),
             ]);
           })),
     );

@@ -146,6 +146,31 @@ class _VideoPageState extends State<VideoPage>
         }
       }
     }
+    final wanted = switch (widget.args) {
+      OnlineVideoPlaybackArgs(episode: final number?) => locateEpisode(
+          videoPageController.roadList,
+          number,
+          preferredRoad: progress?.road ?? 0,
+        ),
+      _ => null,
+    };
+    if (wanted != null) {
+      videoPageController.resetEpisodeState(
+        episode: wanted.episode,
+        road: wanted.road,
+      );
+      videoPageController.historyOffset = playResume
+          ? historyController
+                  .findProgress(
+                    videoPageController.bangumiItem,
+                    videoPageController.currentPlugin.name,
+                    wanted.episode,
+                  )
+                  ?.progress
+                  .inSeconds ??
+              0
+          : 0;
+    }
     _revealCurrentEpisode();
 
     _logSubscription = videoPageController.logStream.listen((log) {

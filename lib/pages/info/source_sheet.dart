@@ -33,9 +33,12 @@ part 'source_captcha_flow.dart';
 part 'source_sheet_view.dart';
 
 class SourceSheet extends StatefulWidget {
-  const SourceSheet({super.key, required this.infoController});
+  const SourceSheet({super.key, required this.infoController, this.episode});
 
   final InfoController infoController;
+
+  /// The episode to start on once a source is picked.
+  final int? episode;
 
   @override
   State<SourceSheet> createState() => _SourceSheetState();
@@ -139,6 +142,7 @@ class _SourceSheetState extends State<SourceSheet> with KazumiDialogOwner {
               title: searchItem.name,
               src: searchItem.src,
               roads: roads,
+              episode: widget.episode,
             ),
           ));
     }, onError: (error, stackTrace) {

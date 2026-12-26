@@ -50,7 +50,7 @@ class _TitleLogoState extends State<TitleLogo> {
         setState(() => _waiting = false);
       }
     });
-    final art = await TitleLogoService.instance.find(id);
+    final art = await TitleLogoService.instance.find(widget.item);
     if (!mounted || widget.item.id != id) return;
     setState(() {
       _art = art;
@@ -67,38 +67,16 @@ class _TitleLogoState extends State<TitleLogo> {
 
     final Widget child;
     if (art != null) {
-      child = Column(
+      child = SizedBox.fromSize(
         key: ValueKey(art.url),
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: compact
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.center,
-        children: [
-          SizedBox.fromSize(
-            size: box,
-            child: _Artwork(
-              url: art.url,
-              alignment: alignment,
-              onError: () {
-                if (mounted) setState(() => _failed = true);
-              },
-            ),
-          ),
-          if (!art.english && !compact)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                _name,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Colors.white,
-                  shadows: const [Shadow(color: Colors.black, blurRadius: 8)],
-                ),
-              ),
-            ),
-        ],
+        size: box,
+        child: _Artwork(
+          url: art.url,
+          alignment: alignment,
+          onError: () {
+            if (mounted) setState(() => _failed = true);
+          },
+        ),
       );
     } else if (_waiting) {
       child = SizedBox.fromSize(key: const ValueKey('waiting'), size: box);
@@ -188,27 +166,65 @@ class _TitleText extends StatelessWidget {
         ),
       );
     }
-    final style = title.length > 28 ? text.headlineMedium : text.headlineLarge;
+    // "Frieren: Beyond Journey's End" reads as a name with a line under it.
+    final cut = title.indexOf(': ');
+    final name = cut > 1 ? title.substring(0, cut) : title;
+    final rest = cut > 1 ? title.substring(cut + 2) : '';
+    const shadows = [
+      Shadow(color: Color(0x99000000), blurRadius: 14, offset: Offset(0, 4)),
+    ];
+    final size = switch (name.length) {
+      <= 12 => 50.0,
+      <= 20 => 42.0,
+      <= 34 => 34.0,
+      _ => 28.0,
+    };
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 480),
-      child: Text(
-        title,
-        textAlign: TextAlign.center,
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-        style: style?.copyWith(
-          color: Colors.white,
-          height: 1.1,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.8,
-          shadows: const [
-            Shadow(
-              color: Color(0xA6000000),
-              blurRadius: 12,
-              offset: Offset(0, 4),
+      constraints: const BoxConstraints(maxWidth: 360),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ShaderMask(
+            blendMode: BlendMode.modulate,
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.white, Colors.white, Color(0xFFC9CCD6)],
+              stops: [0, 0.45, 1],
+            ).createShader(bounds),
+            child: Text(
+              name,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              textScaler: TextScaler.noScaling,
+              style: text.displaySmall?.copyWith(
+                color: Colors.white,
+                fontSize: size,
+                height: 1,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -size * 0.035,
+                shadows: shadows,
+              ),
+            ),
+          ),
+          if (rest.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              rest.toUpperCase(),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textScaler: TextScaler.noScaling,
+              style: text.labelMedium?.copyWith(
+                color: const Color(0xE6FFFFFF),
+                fontWeight: FontWeight.w700,
+                letterSpacing: 2.2,
+                shadows: shadows,
+              ),
             ),
           ],
-        ),
+        ],
       ),
     );
   }

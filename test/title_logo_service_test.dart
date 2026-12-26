@@ -2,37 +2,37 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/services/title_logo_service.dart';
 
 void main() {
-  test('prefers English artwork and skips opaque icons', () {
-    final found = TitleLogoService.candidates({
-      'mappings': {'imdb_id': 'tt2560140'},
-      'images': [
-        {'coverType': 'Poster', 'url': 'https://x/clearlogo/poster.png'},
-        {'coverType': 'Clearlogo', 'url': 'https://x/icons/old.jpg'},
-        {'coverType': 'Clearlogo', 'url': 'https://x/clearlogo/new.png'},
-      ],
-    });
-    expect(found.map((art) => art.url), [
-      'https://images.metahub.space/logo/medium/tt2560140/img',
-      'https://x/clearlogo/new.png',
-    ]);
-    expect(found.map((art) => art.english), [true, false]);
+  test('accepts only real IMDb IDs', () {
+    expect(TitleLogoService.imdbId({'imdb_id': 'tt2560140'}), 'tt2560140');
+    expect(TitleLogoService.imdbId({'imdb_id': null}), isNull);
+    expect(TitleLogoService.imdbId({'imdb_id': '../evil'}), isNull);
+    expect(TitleLogoService.imdbId(null), isNull);
   });
 
-  test('copes with shows nothing is known about', () {
-    expect(TitleLogoService.candidates(const {}), isEmpty);
+  test('looks later seasons up by the name of the whole show', () {
+    expect(TitleLogoService.withoutSeason('Demo Show Season 2'), 'Demo Show');
     expect(
-      TitleLogoService.candidates({
-        'mappings': {'imdb_id': null},
-        'images': null,
-      }),
-      isEmpty,
-    );
+        TitleLogoService.withoutSeason('Demo Show 3rd Season'), 'Demo Show');
+    expect(TitleLogoService.withoutSeason('Demo: The Final Season Part 2'),
+        'Demo');
+    expect(TitleLogoService.withoutSeason('Demo Show II'), 'Demo Show');
+    expect(TitleLogoService.withoutSeason('Partners'), 'Partners');
     expect(
-      TitleLogoService.candidates({
-        'mappings': {'imdb_id': '../evil'},
-      }),
-      isEmpty,
+      TitleLogoService.searchNames(['Demo: Second Tale', 'Demo 2nd Season', 'デモ']),
+      ['Demo: Second Tale', 'Demo 2nd Season', 'Demo'],
     );
+  });
+
+  test('picks the entry with the same name from the right time', () {
+    final metas = [
+      {'id': 'tt3', 'name': 'Demo Shows', 'releaseInfo': '2010'},
+      {'id': 'tt2', 'name': 'Demo Show', 'releaseInfo': '2023–'},
+      {'id': 'tt1', 'name': 'DEMO SHOW!', 'releaseInfo': '1999–'},
+    ];
+    expect(TitleLogoService.match(metas, 'Demo Show', 1999), 'tt1');
+    expect(TitleLogoService.match(metas, 'Demo Show', 2024), 'tt2');
+    expect(TitleLogoService.match(metas, 'Other', 2024), isNull);
+    expect(TitleLogoService.match(null, 'Demo Show', 2024), isNull);
   });
 
   test('rejects artwork that would vanish on black', () {

@@ -13,6 +13,7 @@ import 'package:kazumi/pages/plugin_editor/plugin_update_actions.dart';
 import 'package:kazumi/pages/plugin_editor/rule_dialogs.dart';
 import 'package:kazumi/pages/plugin_editor/rule_management_widgets.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
+import 'package:kazumi/services/plugin/foreign_source.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
 enum _CatalogSort { lastUpdate, name }
@@ -68,6 +69,9 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
     super.dispose();
   }
 
+  /// Set when the repository turned out to be for another app.
+  String? _foreign;
+
   Future<void> _loadPluginCatalog({bool forceRefresh = false}) async {
     try {
       if (forceRefresh) {
@@ -81,11 +85,12 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
           _loadFailed = false;
         });
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(() {
           _loading = false;
           _loadFailed = true;
+          _foreign = error is ForeignSourceException ? error.message : null;
         });
       }
     }
@@ -249,15 +254,16 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
       // Mirrors only apply to the official repository.
       final customRepository = _controller.ruleRepository.isNotEmpty;
       return GeneralErrorWidget(
-        title: 'Couldn\'t open the repository',
-        errMsg: customRepository
+        title: _foreign == null
+            ? 'Couldn\'t open the repository'
+            : 'Made for another app',
+        errMsg: _foreign ??
+            (customRepository
             ? 'Check the repository link and your connection, then try again.'
-            : 'Add a community repository link to see its sources.',
-        icon: SF.cloudOff,
+            : 'Add a community repository link to see its sources.'),
+        icon: _foreign == null ? SF.cloudOff : SF.puzzle,
         onRetry: _refresh,
         retryText: 'Reload',
-        actions: [
-        ],
       );
     }
     return GeneralEmptyState(

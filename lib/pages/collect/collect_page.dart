@@ -6,6 +6,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 import 'package:kazumi/bean/appbar/sys_app_bar.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
+import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/bangumi/sync_priority.dart';
@@ -132,7 +133,10 @@ class _CollectPageState extends State<CollectPage> with KazumiDialogOwner {
       body: SafeArea(
         top: false,
         bottom: false,
-        child: Observer(
+        child: EdgeBlur(
+          top: 18,
+          topInset: 72 + MediaQuery.viewPaddingOf(context).top,
+          child: Observer(
           builder: (context) {
             final showRating = GStorage.getSetting(SettingsKeys.showRating);
             final ratings = showRating
@@ -150,6 +154,7 @@ class _CollectPageState extends State<CollectPage> with KazumiDialogOwner {
               onChangeType: (item, type) => unawaited(_changeType(item, type)),
             );
           },
+        ),
         ),
       ),
     );

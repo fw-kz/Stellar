@@ -206,25 +206,27 @@ class _GlassPressState extends State<GlassPress> {
   );
 }
 
-/// The main Play action: solid white with black text.
+/// The main Play action: solid white, or the show's own light colour.
 class PlayPill extends StatelessWidget {
   const PlayPill({
     super.key,
     required this.onPressed,
     this.label = 'Play',
     this.icon = SF.play,
+    this.color = Colors.white,
   });
 
   final VoidCallback onPressed;
   final String label;
   final IconData icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => FilledButton.icon(
     onPressed: onPressed,
     style: FilledButton.styleFrom(
-      backgroundColor: Colors.white,
-      foregroundColor: Colors.black,
+      backgroundColor: color,
+      foregroundColor: inkOn(color),
       minimumSize: const Size(132, 50),
       padding: const EdgeInsets.symmetric(horizontal: 26),
       shape: const StadiumBorder(),

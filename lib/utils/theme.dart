@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/utils/show_palette.dart';
 
 /// Shared measurements for the black, poster-led look.
 abstract final class AppDesign {
@@ -113,6 +114,40 @@ ThemeData oledDarkTheme(ThemeData base, [Color? chosen]) {
       surfaceTintColor: Colors.transparent,
     ),
   );
+}
+
+/// [base] in the colours of a show's cover, always dark.
+ThemeData showTheme(ThemeData base, ShowPalette palette) {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: palette.glow,
+    brightness: Brightness.dark,
+  ).copyWith(
+    primary: palette.accent,
+    onPrimary: Colors.black,
+    secondaryContainer: palette.surface,
+    onSecondaryContainer: Colors.white,
+    surface: palette.background,
+    onSurface: Colors.white,
+    onSurfaceVariant: const Color(0xB3FFFFFF),
+    surfaceTint: Colors.transparent,
+    surfaceContainerLowest: palette.background,
+    surfaceContainerLow: palette.surface,
+    surfaceContainer: palette.surface,
+    surfaceContainerHigh: palette.surface,
+    surfaceContainerHighest: palette.surface,
+    outlineVariant: const Color(0x26FFFFFF),
+  );
+  final themed = ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: palette.background,
+    canvasColor: palette.background,
+    platform: base.platform,
+    progressIndicatorTheme: base.progressIndicatorTheme,
+    sliderTheme: base.sliderTheme,
+    pageTransitionsTheme: base.pageTransitionsTheme,
+  );
+  return withAppleType(themed);
 }
 
 /// San Francisco in Apple's text sizes and spacing, as SwiftUI's text styles

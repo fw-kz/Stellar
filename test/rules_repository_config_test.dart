@@ -72,6 +72,26 @@ void main() {
       );
     });
 
+    test('accepts index.min.json and keeps reading that file', () {
+      const link = 'https://example.com/rules/index.min.json';
+      expect(RulesRepositoryConfig.normalizeForStorage(link), link);
+      expect(RulesRepositoryConfig.catalogUri(link).toString(), link);
+      expect(
+        RulesRepositoryConfig.ruleUri(link, 'demo').toString(),
+        'https://example.com/rules/demo.json',
+      );
+    });
+
+    test('names the app a link is really for', () {
+      expect(
+        () => RulesRepositoryConfig.normalizeForStorage(
+          'aniyomi://add-repo?url=https://example.com/index.min.json',
+        ),
+        throwsA(isA<FormatException>()
+            .having((e) => e.message, 'message', contains('Aniyomi'))),
+      );
+    });
+
     test('rejects non-HTTP repository URLs', () {
       expect(
         () => RulesRepositoryConfig.normalizeForStorage('file:///tmp/rules/'),
