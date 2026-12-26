@@ -9,6 +9,7 @@ import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/error_widget.dart';
+import 'package:kazumi/bean/widget/genre_pill.dart';
 import 'package:kazumi/bean/widget/star_logo.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
@@ -149,7 +150,7 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
         builder: (context, _) {
           final rows = _controller.rows;
           final featured = _controller.featured;
-          final cardWidth = math.min(media.size.width - 32, 520.0);
+          final cardWidth = AppDesign.featuredWidth(media.size.width);
           final cardHeight =
               math.min(cardWidth * 1.3, math.max(300.0, media.size.height * 0.62));
           final page = CustomScrollView(
@@ -408,59 +409,6 @@ class _Pills extends StatelessWidget {
               onTap: onCategories,
             ),
           ],
-        ),
-      );
-}
-
-/// A see-through capsule button.
-class GenrePill extends StatelessWidget {
-  const GenrePill({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.icon,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(right: 9),
-        child: Semantics(
-          button: true,
-          selected: selected,
-          child: Material(
-            color: selected ? const Color(0x73FFFFFF) : const Color(0x1FFFFFFF),
-            shape: const StadiumBorder(
-                side: BorderSide(color: Color(0x38FFFFFF), width: 0.7)),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      label,
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelLarge
-                          ?.copyWith(color: Colors.white),
-                    ),
-                    if (icon != null) ...[
-                      const SizedBox(width: 5),
-                      SFIcon(icon, size: 15, color: Colors.white),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
         ),
       );
 }

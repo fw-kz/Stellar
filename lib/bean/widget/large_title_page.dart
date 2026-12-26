@@ -12,6 +12,7 @@ class LargeTitlePage extends StatefulWidget {
     this.leading,
     this.trailing,
     this.storageKey,
+    this.controller,
   });
 
   final String title;
@@ -19,6 +20,7 @@ class LargeTitlePage extends StatefulWidget {
   final Widget? leading;
   final Widget? trailing;
   final String? storageKey;
+  final ScrollController? controller;
 
   @override
   State<LargeTitlePage> createState() => _LargeTitlePageState();
@@ -27,7 +29,7 @@ class LargeTitlePage extends StatefulWidget {
 class _LargeTitlePageState extends State<LargeTitlePage> {
   static const _barHeight = 52.0;
 
-  final _controller = ScrollController();
+  late final _controller = widget.controller ?? ScrollController();
   final _edge = ValueNotifier<double>(0);
   final _small = ValueNotifier<bool>(false);
 
@@ -39,7 +41,8 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller.removeListener(_onScroll);
+    if (widget.controller == null) _controller.dispose();
     _edge.dispose();
     _small.dispose();
     super.dispose();
@@ -57,7 +60,7 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
     final safe = MediaQuery.paddingOf(context);
     // With a button in the corner the title sits on the line below it.
     final titleTop = safe.top + (widget.leading == null ? 8 : _barHeight + 6);
-    return Scaffold(
+    final page = Scaffold(
       body: Stack(
         children: [
           Positioned.fill(
@@ -121,6 +124,12 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
           ),
         ],
       ),
+    );
+    // Lets a tap on the clock scroll back to the top.
+    return PrimaryScrollController(
+      controller: _controller,
+      automaticallyInheritForPlatforms: const {},
+      child: page,
     );
   }
 }

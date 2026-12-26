@@ -4,10 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
-import 'package:kazumi/bean/appbar/sys_app_bar.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
-import 'package:kazumi/bean/widget/edge_blur.dart';
-import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/bangumi/sync_priority.dart';
 import 'package:kazumi/modules/collect/collect_layout.dart';
@@ -16,8 +13,8 @@ import 'package:kazumi/modules/collect/collect_type.dart';
 import 'package:kazumi/pages/collect/collect_controller.dart';
 import 'package:kazumi/pages/collect/collect_library_view.dart';
 import 'package:kazumi/pages/collect/collect_sync_dialog.dart';
+import 'package:kazumi/pages/menu/route_visibility.dart';
 import 'package:kazumi/services/storage/storage.dart';
-import 'package:kazumi/bean/widget/symbols.dart';
 
 class CollectPage extends StatefulWidget {
   const CollectPage({
@@ -35,7 +32,6 @@ class _CollectPageState extends State<CollectPage> with KazumiDialogOwner {
   CollectController get collectController => widget.controller;
   bool get _syncDialogOpen => dialogs.isRunning;
   final Set<int> _pendingIds = {};
-  late CollectLayout _layout;
 
   Future<bool> _syncStep(
     CollectSyncStep step, {
@@ -58,16 +54,14 @@ class _CollectPageState extends State<CollectPage> with KazumiDialogOwner {
   @override
   void initState() {
     super.initState();
-    // Read once; page switches never change the saved default.
-    _layout = CollectLayout.fromValue(
-      GStorage.getSetting(SettingsKeys.defaultCollectLayout),
-    );
     collectController.loadCollectibles();
   }
 
+  /// The same setting as in Settings, so that the choice stays.
   void _changeLayout(CollectLayout layout) {
-    if (_layout == layout) return;
-    setState(() => _layout = layout);
+    unawaited(GStorage.putSetting(
+        SettingsKeys.defaultCollectLayout, layout.name));
+    setState(() {});
   }
 
   Future<void> _changeType(BangumiItem item, CollectType type) async {
@@ -109,54 +103,25 @@ class _CollectPageState extends State<CollectPage> with KazumiDialogOwner {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: SysAppBar(
-        toolbarHeight: 72,
-        large: true,
-        title: const Text('Library'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Tooltip(
-              message: 'Sync library',
-              child: StateActionButton.tonal(
-                text: 'Sync',
-                onPressed: _syncDialogOpen || _pendingIds.isNotEmpty
-                    ? null
-                    : _sync,
-                icon: SF.sync,
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: ScrollEdgeBlur(
-          top: 18,
-          topInset: 72 + MediaQuery.viewPaddingOf(context).top,
-          child: Observer(
-          builder: (context) {
-            final showRating = GStorage.getSetting(SettingsKeys.showRating);
-            final ratings = showRating
-                ? collectController.ratingLabels
-                : const <int, String?>{};
-            return CollectLibraryView(
-              entries: collectController.collectibles.toList(),
-              ratingLabelOf: (item) => ratings[item.id],
-              showRating: showRating,
-              layout: _layout,
-              onLayoutChanged: _changeLayout,
-              canEdit: (item) =>
-                  !_syncDialogOpen && !_pendingIds.contains(item.id),
-              onOpen: (item) => context.pushNamed('/info/', arguments: item),
-              onChangeType: (item, type) => unawaited(_changeType(item, type)),
-            );
-          },
-        ),
-        ),
-      ),
+    // Rebuilt on the way back from a page that changed one of the settings.
+    RouteVisibility.isCoveredOf(context);
+    return Observer(
+      builder: (context) {
+        final ratings = GStorage.getSetting(SettingsKeys.showRating)
+            ? collectController.ratingLabels
+            : const <int, String?>{};
+        return CollectLibraryView(
+          entries: collectController.collectibles.toList(),
+          ratingOf: (item) => ratings[item.id],
+          layout: CollectLayout.fromValue(
+              GStorage.getSetting(SettingsKeys.defaultCollectLayout)),
+          onLayoutChanged: _changeLayout,
+          canEdit: (item) => !_syncDialogOpen && !_pendingIds.contains(item.id),
+          onOpen: (item) => context.pushNamed('/info/', arguments: item),
+          onChangeType: (item, type) => unawaited(_changeType(item, type)),
+          onSync: _syncDialogOpen || _pendingIds.isNotEmpty ? null : _sync,
+        );
+      },
     );
   }
 }

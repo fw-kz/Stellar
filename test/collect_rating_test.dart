@@ -20,7 +20,7 @@ void main() {
               ? 'My rating 6'
               : average == 0
               ? null
-              : 'Average 8.2',
+              : '★ 8.2',
         );
       }
     }

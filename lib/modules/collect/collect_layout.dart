@@ -1,6 +1,6 @@
 enum CollectLayout {
   list('List'),
-  cards('Cards');
+  cards('Grid');
 
   const CollectLayout(this.label);
 

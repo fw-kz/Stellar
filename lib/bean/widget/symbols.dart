@@ -164,6 +164,8 @@ abstract final class SF {
   static const tabDiscover = CupertinoIcons.tv_fill;
   static const tabLibrary = CupertinoIcons.rectangle_stack_fill;
   static const tabSettings = CupertinoIcons.gear_alt_fill;
+  static const library = CupertinoIcons.rectangle_on_rectangle;
+  static const libraryEmpty = CupertinoIcons.rectangle_stack_badge_plus;
   static const bell = CupertinoIcons.bell;
   static const bellFill = CupertinoIcons.bell_fill;
   static const sortCircle = CupertinoIcons.line_horizontal_3_decrease;
@@ -322,6 +324,8 @@ abstract final class SF {
     tabDiscover: 'sparkles.tv.fill',
     tabLibrary: 'rectangle.stack.fill',
     tabSettings: 'gearshape.fill',
+    library: 'rectangle.stack',
+    libraryEmpty: 'rectangle.stack.badge.plus',
     bell: 'bell',
     bellFill: 'bell.fill',
     sortCircle: 'line.3.horizontal.decrease.circle.fill',
