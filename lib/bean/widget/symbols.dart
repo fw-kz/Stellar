@@ -170,6 +170,16 @@ abstract final class SF {
   static const bellFill = CupertinoIcons.bell_fill;
   static const sortCircle = CupertinoIcons.line_horizontal_3_decrease;
 
+  /// The ones that also exist as [SFIcon.onButton].
+  static const onButtons = [
+    plus,
+    playCircle,
+    bookmarkFill,
+    pauseCircle,
+    check,
+    block,
+  ];
+
   /// SF Symbol names.
   static final Map<IconData, String> names = {
     check: 'checkmark',
@@ -342,7 +352,12 @@ abstract final class SymbolStore {
 
   static final Map<IconData, ui.Image> _images = {};
 
-  static ui.Image? of(IconData icon) => _images[icon];
+  /// The same as the system draws them on its round buttons, which is heavier
+  /// and larger.
+  static final Map<IconData, ui.Image> _onButtons = {};
+
+  static ui.Image? of(IconData icon, {bool onButton = false}) =>
+      (onButton ? _onButtons : _images)[icon];
 
   /// Symbols iOS did not recognise, for tests on a simulator.
   static final Set<String> missing = {};
@@ -350,18 +365,9 @@ abstract final class SymbolStore {
   /// Call once before the first frame.
   static Future<void> load() async {
     try {
-      final drawn = await channel.invokeMapMethod<String, Uint8List>('render', {
-        'names': SF.names.values.toList(),
-        'size': pointSize,
-        'scale': _pixels,
-      });
-      if (drawn == null) return;
       await Future.wait([
-        for (final MapEntry(key: icon, value: name) in SF.names.entries)
-          if (drawn[name] case final bytes?)
-            _decode(bytes).then((image) => _images[icon] = image)
-          else
-            Future.sync(() => missing.add(name)),
+        _draw(SF.names.keys, _images),
+        _draw(SF.onButtons, _onButtons, onButton: true),
       ]);
       if (missing.isNotEmpty) {
         KazumiLogger().w('Symbols: not on this iOS version: $missing');
@@ -371,6 +377,24 @@ abstract final class SymbolStore {
     } catch (e) {
       KazumiLogger().w('Symbols: using stand-ins', error: e);
     }
+  }
+
+  static Future<void> _draw(Iterable<IconData> icons, Map<IconData, ui.Image> to,
+      {bool onButton = false}) async {
+    final drawn = await channel.invokeMapMethod<String, Uint8List>('render', {
+      'names': [for (final icon in icons) SF.names[icon]!],
+      'size': pointSize,
+      'scale': _pixels,
+      'onButton': onButton,
+    });
+    if (drawn == null) return;
+    await Future.wait([
+      for (final icon in icons)
+        if (drawn[SF.names[icon]] case final bytes?)
+          _decode(bytes).then((image) => to[icon] = image)
+        else
+          Future.sync(() => missing.add(SF.names[icon]!)),
+    ]);
   }
 
   static Future<ui.Image> _decode(Uint8List bytes) async {
@@ -390,8 +414,22 @@ class SFIcon extends StatelessWidget {
     this.color,
     this.semanticLabel,
     this.shadows,
-  });
+  }) : _onButton = false;
 
+  /// Matches the symbol on a round system button that is [size] across.
+  const SFIcon.onButton(
+    this.icon, {
+    super.key,
+    required double this.size,
+    this.color,
+  })  : semanticLabel = null,
+        shadows = null,
+        _onButton = true;
+
+  /// Point size of the symbol on a round button, as a part of its diameter.
+  static const buttonScale = 0.41;
+
+  final bool _onButton;
   final IconData? icon;
   final double? size;
   final Color? color;
@@ -400,13 +438,14 @@ class SFIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = icon == null ? null : SymbolStore.of(icon!);
+    final image =
+        icon == null ? null : SymbolStore.of(icon!, onButton: _onButton);
     final theme = IconTheme.of(context);
     final box = size ?? theme.size ?? 24;
     if (image == null) {
       return Icon(
         icon,
-        size: box * 0.92,
+        size: box * (_onButton ? 0.6 : 0.92),
         color: color,
         semanticLabel: semanticLabel,
         shadows: shadows,
@@ -426,7 +465,12 @@ class SFIcon extends StatelessWidget {
           child: SizedBox.square(
             dimension: box,
             child: CustomPaint(
-              painter: _SymbolPainter(image, tint, shadows ?? const []),
+              painter: _SymbolPainter(
+                image,
+                box * (_onButton ? buttonScale : 0.8),
+                tint,
+                shadows ?? const [],
+              ),
             ),
           ),
         ),
@@ -436,9 +480,12 @@ class SFIcon extends StatelessWidget {
 }
 
 class _SymbolPainter extends CustomPainter {
-  _SymbolPainter(this.image, this.color, this.shadows);
+  _SymbolPainter(this.image, this.points, this.color, this.shadows);
 
   final ui.Image image;
+
+  /// The symbol's point size.
+  final double points;
   final Color color;
   final List<Shadow> shadows;
 
@@ -448,7 +495,7 @@ class _SymbolPainter extends CustomPainter {
         Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
     // Symbols share one point size, so small ones stay small. Wide ones may
     // use a little more than the box, as they do in Apple's own rows.
-    final natural = size.width * 0.8 / SymbolStore.pointSize / SymbolStore._pixels;
+    final natural = points / SymbolStore.pointSize / SymbolStore._pixels;
     final widest = size.width * 1.12 / source.width;
     final scale = natural < widest ? natural : widest;
     final target = Rect.fromCenter(
@@ -480,5 +527,8 @@ class _SymbolPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SymbolPainter old) =>
-      old.image != image || old.color != color || old.shadows != shadows;
+      old.image != image ||
+      old.points != points ||
+      old.color != color ||
+      old.shadows != shadows;
 }

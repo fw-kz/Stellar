@@ -522,6 +522,8 @@ class _Moving extends StatelessWidget {
         : 1 - Curves.easeInOut.transform((frame.flight * 2).clamp(0.0, 1.0));
     final dark = Theme.of(context).brightness == Brightness.dark;
     final shade = origin != null ? 0.5 : dark ? 0.3 : 0.12;
+    final face =
+        origin == null ? 0.0 : route._pictureAt(frame.flight, origin.size);
 
     return Stack(
       fit: StackFit.expand,
@@ -549,11 +551,15 @@ class _Moving extends StatelessWidget {
                       left: 0,
                       right: 0,
                       top: 0,
-                      height: route._pictureAt(frame.flight, origin.size),
+                      height: face,
                       child: _Face(
                         origin: origin,
                         opacity: asCard,
                         width: size.width,
+                        // The page already shows below it.
+                        melting: height == null
+                            ? 0
+                            : (2 * (height - face) / face).clamp(0.0, 0.4),
                       ),
                     ),
                     if (origin.card.border case final border?)
@@ -599,17 +605,31 @@ class _Face extends StatelessWidget {
     required this.origin,
     required this.opacity,
     required this.width,
+    required this.melting,
   });
 
   final _Origin origin;
   final double opacity;
   final double width;
 
+  /// How much of the lower part runs out into the page, from 0 to 1.
+  final double melting;
+
   @override
   Widget build(BuildContext context) => IgnorePointer(
         child: ExcludeSemantics(
-          child: Opacity(
-            opacity: opacity,
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (bounds) => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: opacity),
+                Colors.white.withValues(alpha: opacity),
+                Colors.white.withValues(alpha: melting == 0 ? opacity : 0),
+              ],
+              stops: [0, 1 - melting, 1],
+            ).createShader(bounds),
             child: LayoutBuilder(
               builder: (_, box) => FittedBox(
                 fit: BoxFit.fill,

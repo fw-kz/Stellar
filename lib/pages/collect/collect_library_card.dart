@@ -124,7 +124,7 @@ class _CollectEntryMenu extends StatelessWidget {
         for (final status in _collectCategories.nonNulls)
           GlassMenuEntry(
             label: status.label,
-            symbol: '',
+            symbol: status.symbol,
             selected: status == type,
             onPressed: () {
               if (status != type) onChanged?.call(status);

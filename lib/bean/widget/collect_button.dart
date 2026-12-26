@@ -8,6 +8,21 @@ import 'package:kazumi/modules/collect/collect_type.dart';
 import 'package:kazumi/pages/collect/collect_controller.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
+/// How a category looks on buttons and in menus.
+extension CollectTypeSymbol on CollectType {
+  IconData get icon => switch (this) {
+        CollectType.none => SF.plus,
+        CollectType.watching => SF.playCircle,
+        CollectType.planToWatch => SF.bookmarkFill,
+        CollectType.onHold => SF.pauseCircle,
+        CollectType.watched => SF.check,
+        CollectType.abandoned => SF.block,
+      };
+
+  /// SF Symbol name.
+  String get symbol => SF.names[icon]!;
+}
+
 class CollectButton extends StatefulWidget {
   const CollectButton({
     super.key,
@@ -58,27 +73,6 @@ class CollectButton extends StatefulWidget {
 class _CollectButtonState extends State<CollectButton> {
   final _collectController = inject<CollectController>();
 
-  String _labelFor(CollectType type) =>
-      type == CollectType.none ? 'Not in library' : type.label;
-
-  IconData _iconFor(CollectType type) => switch (type) {
-    CollectType.none => SF.plus,
-    CollectType.watching => SF.playCircle,
-    CollectType.planToWatch => SF.bookmarkFill,
-    CollectType.onHold => SF.pauseCircle,
-    CollectType.watched => SF.check,
-    CollectType.abandoned => SF.block,
-  };
-
-  String _symbolFor(CollectType type) => switch (type) {
-    CollectType.none => 'plus',
-    CollectType.watching => 'play.circle',
-    CollectType.planToWatch => 'bookmark.fill',
-    CollectType.onHold => 'pause.circle',
-    CollectType.watched => 'checkmark',
-    CollectType.abandoned => 'nosign',
-  };
-
   Future<void> _selectType(CollectType type) async {
     if (!mounted ||
         type.value == _collectController.getCollectType(widget.bangumiItem)) {
@@ -95,20 +89,20 @@ class _CollectButtonState extends State<CollectButton> {
     );
     if (widget.glassSize case final size?) {
       if (widget.still) {
-        return GlassStill(icon: _iconFor(collectType), size: size);
+        return GlassStill(icon: collectType.icon, size: size);
       }
       return GlassMenuButton(
-        icon: _iconFor(collectType),
-        symbol: _symbolFor(collectType),
-        label: 'Library: ${_labelFor(collectType)}',
+        icon: collectType.icon,
+        symbol: collectType.symbol,
+        label: 'Library: ${collectType.label}',
         size: size,
         onOpen: widget.onOpen,
         onClose: widget.onClose,
         entries: [
           for (final type in CollectType.values)
             GlassMenuEntry(
-              label: _labelFor(type),
-              symbol: type == CollectType.none ? 'minus.circle' : _symbolFor(type),
+              label: type.label,
+              symbol: type == CollectType.none ? 'minus.circle' : type.symbol,
               selected: type == collectType,
               onPressed: () => _selectType(type),
             ),
@@ -122,18 +116,18 @@ class _CollectButtonState extends State<CollectButton> {
       builder: (context, toggle) => widget._isExtended
           ? FilledButton.icon(
               onPressed: toggle,
-              icon: SFIcon(_iconFor(collectType)),
-              label: Text(_labelFor(collectType)),
+              icon: SFIcon(collectType.icon),
+              label: Text(collectType.label),
             )
           : IconButton(
               onPressed: toggle,
-              tooltip: _labelFor(collectType),
-              icon: SFIcon(_iconFor(collectType), color: widget.color),
+              tooltip: collectType.label,
+              icon: SFIcon(collectType.icon, color: widget.color),
             ),
       menuChildren: [
         for (final type in CollectType.values)
           KazumiMenuItem(
-            label: _labelFor(type),
+            label: type.label,
             selected: type == collectType,
             onPressed: () => _selectType(type),
           ),

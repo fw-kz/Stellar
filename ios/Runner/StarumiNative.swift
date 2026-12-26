@@ -25,8 +25,9 @@ final class StarumiNative: NSObject {
             }
             let size = args["size"] as? Double ?? 34
             let scale = args["scale"] as? Double ?? 3
+            let onButton = args["onButton"] as? Bool ?? false
             DispatchQueue.global(qos: .userInitiated).async {
-                let drawn = Self.render(Array(Set(names)), size: size, scale: scale)
+                let drawn = Self.render(Array(Set(names)), size: size, scale: scale, onButton: onButton)
                 DispatchQueue.main.async { result(drawn) }
             }
         }
@@ -50,8 +51,11 @@ final class StarumiNative: NSObject {
 
     // MARK: Symbols
 
-    private static func render(_ names: [String], size: Double, scale: Double) -> [String: FlutterStandardTypedData] {
-        let look = UIImage.SymbolConfiguration(pointSize: size, weight: .regular, scale: .medium)
+    /// `onButton` draws them the way the system does on its round glass buttons.
+    private static func render(_ names: [String], size: Double, scale: Double,
+                               onButton: Bool) -> [String: FlutterStandardTypedData] {
+        let look = UIImage.SymbolConfiguration(pointSize: size, weight: onButton ? .semibold : .regular,
+                                               scale: onButton ? .large : .medium)
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
         format.opaque = false

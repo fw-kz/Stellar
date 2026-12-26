@@ -121,7 +121,7 @@ class GlassIconButton extends StatelessWidget {
       return CNButton.icon(
         icon: CNSymbol(
           symbol,
-          size: size * 0.41,
+          size: size * SFIcon.buttonScale,
           weight: CNSymbolWeight.semibold,
         ),
         semanticLabel: label,
@@ -169,15 +169,12 @@ class GlassStill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const ShapeDecoration(
-      color: Color(0xD9323232),
+      color: Color(0x29FFFFFF),
       shape: CircleBorder(
-        side: BorderSide(color: Color(0x2EFFFFFF), width: 0.5),
+        side: BorderSide(color: Color(0x1FFFFFFF), width: 0.5),
       ),
     ),
-    child: SizedBox.square(
-      dimension: size,
-      child: SFIcon(icon, size: size * 0.48, color: Colors.white),
-    ),
+    child: SFIcon.onButton(icon, size: size, color: Colors.white),
   );
 }
 

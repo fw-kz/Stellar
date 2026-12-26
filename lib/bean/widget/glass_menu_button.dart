@@ -1,4 +1,5 @@
 import 'package:cupertino_native_better/cupertino_native_better.dart';
+import 'package:cupertino_native_better/utils/native_context_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/kazumi_menu.dart';
@@ -32,6 +33,16 @@ class GlassMenuEntry {
   /// Shown in red.
   final bool destructive;
   final bool isDivider;
+
+  CNPopupMenuEntry get _native => isDivider
+      ? const CNPopupMenuDivider()
+      : CNPopupMenuItem(
+          label: label,
+          icon: CNSymbol(symbol, size: 18),
+          checked: selected,
+          isDestructive: destructive,
+          enabled: onPressed != null,
+        );
 }
 
 /// A round glass button that opens a menu. On iOS 26 and later both are the
@@ -62,7 +73,7 @@ class GlassMenuButton extends StatelessWidget {
       return CNPopupMenuButton.icon(
         buttonIcon: CNSymbol(
           symbol,
-          size: size * 0.41,
+          size: size * SFIcon.buttonScale,
           weight: CNSymbolWeight.semibold,
         ),
         semanticLabel: label,
@@ -72,19 +83,7 @@ class GlassMenuButton extends StatelessWidget {
         preserveTopToBottomOrder: true,
         onOpened: onOpen,
         onClosed: onClose,
-        items: [
-          for (final entry in entries)
-            if (entry.isDivider)
-              const CNPopupMenuDivider()
-            else
-              CNPopupMenuItem(
-                label: entry.label,
-                icon: CNSymbol(entry.symbol, size: 18),
-                checked: entry.selected,
-                isDestructive: entry.destructive,
-                enabled: entry.onPressed != null,
-              ),
-        ],
+        items: [for (final entry in entries) entry._native],
         onSelected: (index) => entries[index].onPressed?.call(),
       );
     }
@@ -110,8 +109,8 @@ class GlassMenuButton extends StatelessWidget {
   }
 }
 
-/// A menu on a pane of glass drawn by the app: for older iPhones, and for
-/// long lists, which would need a system button in every row.
+/// Lets any widget open a menu, such as the small button in a list's row. On
+/// iOS 26 and later it is the system's, elsewhere a pane of drawn glass.
 class GlassMenu extends StatelessWidget {
   const GlassMenu({
     super.key,
@@ -128,8 +127,27 @@ class GlassMenu extends StatelessWidget {
   final VoidCallback? onOpen;
   final VoidCallback? onClose;
 
+  Future<void> _openNative(BuildContext context) async {
+    final box = context.findRenderObject()! as RenderBox;
+    // A choice belongs to the menu it was made in, even when the list below
+    // has changed since.
+    final entries = this.entries;
+    onOpen?.call();
+    final chosen = await showNativeContextMenu(
+      context,
+      items: [for (final entry in entries) entry._native],
+      globalPosition: box.localToGlobal(box.size.center(Offset.zero)),
+    );
+    onClose?.call();
+    if (chosen != null) entries[chosen.first].onPressed?.call();
+  }
+
   @override
-  Widget build(BuildContext context) => KazumiMenuButton(
+  Widget build(BuildContext context) => GlassSupport.native
+      ? builder(context, enabled ? () => _openNative(context) : null)
+      : _drawn(context);
+
+  Widget _drawn(BuildContext context) => KazumiMenuButton(
         enabled: enabled,
         onOpen: onOpen,
         onClose: onClose,
