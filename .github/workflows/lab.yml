@@ -60,7 +60,6 @@ jobs:
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; import re; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and re.search(r'SimRuntime.iOS-[0-9-]+$', x['identifier'])]; r.sort(key=lambda x:[int(v) for v in x['version'].split('.')]); print(r[-1]['identifier'])")
           for t in iPhone-18-Pro iPhone-17-Pro iPhone-16-Pro iPhone-17; do ID=$(xcrun simctl create lab com.apple.CoreSimulator.SimDeviceType.$t $RT) && echo "using $t" && break; done
           echo "ID=$ID" >> $GITHUB_ENV
-          xcrun simctl boot $ID
       - name: App
         run: |
           export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
@@ -68,18 +67,19 @@ jobs:
           (cd starumi && flutter pub get)
           wait $BREW || { cat brew.log; exit 1; }
           cd starumi && flutter build ios --simulator --debug
+          xcrun simctl bootstatus $ID -b
           xcrun simctl install $ID build/ios/iphonesimulator/Runner.app
       - name: Test
         run: |
           xcodegen
           xcrun simctl io $ID recordVideo --codec h264 out/tour.mp4 & REC=$!
-          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
+          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
           kill -INT $REC; wait $REC || true
       - name: Collect
         if: always()
         run: |
           xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/shots || true
-          xcrun simctl spawn $ID log show --last 10m --predicate 'process == "Runner" AND NOT subsystem BEGINSWITH "com.apple.dt"' --style compact | tail -3000 > out/app.log || true
+          xcrun simctl spawn $ID log show --last 15m --predicate 'process == "Runner" AND NOT subsystem BEGINSWITH "com.apple.dt"' --style compact | tail -3000 > out/app.log || true
           rm -rf out/r.xcresult
       - uses: actions/upload-artifact@v4
         if: always()
