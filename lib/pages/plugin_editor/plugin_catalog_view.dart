@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:kazumi/bean/card/rule_card.dart';
+import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/widget/error_widget.dart';
 import 'package:kazumi/bean/widget/kazumi_menu.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
@@ -160,14 +161,12 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
     final theme = Theme.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (!widget._onboarding) ...[
-        RulePageIntro(
-          title: 'Find more sources',
-          description: _controller.ruleRepository.isNotEmpty
-              ? 'Repository: ${_controller.ruleRepository}'
+        LargeTitleHeading(
+          inset: 4,
+          subtitle: _controller.ruleRepository.isNotEmpty
+              ? _controller.ruleRepository
               : 'No repository added',
-          icon: SF.globeSearch,
         ),
-        const SizedBox(height: 20),
         TextField(
           controller: _search,
           onChanged: (_) => setState(() {}),
@@ -294,7 +293,10 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
             padding: widget._onboarding
                 ? EdgeInsets.zero
                 : EdgeInsets.fromLTRB(
-                    16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
+                    16,
+                    8 + MediaQuery.paddingOf(context).top,
+                    16,
+                    24 + MediaQuery.paddingOf(context).bottom),
             sliver: SliverMainAxisGroup(slivers: [
               SliverToBoxAdapter(
                   child: _header(catalog.length, installed, updates)),

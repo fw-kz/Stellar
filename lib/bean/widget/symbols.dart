@@ -416,8 +416,15 @@ class SFIcon extends StatelessWidget {
       image: semanticLabel != null,
       child: SizedBox.square(
         dimension: box,
-        child: CustomPaint(
-          painter: _SymbolPainter(image, tint, shadows ?? const []),
+        // Alert boxes stretch their icon to the full width; like [Icon], this
+        // stays its own size in the middle.
+        child: Center(
+          child: SizedBox.square(
+            dimension: box,
+            child: CustomPaint(
+              painter: _SymbolPainter(image, tint, shadows ?? const []),
+            ),
+          ),
         ),
       ),
     );

@@ -22,7 +22,9 @@ class _DecoderSettingsState extends State<DecoderSettings> {
       body: SettingsList(
         sections: [
           SettingsRadioSection<String>(
-            title: Text('Unsupported decoders fall back to software decoding'),
+            title: const Text('Decoder'),
+            bottomInfo: const Text(
+                'Decoders your phone can\'t use fall back to software decoding.'),
             groupValue: _decoder,
             onChanged: (String? value) {
               if (value != null) {

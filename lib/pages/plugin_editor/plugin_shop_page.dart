@@ -22,6 +22,7 @@ class _PluginShopPageState extends State<PluginShopPage> {
 
   @override
   Widget build(BuildContext context) => SettingsDetailScaffold(
+        large: true,
         title: const Text('Source repository'),
         actions: [
           IconButton(

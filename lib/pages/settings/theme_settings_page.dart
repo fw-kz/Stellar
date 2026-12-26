@@ -6,8 +6,8 @@ import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/settings/theme_provider.dart';
 import 'package:kazumi/bean/widget/app_tab_bar.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/pages/settings/accent_picker_sheet.dart';
 import 'package:kazumi/services/storage/storage.dart';
-import 'package:kazumi/services/system_service.dart';
 import 'package:kazumi/utils/theme.dart';
 
 /// Ready-made accents, Apple's own system colours.
@@ -60,7 +60,8 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
   }
 
   Future<void> _pickAccent() async {
-    final picked = await SystemService.pickColour(chosenAccent());
+    final picked =
+        await showAccentPicker(context, chosenAccent() ?? _accents[5].$2);
     if (picked != null) await _setAccent(picked);
   }
 

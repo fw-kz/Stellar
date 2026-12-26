@@ -43,27 +43,45 @@ class _LargeTitleScope extends InheritedWidget {
 /// The page's name in large type, scrolling with the page. Goes first in the
 /// body of a [SettingsDetailScaffold]; takes no room unless it is `large`.
 class LargeTitleHeading extends StatelessWidget {
-  const LargeTitleHeading({super.key, this.inset = AppDesign.pageInset});
+  const LargeTitleHeading({
+    super.key,
+    this.inset = AppDesign.pageInset,
+    this.subtitle,
+  });
 
   /// Space to the left, on top of any padding the list already has.
   final double inset;
+
+  /// A line about the page under its name.
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
     final scope =
         context.dependOnInheritedWidgetOfExactType<_LargeTitleScope>();
     if (scope == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(inset, 0, inset, 18),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Semantics(
-          header: true,
-          child: DefaultTextStyle.merge(
-            style: Theme.of(context).textTheme.displaySmall,
-            child: scope.title,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: DefaultTextStyle.merge(
+              style: theme.textTheme.displaySmall,
+              child: scope.title,
+            ),
           ),
-        ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              subtitle!,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ],
+        ],
       ),
     );
   }

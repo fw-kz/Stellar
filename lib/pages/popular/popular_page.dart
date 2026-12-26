@@ -256,7 +256,13 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
                 builder: (context, glow, _) => _Glow(
                   color: glow,
                   scrolled: _scrolled,
-                  height: safeTop + 108 + cardHeight + 300,
+                  // On a light page it ends with the card, before any headings.
+                  height: safeTop +
+                      108 +
+                      cardHeight +
+                      (Theme.of(context).brightness == Brightness.dark
+                          ? 300
+                          : 0),
                 ),
               ),
               Positioned.fill(

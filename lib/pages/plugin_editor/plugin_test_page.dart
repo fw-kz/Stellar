@@ -151,6 +151,7 @@ class _PluginTestPageState extends State<PluginTestPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Test source'),
       actions: [
         IconButton(
@@ -160,11 +161,15 @@ class _PluginTestPageState extends State<PluginTestPage> {
         ),
         const SizedBox(width: 8),
       ],
-      body: SafeArea(
+      body: Builder(
+        builder: (context) => SafeArea(
         top: false,
         bottom: false,
         child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(16, 12, 16,
+          padding: EdgeInsets.fromLTRB(
+              16,
+              8 + MediaQuery.paddingOf(context).top,
+              16,
               32 + MediaQuery.paddingOf(context).bottom),
           child: Center(
             child: ConstrainedBox(
@@ -172,16 +177,17 @@ class _PluginTestPageState extends State<PluginTestPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  RulePageIntro(
-                    title: plugin.name,
-                    description: RuleModeText.summary(
-                      host: Uri.tryParse(plugin.baseUrl)?.host,
-                      searchMode: plugin.searchMode,
-                      chapterMode: plugin.chapterMode,
-                    ),
-                    icon: SF.flask,
+                  LargeTitleHeading(
+                    inset: 4,
+                    subtitle: [
+                      plugin.name,
+                      RuleModeText.summary(
+                        host: Uri.tryParse(plugin.baseUrl)?.host,
+                        searchMode: plugin.searchMode,
+                        chapterMode: plugin.chapterMode,
+                      ),
+                    ].join(' · '),
                   ),
-                  const SizedBox(height: 20),
                   RuleSection(
                     title: 'Try searching for a title',
                     description: 'The episode test uses the first search result.',
@@ -245,6 +251,7 @@ class _PluginTestPageState extends State<PluginTestPage> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

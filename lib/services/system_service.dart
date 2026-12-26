@@ -1,20 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Screens and alerts that belong to iOS, see `StarumiNative.swift`.
+/// Episode alerts, which belong to iOS. See `StarumiNative.swift`.
 abstract final class SystemService {
   static const _channel = MethodChannel('starumi/system');
-
-  /// Shows Apple's colour picker. Null when it isn't available.
-  static Future<Color?> pickColour(Color? current) async {
-    try {
-      final value = await _channel.invokeMethod<int>(
-          'pickColour', current?.toARGB32());
-      return value == null ? null : Color(value);
-    } on MissingPluginException {
-      return null;
-    }
-  }
 
   /// Asks to send alerts; false when the person says no.
   static Future<bool> allowAlerts() async {

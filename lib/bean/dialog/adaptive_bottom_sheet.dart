@@ -49,12 +49,14 @@ ModalBottomSheetRoute<T> adaptiveBottomSheetRoute<T>({
   bool enableDrag = true,
   bool useRootNavigator = false,
   RouteSettings? routeSettings,
+  Color? color,
 }) {
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final localizations = MaterialLocalizations.of(context);
   return ModalBottomSheetRoute<T>(
     builder: (context) => _MaterialSheetSurface(
       showDragHandle: enableDrag,
+      color: color,
       child: Builder(builder: builder),
     ),
     capturedThemes: InheritedTheme.capture(
@@ -94,6 +96,7 @@ Future<T?> showAdaptiveBottomSheet<T>({
   bool enableDrag = true,
   bool useRootNavigator = false,
   RouteSettings? routeSettings,
+  Color? color,
 }) {
   return Navigator.of(context, rootNavigator: useRootNavigator).push<T>(
     adaptiveBottomSheetRoute<T>(
@@ -104,6 +107,7 @@ Future<T?> showAdaptiveBottomSheet<T>({
       enableDrag: enableDrag,
       useRootNavigator: useRootNavigator,
       routeSettings: routeSettings,
+      color: color,
     ),
   );
 }
@@ -111,10 +115,14 @@ Future<T?> showAdaptiveBottomSheet<T>({
 class _MaterialSheetSurface extends StatefulWidget {
   const _MaterialSheetSurface({
     required this.showDragHandle,
+    required this.color,
     required this.child,
   });
 
   final bool showDragHandle;
+
+  /// The page's own background when null.
+  final Color? color;
   final Widget child;
 
   @override
@@ -158,7 +166,7 @@ class _MaterialSheetSurfaceState extends State<_MaterialSheetSurface>
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    final background = colors.surface;
+    final background = widget.color ?? colors.surface;
     final surface = Material(
       color: background,
       elevation: 0,

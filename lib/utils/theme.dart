@@ -58,8 +58,14 @@ ThemeData buildAppTheme(Brightness brightness) {
   final accent = chosenAccent();
   final base = ThemeData(
     useMaterial3: true,
-    brightness: brightness,
-    colorSchemeSeed: accent ?? Colors.green,
+    // Without an accent everything is black, white and grey.
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: accent ?? Colors.grey,
+      brightness: brightness,
+      dynamicSchemeVariant: accent == null
+          ? DynamicSchemeVariant.monochrome
+          : DynamicSchemeVariant.tonalSpot,
+    ),
     progressIndicatorTheme: progressIndicatorTheme2024,
     sliderTheme: sliderTheme2024,
     pageTransitionsTheme: pageTransitionsTheme2024,
@@ -150,6 +156,27 @@ ThemeData showTheme(ThemeData base, ShowPalette palette) {
   return withAppleType(themed);
 }
 
+/// Short messages sit clear of the soft edge above the tab bar. On dark pages
+/// they are a lighter shade of the page instead of Material's white box.
+SnackBarThemeData _toastTheme(ColorScheme scheme, TextTheme text) {
+  const shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(18)));
+  const inset = EdgeInsets.fromLTRB(16, 5, 16, 34);
+  if (scheme.brightness == Brightness.light) {
+    return const SnackBarThemeData(
+        shape: shape, elevation: 0, insetPadding: inset);
+  }
+  return SnackBarThemeData(
+    shape: shape,
+    elevation: 0,
+    insetPadding: inset,
+    backgroundColor: Color.alphaBlend(
+        const Color(0x26FFFFFF), scheme.surfaceContainerHigh),
+    contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
+    actionTextColor: scheme.primary,
+  );
+}
+
 /// San Francisco in Apple's text sizes and spacing, as SwiftUI's text styles
 /// use them. Material would otherwise space its letters for Roboto.
 ThemeData withAppleType(ThemeData base) {
@@ -193,6 +220,7 @@ ThemeData withAppleType(ThemeData base) {
   return base.copyWith(
     textTheme: text,
     primaryTextTheme: base.primaryTextTheme.apply(fontFamily: AppleFont.text),
+    snackBarTheme: _toastTheme(base.colorScheme, text),
     menuTheme: const MenuThemeData(
       style: MenuStyle(
         shape: WidgetStatePropertyAll(RoundedRectangleBorder(

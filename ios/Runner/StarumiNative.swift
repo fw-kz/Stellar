@@ -2,12 +2,11 @@ import Flutter
 import UIKit
 import UserNotifications
 
-/// The parts of the app only iOS itself can draw: SF Symbols, the system tab
-/// bar and colour picker, and episode alerts.
+/// The parts of the app that belong to iOS itself: SF Symbols, the system tab
+/// bar and episode alerts.
 final class StarumiNative: NSObject {
     static let shared = StarumiNative()
     private var tabBar: AnyObject?
-    private var colourResult: FlutterResult?
     private var channels: [FlutterMethodChannel] = []
 
     private var root: UIViewController? {
@@ -39,9 +38,8 @@ final class StarumiNative: NSObject {
         }
 
         let system = FlutterMethodChannel(name: "starumi/system", binaryMessenger: messenger)
-        system.setMethodCallHandler { [weak self] call, result in
+        system.setMethodCallHandler { call, result in
             switch call.method {
-            case "pickColour": self?.pickColour(call.arguments as? Int, result: result)
             case "allowAlerts": Self.allowAlerts(result)
             case "scheduleAlerts": Self.schedule(call.arguments as? [[String: Any]] ?? [], result: result)
             default: result(FlutterMethodNotImplemented)
@@ -86,19 +84,6 @@ final class StarumiNative: NSObject {
         }
     }
 
-    // MARK: Colour picker
-
-    private func pickColour(_ current: Int?, result: @escaping FlutterResult) {
-        guard let root, colourResult == nil else { return result(nil) }
-        let picker = UIColorPickerViewController()
-        picker.supportsAlpha = false
-        picker.title = "Accent colour"
-        if let current { picker.selectedColor = UIColor(argb: current) }
-        picker.delegate = self
-        colourResult = result
-        root.present(picker, animated: true)
-    }
-
     // MARK: Episode alerts
 
     private static func allowAlerts(_ result: @escaping FlutterResult) {
@@ -128,25 +113,11 @@ final class StarumiNative: NSObject {
     }
 }
 
-extension StarumiNative: UIColorPickerViewControllerDelegate {
-    func colorPickerViewControllerDidFinish(_ picker: UIColorPickerViewController) {
-        colourResult?(picker.selectedColor.argb)
-        colourResult = nil
-    }
-}
-
 private extension UIColor {
     convenience init(argb: Int) {
         self.init(red: CGFloat((argb >> 16) & 0xFF) / 255,
                   green: CGFloat((argb >> 8) & 0xFF) / 255,
                   blue: CGFloat(argb & 0xFF) / 255, alpha: 1)
-    }
-
-    var argb: Int {
-        let plain = cgColor.converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil)
-        let parts = (plain?.components ?? [1, 1, 1]).map { Int((min(max($0, 0), 1) * 255).rounded()) }
-        guard parts.count >= 3 else { return 0xFF << 24 | parts[0] << 16 | parts[0] << 8 | parts[0] }
-        return 0xFF << 24 | parts[0] << 16 | parts[1] << 8 | parts[2]
     }
 }
 
@@ -160,8 +131,12 @@ private final class FloatingTabBar: NSObject, UITabBarControllerDelegate {
     private let layer = PassthroughView()
     private let tabs = UITabBarController()
     private var pages: [FollowingPage] = []
-    private var showsLabels: Bool?
     private var visible = false
+
+    /// The tab the app is on. iOS reports changes made by `update` just like
+    /// taps, so only a move to another tab is passed on.
+    private var current = 0
+    private var updating = false
     private static let search = "search"
 
     init(host: UIViewController, channel: FlutterMethodChannel) {
@@ -187,9 +162,13 @@ private final class FloatingTabBar: NSObject, UITabBarControllerDelegate {
         let items = state["tabs"] as? [[String: String]] ?? []
         let labels = state["labels"] as? Bool ?? true
         let index = state["index"] as? Int ?? 0
-        if showsLabels != labels || pages.isEmpty {
-            build(items, labels: labels)
-            showsLabels = labels
+        updating = true
+        defer { updating = false }
+        current = index
+        if pages.isEmpty { build(items) }
+        for (tab, title) in zip(tabs.tabs, items.map { $0["title"] ?? "" } + ["Search"]) {
+            let shown = labels ? title : ""
+            if tab.title != shown { tab.title = shown }
         }
         tabs.overrideUserInterfaceStyle = (state["dark"] as? Bool ?? true) ? .dark : .light
         let accent = (state["accent"] as? Int).map { UIColor(argb: $0) }
@@ -213,7 +192,7 @@ private final class FloatingTabBar: NSObject, UITabBarControllerDelegate {
         tabs.tabBar.scrollEdgeAppearance = look
     }
 
-    private func build(_ items: [[String: String]], labels: Bool) {
+    private func build(_ items: [[String: String]]) {
         pages = (0...items.count).map { _ in FollowingPage() }
         func picture(_ symbol: String, _ title: String) -> UIImage? {
             let image = UIImage(systemName: symbol)
@@ -222,10 +201,10 @@ private final class FloatingTabBar: NSObject, UITabBarControllerDelegate {
         }
         var all: [UITab] = items.enumerated().map { i, item in
             let title = item["title"] ?? ""
-            return UITab(title: labels ? title : "", image: picture(item["symbol"] ?? "circle", title),
+            return UITab(title: title, image: picture(item["symbol"] ?? "circle", title),
                          identifier: "\(i)") { [pages] _ in pages[i] }
         }
-        all.append(UISearchTab(title: labels ? "Search" : "", image: picture("magnifyingglass", "Search"),
+        all.append(UISearchTab(title: "Search", image: picture("magnifyingglass", "Search"),
                                identifier: Self.search) { [pages] _ in pages[items.count] })
         tabs.setTabs(all, animated: false)
     }
@@ -267,6 +246,7 @@ private final class FloatingTabBar: NSObject, UITabBarControllerDelegate {
     }
 
     func tabBarController(_ controller: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
+        guard !updating else { return true }
         if tab.identifier == Self.search {
             channel.invokeMethod("search", arguments: nil)
             return false
@@ -279,7 +259,8 @@ private final class FloatingTabBar: NSObject, UITabBarControllerDelegate {
     }
 
     func tabBarController(_ controller: UITabBarController, didSelectTab tab: UITab, previousTab: UITab?) {
-        guard tab.identifier != previousTab?.identifier, let index = Int(tab.identifier) else { return }
+        guard !updating, previousTab != nil, let index = Int(tab.identifier), index != current else { return }
+        current = index
         follow()
         channel.invokeMethod("select", arguments: index)
     }

@@ -203,9 +203,11 @@ class TabBarInset extends StatelessWidget {
       ),
       child: child,
     );
-    return blur && !typing
-        ? EdgeBlur(bottom: bottom + 34, child: content)
-        : content;
+    // Always wrapped, so the page keeps its state when the keyboard opens.
+    return EdgeBlur(
+      bottom: blur && !typing ? bottom + 34 : 0,
+      child: content,
+    );
   }
 }
 

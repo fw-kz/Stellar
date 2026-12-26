@@ -6,7 +6,10 @@ import 'package:kazumi/services/network/proxy_utils.dart';
 import 'package:kazumi/services/network/proxy_manager.dart';
 import 'package:kazumi/request/core/dio_factory.dart';
 import 'package:kazumi/request/core/network_config.dart';
+import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/bean/widget/tonal_card.dart';
+import 'package:kazumi/pages/settings/sync/sync_settings_widgets.dart';
 
 class ProxyEditorPage extends StatefulWidget {
   const ProxyEditorPage({super.key});
@@ -89,19 +92,23 @@ class _ProxyEditorPageState extends State<ProxyEditorPage> {
   @override
   Widget build(BuildContext context) {
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Proxy setup'),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-            16, 16, 16, 24 + MediaQuery.paddingOf(context).bottom),
-        child: Center(
-          child: SizedBox(
-            width: (MediaQuery.of(context).size.width > 800) ? 800 : null,
+      body: SyncPageBody(
+        maxWidth: 640,
+        children: [
+          TonalCard(
+            padding: const EdgeInsets.all(20),
             child: Form(
               key: _formKey,
               child: Column(
+                spacing: 20,
                 children: [
                   TextFormField(
                     controller: urlController,
+                    keyboardType: TextInputType.url,
+                    textInputAction: TextInputAction.next,
+                    autocorrect: false,
                     decoration: const InputDecoration(
                       labelText: 'Proxy address',
                       hintText: 'http://127.0.0.1:7890',
@@ -117,9 +124,10 @@ class _ProxyEditorPageState extends State<ProxyEditorPage> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
                   TextFormField(
                     controller: testUrlController,
+                    keyboardType: TextInputType.url,
+                    autocorrect: false,
                     decoration: const InputDecoration(
                       labelText: 'Test address',
                       hintText: 'https://www.google.com',
@@ -130,12 +138,12 @@ class _ProxyEditorPageState extends State<ProxyEditorPage> {
               ),
             ),
           ),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: saveAndTest,
-        icon: const SFIcon(SF.save),
-        label: const Text('Save and test'),
+          StateActionButton(
+            onPressed: saveAndTest,
+            text: 'Save and test',
+            icon: SF.checkCircle,
+          ),
+        ],
       ),
     );
   }

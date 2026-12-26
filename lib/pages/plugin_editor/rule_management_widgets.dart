@@ -21,58 +21,6 @@ abstract final class RuleModeText {
       ].join(' · ');
 }
 
-class RulePageIntro extends StatelessWidget {
-  const RulePageIntro({
-    super.key,
-    required this.title,
-    required this.description,
-    required this.icon,
-    this.actions = const [],
-  });
-
-  final String title;
-  final String description;
-  final IconData icon;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(32),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: Text(title,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colors.onPrimaryContainer)),
-            ),
-            const SizedBox(width: 16),
-            SFIcon(icon, size: 32, color: colors.onPrimaryContainer),
-          ]),
-          const SizedBox(height: 8),
-          Text(description,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: colors.onPrimaryContainer)),
-          if (actions.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Wrap(spacing: 8, runSpacing: 8, children: actions),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class RuleSection extends StatelessWidget {
   const RuleSection({
     super.key,

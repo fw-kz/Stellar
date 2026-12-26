@@ -432,30 +432,32 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return SettingsDetailScaffold(
+      large: true,
       title: const Text(_RuleEditorText.pageTitle),
-      body: SafeArea(
+      body: Builder(
+        builder: (context) => SafeArea(
         top: false,
         bottom: false,
         child: SingleChildScrollView(
           controller: _formScroll,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: EdgeInsets.fromLTRB(
+              16, 8 + MediaQuery.paddingOf(context).top, 16, 24),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 900),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  RulePageIntro(
-                    title: widget.plugin.name.isEmpty
-                        ? 'Write a new source'
-                        : widget.plugin.name,
-                    description: RuleModeText.summary(
-                      searchMode: searchMode,
-                      chapterMode: chapterMode,
-                    ),
-                    icon: SF.compose,
+                  LargeTitleHeading(
+                    inset: 4,
+                    subtitle: [
+                      if (widget.plugin.name.isNotEmpty) widget.plugin.name,
+                      RuleModeText.summary(
+                        searchMode: searchMode,
+                        chapterMode: chapterMode,
+                      ),
+                    ].join(' · '),
                   ),
-                  const SizedBox(height: 20),
                   if (_editorError != null) ...[
                     Semantics(
                       liveRegion: true,
@@ -488,8 +490,9 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
           ),
         ),
       ),
+      ),
       bottomNavigationBar: Material(
-        color: colors.surfaceContainerLow,
+        color: Theme.of(context).scaffoldBackgroundColor,
         child: SafeArea(
           top: false,
           child: Padding(

@@ -9,6 +9,7 @@ import 'package:kazumi/pages/onboarding/steps/disclaimer_step.dart';
 import 'package:kazumi/pages/onboarding/steps/plugin_shop_step.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -172,15 +173,19 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         currentIndex: _currentIndex,
                       ),
                       Expanded(
-                        child: PageView(
-                          controller: _pageController,
-                          physics: _agreed
-                              ? null
-                              : const NeverScrollableScrollPhysics(),
-                          onPageChanged: (index) {
-                            setState(() => _currentIndex = index);
-                          },
-                          children: _steps.map(_buildStep).toList(),
+                        child: EdgeBlur(
+                          top: 14,
+                          bottom: 36,
+                          child: PageView(
+                            controller: _pageController,
+                            physics: _agreed
+                                ? null
+                                : const NeverScrollableScrollPhysics(),
+                            onPageChanged: (index) {
+                              setState(() => _currentIndex = index);
+                            },
+                            children: _steps.map(_buildStep).toList(),
+                          ),
                         ),
                       ),
                       _buildBottomBar(context),

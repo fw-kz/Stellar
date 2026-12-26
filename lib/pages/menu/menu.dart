@@ -156,5 +156,5 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
   }
 
   Widget _bottomMenu(BuildContext context) =>
-      Scaffold(body: TabBarInset(child: _outlet(context)));
+      TabBarInset(child: Scaffold(body: _outlet(context)));
 }

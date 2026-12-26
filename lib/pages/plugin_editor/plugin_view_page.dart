@@ -196,6 +196,7 @@ class _PluginViewPageState extends State<PluginViewPage> {
           if (!didPop && _selecting) _leaveSelection();
         },
         child: SettingsDetailScaffold(
+          large: true,
           title: Text(_selecting ? '${_selected.length} selected' : 'Community sources'),
           leading: _selecting
               ? IconButton(
@@ -247,7 +248,10 @@ class _PluginViewPageState extends State<PluginViewPage> {
                   final canReorder =
                       query.isEmpty && !_updatesOnly && !_selecting;
                   return ReorderableListView.builder(
-                    padding: EdgeInsets.fromLTRB(16, 12, 16,
+                    padding: EdgeInsets.fromLTRB(
+                        16,
+                        8 + MediaQuery.paddingOf(context).top,
+                        16,
                         24 + MediaQuery.paddingOf(context).bottom),
                     buildDefaultDragHandles: false,
                     proxyDecorator: (child, index, animation) => Material(
@@ -257,11 +261,14 @@ class _PluginViewPageState extends State<PluginViewPage> {
                     header: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        RulePageIntro(
-                          title: 'My sources',
-                          description: 'Sources are searched in this order',
-                          icon: SF.puzzle,
-                          actions: [
+                        const LargeTitleHeading(
+                          inset: 4,
+                          subtitle: 'Sources are searched in this order.',
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
                             FilledButton.icon(
                                 style: FilledButton.styleFrom(
                                     minimumSize: const Size(120, 48)),

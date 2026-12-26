@@ -162,85 +162,80 @@ class _LogsPageState extends State<LogsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final empty = _logLines.isEmpty;
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Logs'),
-      body: _buildBody(),
-      floatingActionButton: _buildFloatingButtons(),
-    );
-  }
-
-  Widget _buildBody() {
-    if (_isLoading) {
-      return const Center(
-        child: LoadingIndicator(),
-      );
-    }
-
-    if (_hasError) {
-      return GeneralErrorWidget(
-        title: 'Couldn\'t read the logs',
-        errMsg: 'Try loading them again later.',
-        icon: SF.logs,
-        onRetry: _loadLogs,
-      );
-    }
-
-    if (_logLines.isEmpty) {
-      return const GeneralEmptyState(
-        icon: SF.logs,
-        title: 'No logs yet',
-      );
-    }
-
-    return SelectionArea(
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SizedBox(
-          width: MediaQuery.of(context).size.width.clamp(600, double.infinity),
-          child: ListView.builder(
+      actions: [
+        IconButton(
+          onPressed: empty ? null : _copyLogs,
+          tooltip: 'Copy logs',
+          icon: const SFIcon(SF.copy),
+        ),
+        IconButton(
+          onPressed: empty ? null : _clearLogs,
+          tooltip: 'Clear logs',
+          icon: const SFIcon(SF.trash),
+        ),
+        const SizedBox(width: 8),
+      ],
+      body: Builder(
+        builder: (context) => SelectionArea(
+          child: CustomScrollView(
             controller: _scrollController,
-            padding: EdgeInsets.fromLTRB(
-                16, 16, 16, 88 + MediaQuery.paddingOf(context).bottom),
-            shrinkWrap: false,
-            itemCount: _logLines.length,
-            itemBuilder: (context, index) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 4.0),
-                child: Text(
-                  _logLines[index],
-                  softWrap: false,
-                  overflow: TextOverflow.clip,
-                  style: const TextStyle(
-                    fontFamily: AppleFont.mono,
-                    fontSize: 12,
-                  ),
-                ),
-              );
-            },
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.only(
+                    top: 8 + MediaQuery.paddingOf(context).top),
+                sliver: const SliverToBoxAdapter(child: LargeTitleHeading()),
+              ),
+              _buildBody(context),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildFloatingButtons() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        FloatingActionButton(
-          heroTag: null,
-          onPressed: _clearLogs,
-          tooltip: 'Clear logs',
-          child: const SFIcon(SF.clearAll),
+  Widget _buildBody(BuildContext context) {
+    final Widget message;
+    if (_isLoading) {
+      message = const Center(child: LoadingIndicator());
+    } else if (_hasError) {
+      message = GeneralErrorWidget(
+        title: 'Couldn\'t read the logs',
+        errMsg: 'Try loading them again later.',
+        icon: SF.logs,
+        onRetry: _loadLogs,
+      );
+    } else if (_logLines.isEmpty) {
+      message = const GeneralEmptyState(
+        icon: SF.logs,
+        title: 'No logs yet',
+      );
+    } else {
+      return SliverPadding(
+        padding:
+            AppDesign.rowInsets(context, bottom: 24 + MediaQuery.paddingOf(context).bottom),
+        sliver: SliverList.builder(
+          itemCount: _logLines.length,
+          itemBuilder: (context, index) => Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              _logLines[index],
+              style: const TextStyle(fontFamily: AppleFont.mono, fontSize: 12),
+            ),
+          ),
         ),
-        const SizedBox(width: 15),
-        FloatingActionButton(
-          heroTag: null,
-          onPressed: _copyLogs,
-          tooltip: 'Copy logs',
-          child: const SFIcon(SF.copy),
-        ),
-      ],
+      );
+    }
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Padding(
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: message,
+      ),
     );
   }
 }
