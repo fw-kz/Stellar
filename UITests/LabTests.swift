@@ -69,6 +69,7 @@ final class LabTests: XCTestCase {
         drag(0.75, 0.35); sleep(1); shot("split-again")
         at(0.5, 0.4).press(forDuration: 0.05, thenDragTo: at(0.5, 0.7), withVelocity: 1800, thenHoldForDuration: 0)
         sleep(1); shot("whole-again")
+        drag(0.75, 0.35); sleep(1); at(0.12, 0.944).tap(); sleep(1); shot("tapped-circle")
         at(0.3, 0.55).tap(); sleep(3); shot("poster-show")
         at(0.09, 0.09).tap(); sleep(2); shot("poster-back")
     }
