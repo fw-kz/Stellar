@@ -49,6 +49,9 @@ Titles show their logo where one exists, English first. [ani.zip](https://api.an
 - Discover with a featured card, rows by genre, full category pages and a bell for new episodes
 - Title pages coloured from their cover, with the episode list under Play
 - A tab bar that splits into two glass circles while scrolling, SF Symbols and an accent colour of your choice
+- Library and Search in the style of Apple's own apps, and pages that grow out of their poster and can be pulled back down
+- A glass player with panes for upscaling, speed, episodes and options, and eight colour looks with sliders
+- Upscaling that first cleans up compressed video, draws it at the size of the screen and sharpens the outlines
 - English text throughout
 - Show info from AniList instead of Bangumi, with title artwork
 - No built-in source list, schedule, live comments, app updater, Bangumi sync or Bangumi discussions
