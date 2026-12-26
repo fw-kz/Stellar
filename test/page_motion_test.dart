@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +102,55 @@ class _Story extends StatelessWidget {
       );
 }
 
+/// Two lists under one header, as on a title's page.
+class _Tabs extends StatelessWidget {
+  const _Tabs();
+
+  @override
+  Widget build(BuildContext context) => PullToClose(
+        child: DefaultTabController(
+          length: 2,
+          child: Scaffold(
+            body: NestedScrollView(
+              physics: const BouncingScrollPhysics(),
+              headerSliverBuilder: (context, _) => [
+                SliverOverlapAbsorber(
+                  handle:
+                      NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                  sliver: const SliverAppBar(
+                    pinned: true,
+                    expandedHeight: 300,
+                    automaticallyImplyLeading: false,
+                  ),
+                ),
+              ],
+              body: TabBarView(
+                children: [
+                  for (final name in ['first', 'second'])
+                    Builder(
+                      builder: (context) => CustomScrollView(
+                        key: PageStorageKey(name),
+                        slivers: [
+                          SliverOverlapInjector(
+                            handle: NestedScrollView
+                                .sliverOverlapAbsorberHandleFor(context),
+                          ),
+                          SliverList.builder(
+                            itemCount: 40,
+                            itemBuilder: (_, i) => SizedBox(
+                                height: 60, child: Text('$name $i')),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class _Show extends StatelessWidget {
   const _Show();
 
@@ -136,6 +187,7 @@ final _module = createModule(
         transition: PageMotion.fade, child: (_, _) => const _Home())
     ..route('/show', child: (_, _) => const _Show())
     ..route('/story', child: (_, _) => const _Story())
+    ..route('/tabs', child: (_, _) => const _Tabs())
     ..route('/notes',
         transition: PageMotion.fade, child: (_, _) => const _Story())
     ..route('/plain',
@@ -427,6 +479,36 @@ void main() {
         expect(picture, findsNothing);
         expect(tester.getRect(find.byKey(_cardKey)), place);
       }
+    });
+
+    testWidgets('a page of tabs first scrolls all the way back',
+        (tester) async {
+      await _start(tester);
+      unawaited(tester
+          .element(find.byKey(_cardKey))
+          .pushNamed('/tabs'));
+      await tester.pumpAndSettle();
+      Future<void> pull(double by) async {
+        final finger = await tester.startGesture(const Offset(200, 420));
+        for (var i = 0; i < 10; i++) {
+          await finger.moveBy(Offset(0, by / 10));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await tester.pump(const Duration(milliseconds: 300));
+        await finger.up();
+        await tester.pumpAndSettle();
+      }
+
+      // The header is gone and the list itself has moved as well.
+      await pull(-400);
+      expect(find.text('first 0').hitTestable(), findsNothing);
+      await pull(300);
+      expect(find.byType(_Tabs), findsOneWidget);
+      await pull(300);
+      expect(find.byType(_Tabs), findsOneWidget);
+      expect(tester.getTopLeft(find.text('first 0')).dy, 300);
+      await pull(300);
+      expect(find.byType(_Tabs), findsNothing);
     });
 
     testWidgets('not while the keyboard is up', (tester) async {
