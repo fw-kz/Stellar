@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
 
 const _screen = Size(400, 800);
@@ -85,7 +86,12 @@ final _module = createModule(
         transition: PageMotion.fade, child: (_, _) => const _Home())
     ..route('/show', child: (_, _) => const _Show())
     ..route('/plain',
-        child: (_, _) => const Scaffold(body: Text('plain page'))),
+        child: (_, _) => const Scaffold(
+              body: EdgeBlur(
+                bottom: 60,
+                child: SizedBox.expand(child: Text('plain page')),
+              ),
+            )),
 );
 
 Future<void> _start(WidgetTester tester, {bool still = false}) async {
@@ -235,6 +241,31 @@ void main() {
     await finger.up();
     await tester.pumpAndSettle();
     expect(find.text('plain page'), findsNothing);
+  });
+
+  testWidgets('the soft edges of a page keep its corners while it moves',
+      (tester) async {
+    tester.view.viewPadding = const FakeViewPadding(top: 59);
+    await _start(tester);
+    await tester.tap(find.text('plain'));
+    await tester.pumpAndSettle();
+    ClipRRect cut() => tester.widget(find.descendant(
+        of: find.byType(EdgeBlur), matching: find.byType(ClipRRect)));
+    expect(cut().clipBehavior, Clip.none);
+
+    final finger = await tester.startGesture(const Offset(5, 400));
+    await finger.moveBy(const Offset(25, 0));
+    await finger.moveBy(const Offset(100, 0));
+    await tester.pump();
+    expect(cut().clipBehavior, Clip.antiAlias);
+    expect(cut().clipper!.getClip(_screen),
+        RRect.fromLTRBR(0, 0, 400, 800, const Radius.circular(55)));
+
+    await finger.moveBy(const Offset(-100, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(cut().clipBehavior, Clip.none);
   });
 
   testWidgets('going back at once turns the page around', (tester) async {

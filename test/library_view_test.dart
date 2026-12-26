@@ -157,7 +157,7 @@ void main() {
     await pick('Plan to watch');
     expect(changes, isEmpty);
     await pick('Watched');
-    await pick('Remove from library');
+    await pick('Remove');
     expect(changes, [(2, CollectType.watched), (2, CollectType.none)]);
   });
 

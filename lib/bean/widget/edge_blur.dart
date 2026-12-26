@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/services/logging/logger.dart';
 
 /// Softens and darkens what scrolls under the top and bottom of [child], so
@@ -52,36 +53,49 @@ class EdgeBlur extends StatelessWidget {
       fit: StackFit.passthrough,
       children: [
         child,
-        if (top > 0)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: top,
-            child: topOpacity == null
-                ? _Edge(
-                    color: shade, height: top, atTop: true, inset: topInset)
-                : AnimatedBuilder(
-                    animation: topOpacity!,
-                    builder: (_, _) => topOpacity!.value < 0.01
-                        ? const SizedBox.shrink()
-                        : _Edge(
+        Positioned.fill(
+          child: PageShape(
+            top: topInset,
+            child: Stack(
+              children: [
+                if (top > 0)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: top,
+                    child: topOpacity == null
+                        ? _Edge(
                             color: shade,
                             height: top,
                             atTop: true,
                             inset: topInset,
-                            strength: topOpacity!.value,
+                          )
+                        : AnimatedBuilder(
+                            animation: topOpacity!,
+                            builder: (_, _) => topOpacity!.value < 0.01
+                                ? const SizedBox.shrink()
+                                : _Edge(
+                                    color: shade,
+                                    height: top,
+                                    atTop: true,
+                                    inset: topInset,
+                                    strength: topOpacity!.value,
+                                  ),
                           ),
                   ),
+                if (bottom > 0)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: bottom,
+                    child: _Edge(color: shade, height: bottom, atTop: false),
+                  ),
+              ],
+            ),
           ),
-        if (bottom > 0)
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: bottom,
-            child: _Edge(color: shade, height: bottom, atTop: false),
-          ),
+        ),
       ],
     );
   }

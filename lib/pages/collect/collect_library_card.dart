@@ -132,7 +132,7 @@ class _CollectEntryMenu extends StatelessWidget {
           ),
         const GlassMenuEntry.divider(),
         GlassMenuEntry(
-          label: 'Remove from library',
+          label: 'Remove',
           symbol: 'trash',
           destructive: true,
           onPressed: () => onChanged?.call(CollectType.none),

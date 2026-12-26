@@ -51,7 +51,7 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
   void _onScroll() {
     final offset = _controller.offset;
     _edge.value = (offset / 24).clamp(0.0, 1.0);
-    _small.value = offset > (widget.leading == null ? 40 : 88);
+    _small.value = offset > (widget.leading == null ? 40 : 94);
   }
 
   @override
@@ -59,7 +59,7 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
     final text = Theme.of(context).textTheme;
     final safe = MediaQuery.paddingOf(context);
     // With a button in the corner the title sits on the line below it.
-    final titleTop = safe.top + (widget.leading == null ? 8 : _barHeight + 6);
+    final titleTop = safe.top + (widget.leading == null ? 8 : _barHeight + 12);
     final page = Scaffold(
       body: Stack(
         children: [

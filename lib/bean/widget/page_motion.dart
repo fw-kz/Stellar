@@ -516,6 +516,7 @@ class _Moving extends StatelessWidget {
         : lerpDouble(origin?.card.radius ?? screenRadius, screenRadius,
                 frame.flight)! /
             scale;
+    final shape = height == null ? null : _Shape(height, radius);
     // The card's look gives way to the page's during the first half.
     final asCard = origin == null
         ? 0.0
@@ -541,11 +542,14 @@ class _Moving extends StatelessWidget {
             opacity: frame.opacity,
             child: ClipRRect(
               clipBehavior: moving ? Clip.antiAlias : Clip.none,
-              clipper: _Crop(height, radius),
+              clipper: shape,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _Carrier(route: route, child: child),
+                  _ShapeScope(
+                    shape: shape,
+                    child: _Carrier(route: route, child: child),
+                  ),
                   if (origin != null && asCard > 0) ...[
                     Positioned(
                       left: 0,
@@ -645,18 +649,63 @@ class _Face extends StatelessWidget {
       );
 }
 
-class _Crop extends CustomClipper<RRect> {
-  const _Crop(this.height, this.radius);
+/// The outline of a page while it moves, measured on the page itself.
+class _Shape extends CustomClipper<RRect> {
+  const _Shape(this.height, this.radius, {this.top = 0});
 
-  final double? height;
+  final double height;
   final double radius;
+
+  /// How far down the page the part that is cut begins.
+  final double top;
+
+  _Shape from(double top) => _Shape(height, radius, top: top);
 
   @override
   RRect getClip(Size size) => RRect.fromLTRBR(
-      0, 0, size.width, height ?? size.height, Radius.circular(radius));
+      0, -top, size.width, height - top, Radius.circular(radius));
 
   @override
-  bool shouldReclip(_Crop old) => height != old.height || radius != old.radius;
+  bool shouldReclip(_Shape old) =>
+      height != old.height || radius != old.radius || top != old.top;
+}
+
+class _ShapeScope extends InheritedWidget {
+  const _ShapeScope({required this.shape, required super.child});
+
+  final _Shape? shape;
+
+  @override
+  bool updateShouldNotify(_ShapeScope old) {
+    final (now, before) = (shape, old.shape);
+    return now == null || before == null
+        ? now != before
+        : now.shouldReclip(before);
+  }
+}
+
+/// Cuts [child] to the page's shape once more while the page moves. Whatever
+/// blurs what is behind it needs this, because by then the engine can have
+/// lost the page's own corners.
+/// https://github.com/flutter/flutter/issues/162172
+class PageShape extends StatelessWidget {
+  const PageShape({super.key, this.top = 0, required this.child});
+
+  /// How far below the top of the page [child] begins. It reaches the page's
+  /// other three sides.
+  final double top;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape =
+        context.dependOnInheritedWidgetOfExactType<_ShapeScope>()?.shape;
+    return ClipRRect(
+      clipBehavior: shape == null ? Clip.none : Clip.antiAlias,
+      clipper: shape?.from(top),
+      child: child,
+    );
+  }
 }
 
 /// Lets a page find the route it is on.
