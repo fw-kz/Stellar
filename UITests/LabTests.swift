@@ -112,6 +112,8 @@ final class LabTests: XCTestCase {
         tap("Interface"); sleep(2); shot("interface"); tree("tree-interface")
         at(0.09, 0.09).tap(); sleep(1); at(0.09, 0.09).tap(); sleep(2); shot("settings-back")
         tap("Playback"); sleep(2); tap("Upscaling", wait: 3); sleep(2); shot("upscaling")
+        at(0.09, 0.12).tap(); sleep(2); shot("back-to-playback")
+        at(0.005, 0.5).press(forDuration: 0.05, thenDragTo: at(0.7, 0.52)); sleep(2); shot("back-to-settings")
     }
 
     func test4Search() {
