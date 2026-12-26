@@ -13,7 +13,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: scene)
         let args = ProcessInfo.processInfo.arguments
         let mode = args.first { $0.hasPrefix("mode=") }.map { String($0.dropFirst(5)) } ?? "pan"
-        window.rootViewController = mode == "star" ? UIHostingController(rootView: StarScreen()) : LabRoot(mode: mode, labels: !args.contains("nolabels"))
+        switch mode {
+        case "star": window.rootViewController = UIHostingController(rootView: StarScreen())
+        case "plain", "tabs", "well", "relabel": window.rootViewController = ProbeRoot(mode: mode)
+        default: window.rootViewController = LabRoot(mode: mode, labels: !args.contains("nolabels"))
+        }
         window.overrideUserInterfaceStyle = .dark
         window.makeKeyAndVisible()
         self.window = window
