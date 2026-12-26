@@ -194,6 +194,7 @@ private final class FloatingTabBar: NSObject, UITabBarControllerDelegate {
 
     private func build(_ items: [[String: String]]) {
         pages = (0...items.count).map { _ in FollowingPage() }
+        for page in pages { page.onTurnUp = { [weak self] in self?.expand() } }
         func picture(_ symbol: String, _ title: String) -> UIImage? {
             let image = UIImage(systemName: symbol)
             image?.accessibilityLabel = title
@@ -226,23 +227,39 @@ private final class FloatingTabBar: NSObject, UITabBarControllerDelegate {
         visible = value
         follow()
         layer.layer.removeAllAnimations()
-        if value {
-            expand()
-            layer.isHidden = false
-        }
         let away = CGAffineTransform(translationX: 0, y: 130)
-        if value { tabs.view.transform = away }
-        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.3, delay: 0,
-                       options: [.curveEaseOut, .beginFromCurrentState]) {
+        if value {
+            expand(animated: false)
+            layer.isHidden = false
+            tabs.view.transform = away
+        }
+        move {
             self.tabs.view.transform = value ? .identity : away
-        } completion: { _ in
+        } completion: {
             if !self.visible { self.layer.isHidden = true }
         }
     }
 
-    func expand() {
-        tabs.tabBarMinimizeBehavior = .never
+    /// Makes a split bar whole again.
+    func expand(animated: Bool = true) {
+        pages.forEach { $0.settle() }
+        let open = {
+            self.tabs.tabBarMinimizeBehavior = .never
+            self.tabs.view.setNeedsLayout()
+            self.tabs.view.layoutIfNeeded()
+        }
+        if animated { move(open) } else { UIView.performWithoutAnimation(open) }
         DispatchQueue.main.async { self.tabs.tabBarMinimizeBehavior = .onScrollDown }
+    }
+
+    /// The movement the app's own pages have, unless motion is reduced.
+    private func move(_ changes: @escaping () -> Void, completion: @escaping () -> Void = {}) {
+        if UIAccessibility.isReduceMotionEnabled {
+            UIView.performWithoutAnimation(changes)
+            return completion()
+        }
+        UIView.animate(springDuration: 0.36, bounce: 0, options: [.beginFromCurrentState, .allowUserInteraction],
+                       animations: changes) { _ in completion() }
     }
 
     func tabBarController(_ controller: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
@@ -270,7 +287,17 @@ private final class FloatingTabBar: NSObject, UITabBarControllerDelegate {
 @available(iOS 26.0, *)
 private final class FollowingPage: UIViewController, UIScrollViewDelegate {
     let scroll = UIScrollView()
+
+    /// Called when the page turns back up after going down.
+    var onTurnUp: () -> Void = {}
     private static let middle: CGFloat = 50_000
+    private static let turn: CGFloat = 14
+    private var last = FollowingPage.middle
+    private var climbed: CGFloat = 0
+    private var wentDown = false
+
+    /// The bar is whole, so there is nothing to bring back.
+    func settle() { wentDown = false }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -297,8 +324,21 @@ private final class FollowingPage: UIViewController, UIScrollViewDelegate {
         setContentScrollView(scroll, for: .bottom)
     }
 
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        let y = scrollView.contentOffset.y
+        defer { last = y }
+        if y > last {
+            wentDown = true
+            climbed = 0
+        } else if wentDown {
+            climbed += last - y
+            if climbed > Self.turn { onTurnUp() }
+        }
+    }
+
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
         if abs(scrollView.contentOffset.y - Self.middle) > Self.middle * 0.7 {
+            last = Self.middle
             scrollView.contentOffset.y = Self.middle
         }
     }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/content_section.dart';
-import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/large_title_page.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/my/watch_stats.dart';
@@ -36,12 +35,6 @@ class MySpaceView extends StatelessWidget {
     return LargeTitlePage(
       title: 'Settings',
       storageKey: 'my-space',
-      trailing: GlassIconButton(
-        icon: SF.sliders,
-        symbol: 'slider.horizontal.3',
-        label: 'All settings',
-        onPressed: () => onOpen(MyDestination.all),
-      ),
       slivers: [
         SliverSettingsBody(
           children: [
