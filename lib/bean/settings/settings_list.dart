@@ -69,10 +69,13 @@ class SettingsSection extends StatelessWidget {
           if (bottomInfo != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-              child: DefaultTextStyle.merge(
-                style: textTheme.bodySmall
-                    ?.copyWith(color: colorScheme.onSurfaceVariant),
-                child: bottomInfo!,
+              child: Semantics(
+                container: true,
+                child: DefaultTextStyle.merge(
+                  style: textTheme.bodySmall
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
+                  child: bottomInfo!,
+                ),
               ),
             ),
         ],
@@ -358,57 +361,64 @@ class SettingsTile<T> extends StatelessWidget with GroupedRow {
     final secondary =
         enabled ? colorScheme.onSurfaceVariant : _disabledOn(context);
 
-    return InkWell(
-      onTap: _tapHandler(context),
-      statesController: SplitListRow.statesOf(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 38),
-          child: Row(
-            children: [
-              Expanded(
-                child: _TileLabel(
-                  title: title,
-                  leading: leading,
-                  description: description,
-                  enabled: enabled,
-                ),
+    final onTap = _tapHandler(context);
+    // One item for VoiceOver, however many parts the row has.
+    return MergeSemantics(
+      child: Semantics(
+        button: _kind == _TileKind.plain && onTap != null,
+        child: InkWell(
+          onTap: onTap,
+          statesController: SplitListRow.statesOf(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 38),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _TileLabel(
+                      title: title,
+                      leading: leading,
+                      description: description,
+                      enabled: enabled,
+                    ),
+                  ),
+                  if (value != null) ...[
+                    const SizedBox(width: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.42,
+                      ),
+                      child: DefaultTextStyle.merge(
+                        style: textTheme.bodyLarge?.copyWith(color: secondary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        child: value!,
+                      ),
+                    ),
+                  ],
+                  if (trailing != null) ...[
+                    const SizedBox(width: 8),
+                    IconTheme.merge(
+                      data: IconThemeData(color: secondary),
+                      child: trailing!,
+                    ),
+                  ],
+                  if (_kind == _TileKind.toggle) ...[
+                    const SizedBox(width: 12),
+                    CupertinoSwitch(
+                      value: initialValue ?? false,
+                      activeTrackColor: chosenAccent(),
+                      onChanged: enabled ? onToggle : null,
+                    ),
+                  ],
+                  if (_kind == _TileKind.radio) ...[
+                    const SizedBox(width: 12),
+                    Radio<T>(value: radioValue as T, enabled: enabled),
+                  ],
+                ],
               ),
-              if (value != null) ...[
-                const SizedBox(width: 12),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * 0.42,
-                  ),
-                  child: DefaultTextStyle.merge(
-                    style: textTheme.bodyLarge?.copyWith(color: secondary),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    child: value!,
-                  ),
-                ),
-              ],
-              if (trailing != null) ...[
-                const SizedBox(width: 8),
-                IconTheme.merge(
-                  data: IconThemeData(color: secondary),
-                  child: trailing!,
-                ),
-              ],
-              if (_kind == _TileKind.toggle) ...[
-                const SizedBox(width: 12),
-                CupertinoSwitch(
-                  value: initialValue ?? false,
-                  activeTrackColor: chosenAccent(),
-                  onChanged: enabled ? onToggle : null,
-                ),
-              ],
-              if (_kind == _TileKind.radio) ...[
-                const SizedBox(width: 12),
-                Radio<T>(value: radioValue as T, enabled: enabled),
-              ],
-            ],
+            ),
           ),
         ),
       ),

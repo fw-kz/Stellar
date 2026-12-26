@@ -60,6 +60,7 @@ class TabBarModel extends ChangeNotifier {
   final Set<Object> _pages = {};
   int _popups = 0;
   int _index = 0;
+  bool _dark = true;
   bool _queued = false;
 
   int get index => _index;
@@ -69,6 +70,14 @@ class TabBarModel extends ChangeNotifier {
   set index(int value) {
     if (_index == value) return;
     _index = value;
+    refresh();
+  }
+
+  /// Whether the bar sits on dark pages.
+  bool get dark => _dark;
+  set dark(bool value) {
+    if (_dark == value) return;
+    _dark = value;
     refresh();
   }
 
@@ -101,10 +110,7 @@ class TabBarModel extends ChangeNotifier {
         'index': _index,
         'labels': showLabels,
         'accent': accent?.toARGB32(),
-        'dark': (rootNavigatorKey.currentContext == null
-                ? Brightness.dark
-                : Theme.of(rootNavigatorKey.currentContext!).brightness) ==
-            Brightness.dark,
+        'dark': _dark,
         'tabs': [
           for (final tab in appTabs) {'title': tab.label, 'symbol': tab.symbol},
         ],
@@ -140,7 +146,8 @@ class TabBarPopupObserver extends NavigatorObserver {
   }
 }
 
-/// Draws the bar over [child] where the system one isn't available.
+/// Keeps the bar in step with the theme, and draws it over [child] where the
+/// system one isn't available.
 class TabBarHost extends StatelessWidget {
   const TabBarHost({super.key, required this.child});
 
@@ -148,8 +155,9 @@ class TabBarHost extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final model = TabBarModel.instance
+      ..dark = Theme.of(context).brightness == Brightness.dark;
     if (GlassSupport.native) return child;
-    final model = TabBarModel.instance;
     return Stack(
       children: [
         child,

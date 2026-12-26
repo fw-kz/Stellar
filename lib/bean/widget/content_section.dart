@@ -16,6 +16,7 @@ class SectionHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(
+          container: true,
           header: true,
           child: DefaultTextStyle.merge(
             style: theme.textTheme.titleMedium?.copyWith(
