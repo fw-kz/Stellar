@@ -15,6 +15,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let mode = args.first { $0.hasPrefix("mode=") }.map { String($0.dropFirst(5)) } ?? "pan"
         switch mode {
         case "star": window.rootViewController = UIHostingController(rootView: StarScreen())
+        case let m where m.hasPrefix("expand"): window.rootViewController = ExpandRoot(mode: m)
         case "plain", "tabs", "well", "relabel": window.rootViewController = ProbeRoot(mode: mode)
         default: window.rootViewController = LabRoot(mode: mode, labels: !args.contains("nolabels"))
         }

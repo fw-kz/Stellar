@@ -21,7 +21,10 @@ jobs:
       - name: Test
         run: |
           brew install xcodegen && xcodegen
-          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/ProbeTests -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -60
+          xcodebuild build-for-testing -project Lab.xcodeproj -scheme Lab -destination "id=$ID" 2>&1 | grep -E "error|warning: unre|BUILD|TEST" | tail -20
+          xcrun simctl io $ID recordVideo --codec h264 out/probe.mp4 & REC=$!
+          xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/ProbeTests -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -60
+          kill -INT $REC; wait $REC || true
       - name: Collect
         if: always()
         run: |
