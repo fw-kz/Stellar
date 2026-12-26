@@ -63,8 +63,11 @@ jobs:
           xcrun simctl boot $ID
       - name: App
         run: |
-          brew install cmake ninja xcodegen
-          cd starumi && flutter pub get && flutter build ios --simulator --debug
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          brew install cmake ninja xcodegen > brew.log 2>&1 & BREW=$!
+          (cd starumi && flutter pub get)
+          wait $BREW || { cat brew.log; exit 1; }
+          cd starumi && flutter build ios --simulator --debug
           xcrun simctl install $ID build/ios/iphonesimulator/Runner.app
       - name: Test
         run: |
