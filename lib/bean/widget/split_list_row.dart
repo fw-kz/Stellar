@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:kazumi/bean/widget/expressive_motion.dart';
 import 'package:kazumi/bean/widget/tonal_card.dart';
+import 'package:kazumi/utils/theme.dart';
 
 // Compose Material 3 segmented list item tokens.
 const double splitListRowGap = 2;
@@ -162,25 +163,59 @@ class _SplitRowScope extends InheritedWidget {
       oldWidget.selection != selection;
 }
 
+/// A row that knows whether it starts with an icon, so dividers can line up
+/// with the text after it.
+mixin GroupedRow on Widget {
+  bool get hasLeading;
+}
+
+/// One solid card with thin dividers, as in Apple's Settings.
 class SplitListGroup extends StatelessWidget {
   const SplitListGroup({super.key, required this.children});
 
   final List<Widget> children;
 
+  static const radius = 26.0;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (int i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(height: splitListRowGap),
-          SplitListRow(
-            first: i == 0,
-            last: i == children.length - 1,
-            child: children[i],
-          ),
-        ],
-      ],
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: colors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(radius),
+      clipBehavior: Clip.antiAlias,
+      child: ListTileTheme(
+        data: theme.listTileTheme.copyWith(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
+          titleTextStyle:
+              theme.textTheme.bodyLarge?.copyWith(color: colors.onSurface),
+          subtitleTextStyle: theme.textTheme.bodySmall
+              ?.copyWith(color: colors.onSurfaceVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, child) in children.indexed) ...[
+              if (i > 0)
+                Divider(
+                  height: 0.5,
+                  thickness: 0.5,
+                  indent: switch (child) {
+                    GroupedRow(hasLeading: true) => 58,
+                    _ => 18,
+                  },
+                  endIndent: 18,
+                  color: theme.brightness == Brightness.dark
+                      ? AppDesign.divider
+                      : colors.outlineVariant,
+                ),
+              child,
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

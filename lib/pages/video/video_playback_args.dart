@@ -19,12 +19,16 @@ class OnlineVideoPlaybackArgs extends VideoPlaybackArgs {
     required this.title,
     required this.src,
     required this.roads,
+    this.episode,
   });
 
   final Plugin plugin;
   final String title;
   final String src;
   final List<Road> roads;
+
+  /// The episode to start on. The last one watched when null.
+  final int? episode;
 }
 
 class OfflineVideoPlaybackArgs extends VideoPlaybackArgs {

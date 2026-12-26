@@ -28,9 +28,9 @@ jobs:
           mkdir Payload
           cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
           find Payload/Runner.app/Frameworks -type d -name "*.framework" -exec codesign --force --sign - --preserve-metadata=identifier,entitlements {} \;
-          zip -q -r Stellar.ipa Payload
+          zip -q -r Starumi.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: Stellar-iPhone
-          path: Stellar.ipa
+          name: Starumi-iPhone
+          path: Starumi.ipa
           if-no-files-found: error

@@ -158,6 +158,11 @@ abstract class _InfoController with Store {
       bangumiItem.tags = value.tags;
       bangumiItem.rank = value.rank;
       bangumiItem.airDate = value.airDate;
+      bangumiItem.info = value.info;
+      for (final key in const ['color', 'format', 'banner']) {
+        final found = value.images[key] ?? '';
+        if (found.isNotEmpty) bangumiItem.images[key] = found;
+      }
       bangumiItem.airWeekday = value.airWeekday;
       bangumiItem.alias = value.alias;
       bangumiItem.ratingScore = value.ratingScore;

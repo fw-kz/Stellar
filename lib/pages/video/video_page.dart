@@ -5,6 +5,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
 import 'package:kazumi/bean/dialog/adaptive_bottom_sheet.dart';
+import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/media_error_widget.dart';
 import 'package:kazumi/modules/download/download_module.dart';
@@ -13,18 +14,27 @@ import 'package:kazumi/pages/download/download_controller.dart';
 import 'package:kazumi/pages/download/download_episode_sheet.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/player/episode_comments_sheet.dart';
+import 'package:kazumi/pages/player/pane/episodes_pane.dart';
+import 'package:kazumi/pages/player/pane/options_pane.dart';
+import 'package:kazumi/bean/widget/pane.dart';
+import 'package:kazumi/pages/player/pane/player_pane_host.dart';
+import 'package:kazumi/pages/player/pane/speed_pane.dart';
+import 'package:kazumi/pages/player/pane/upscaling_pane.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
+import 'package:kazumi/pages/player/player_glass.dart';
 import 'package:kazumi/pages/player/player_item.dart';
+import 'package:kazumi/pages/player/syncplay_sheet.dart';
+import 'package:kazumi/pages/player/video_details_sheet.dart';
 import 'package:kazumi/pages/video/episode_selection_panel.dart';
-import 'package:kazumi/pages/video/player_content_tabs.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
 import 'package:kazumi/pages/video/video_playback_args.dart';
 import 'package:kazumi/pages/video/video_page_layout.dart';
-import 'package:kazumi/pages/video/video_side_panel.dart';
 import 'package:kazumi/pages/video/video_system_bars.dart';
+import 'package:kazumi/services/player/remote.dart';
 import 'package:kazumi/services/player/timed_shutdown_service.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/episode_url.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class VideoPage extends StatefulWidget {
   const VideoPage({
@@ -62,7 +72,6 @@ class _VideoPageState extends State<VideoPage>
       FocusNode(debugLabel: 'Video player shortcut scope');
 
   final _episodePanelKey = GlobalKey<EpisodeSelectionPanelState>();
-  final _sidePanelKey = GlobalKey<VideoSidePanelState>();
   late TabController tabController;
 
   late final bool disableAnimations;
@@ -145,6 +154,31 @@ class _VideoPageState extends State<VideoPage>
         }
       }
     }
+    final wanted = switch (widget.args) {
+      OnlineVideoPlaybackArgs(episode: final number?) => locateEpisode(
+          videoPageController.roadList,
+          number,
+          preferredRoad: progress?.road ?? 0,
+        ),
+      _ => null,
+    };
+    if (wanted != null) {
+      videoPageController.resetEpisodeState(
+        episode: wanted.episode,
+        road: wanted.road,
+      );
+      videoPageController.historyOffset = playResume
+          ? historyController
+                  .findProgress(
+                    videoPageController.bangumiItem,
+                    videoPageController.currentPlugin.name,
+                    wanted.episode,
+                  )
+                  ?.progress
+                  .inSeconds ??
+              0
+          : 0;
+    }
     _revealCurrentEpisode();
 
     _logSubscription = videoPageController.logStream.listen((log) {
@@ -211,9 +245,84 @@ class _VideoPageState extends State<VideoPage>
     });
   }
 
-  void _toggleSidePanel() => _sidePanelKey.currentState?.toggle();
+  /// On the glass over the picture, or in a sheet while the phone is upright.
+  void _openPane(PlayerPane pane, {required bool overPicture}) {
+    if (overPicture) {
+      playerController.panel.pane = pane;
+      return;
+    }
+    unawaited(showPaneSheet(
+      context,
+      _buildPane(pane, overPicture: false),
+      // The picture stays as bright as it is.
+      barrierColor: Colors.transparent,
+    ));
+  }
 
-  void _closeSidePanel() => _sidePanelKey.currentState?.close();
+  Widget _buildPane(PlayerPane pane, {required bool overPicture}) =>
+      switch (pane) {
+        PlayerPane.upscaling =>
+          UpscalingPane(playerController: playerController),
+        PlayerPane.speed => SpeedPane(playerController: playerController),
+        PlayerPane.episodes => Observer(
+            builder: (context) => EpisodesPane(
+              title: videoPageController.title,
+              roads: videoPageController.roadList,
+              playing: videoPageController.selectedEpisode,
+              downloads: _downloads,
+              onSelected: (episode, road) {
+                playerController.panel.pane = null;
+                _selectEpisode(episode, road);
+              },
+              onDownload: videoPageController.isOfflineMode
+                  ? null
+                  : (road) {
+                      playerController.panel.pane = null;
+                      _showDownloads(road);
+                    },
+            ),
+          ),
+        PlayerPane.options => OptionsPane(
+            playerController: playerController,
+            withPicture: !overPicture,
+            onVideoDetails: () => showVideoDetailsSheet(
+              context,
+              playerController: playerController,
+            ),
+            onWatchTogether: () => showSyncPlaySheet(
+              context,
+              playerController: playerController,
+              changeEpisode: changeEpisode,
+            ),
+            onCast: _cast,
+            onTimerExpired: pauseForTimedShutdown,
+          ),
+      };
+
+  void _cast() {
+    // Renderers fetch the URL themselves: they cannot reach a file on this
+    // device or send the rule's Referer.
+    if (playerController.isLocalPlayback) {
+      KazumiDialog.showToast(message: 'Not available for downloaded videos');
+      return;
+    }
+    if (playerController.referer.isNotEmpty) {
+      KazumiDialog.showToast(message: 'Not available for this source');
+      return;
+    }
+    final wasPlaying = playerController.playback.playing;
+    playerController.pause();
+    unawaited(
+      RemotePlay()
+          .castVideo(
+            playerController.videoUrl,
+            title: playerController.mediaTitle,
+          )
+          .whenComplete(() {
+            if (mounted && wasPlaying) playerController.play();
+          }),
+    );
+  }
 
   void _onBackPressed() {
     unawaited(Navigator.of(context).maybePop());
@@ -240,7 +349,7 @@ class _VideoPageState extends State<VideoPage>
           child: Scaffold(
             body: VideoPageLayout(
               fullscreen: videoPageController.isFullscreen,
-              playerBuilder: (context, layout) => ColoredBox(
+              playerBuilder: (fillsWindow) => ColoredBox(
                 color: Colors.black,
                 child: Focus(
                   focusNode: keyboardFocus,
@@ -248,17 +357,14 @@ class _VideoPageState extends State<VideoPage>
                   // Cleanup resets loading while the route is still visible.
                   child: _isExiting
                       ? const SizedBox.expand()
-                      : Observer(builder: (_) => _buildPlayerBody(layout)),
+                      : Observer(builder: (_) => _buildPlayerBody(fillsWindow)),
                 ),
               ),
               tabs: _buildTabBody(),
-              sidePanel: VideoSidePanel(
-                key: _sidePanelKey,
-                fullscreen: videoPageController.isFullscreen,
+              pane: PlayerPaneHost(
+                panel: playerController.panel,
                 disableAnimations: disableAnimations,
-                onOpened: _revealCurrentEpisode,
-                onClosed: keyboardFocus.requestFocus,
-                child: _buildTabBody(onClose: _closeSidePanel),
+                builder: (pane) => _buildPane(pane, overPicture: true),
               ),
             ),
           ),
@@ -267,7 +373,7 @@ class _VideoPageState extends State<VideoPage>
     );
   }
 
-  Widget _buildPlayerBody(VideoPlayerLayout layout) {
+  Widget _buildPlayerBody(bool fillsWindow) {
     final bool playerLoading = playerController.playback.loading;
     return Stack(
       children: [
@@ -285,7 +391,7 @@ class _VideoPageState extends State<VideoPage>
                       return MediaErrorWidget(
                         title: 'Can\'t play right now',
                         errMsg: errorMessage,
-                        icon: Icons.videocam_off_outlined,
+                        icon: SF.videoOff,
                       );
                     }
                     return Center(
@@ -331,51 +437,7 @@ class _VideoPageState extends State<VideoPage>
                   ),
                 ),
               ),
-              Stack(
-                children: [
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.arrow_back,
-                                color: Colors.white),
-                            onPressed: _onBackPressed,
-                          ),
-                          const Spacer(),
-                          IconButton(
-                            icon: const Icon(Icons.refresh_outlined,
-                                color: Colors.white),
-                            onPressed: () {
-                              changeEpisode(
-                                  videoPageController.selectedEpisode.episode,
-                                  currentRoad:
-                                      videoPageController.selectedEpisode.road);
-                            },
-                          ),
-                          if (layout.hasSidePanel)
-                            IconButton(
-                              onPressed: _toggleSidePanel,
-                              icon: const Icon(
-                                Icons.menu_open_rounded,
-                                color: Colors.white,
-                              ),
-                            ),
-                          IconButton(
-                            icon: Icon(
-                                showDebugLog
-                                    ? Icons.bug_report
-                                    : Icons.bug_report_outlined,
-                                color: Colors.white),
-                            onPressed: _toggleDebugConsole,
-                          ),
-                        ],
-                    ),
-                  ),
-                ],
-              ),
+              if (playerLoading) _buildLoadingButtons(fillsWindow),
             ],
           ),
         ),
@@ -383,73 +445,132 @@ class _VideoPageState extends State<VideoPage>
           child: playerLoading
               ? const SizedBox.shrink()
               : PlayerItem(
-                  fillsWindow: layout.fillsWindow,
+                  fillsWindow: fillsWindow,
                   playerController: playerController,
                   videoPageController: videoPageController,
-                  onToggleSidePanel:
-                      layout.hasSidePanel ? _toggleSidePanel : null,
+                  openPane: (pane) =>
+                      _openPane(pane, overPicture: fillsWindow),
                   changeEpisode: changeEpisode,
                   onBackPressed: _onBackPressed,
                   keyboardFocus: keyboardFocus,
                   disableAnimations: disableAnimations,
-                  pauseForTimedShutdown: pauseForTimedShutdown,
                 ),
         ),
       ],
     );
   }
 
-  Widget get episodePanel => Observer(builder: (context) {
-        final downloads = <String, DownloadEpisode>{};
-        if (!videoPageController.isOfflineMode) {
-          for (final record in downloadController.records) {
-            if (record.bangumiId != videoPageController.bangumiItem.id ||
-                record.pluginName != videoPageController.currentPlugin.name) {
-              continue;
-            }
-            for (final episode in record.episodes.values) {
-              if (episode.episodePageUrl.isNotEmpty) {
-                downloads[episodeUrlKey(episode.episodePageUrl)] = episode;
-              } else if (episode.road >= 0 &&
-                  episode.road < videoPageController.roadList.length) {
-                // Older records have no URL; only match within their own road.
-                final urls = videoPageController.roadList[episode.road].data;
-                if (episode.episodeNumber > 0 &&
-                    episode.episodeNumber <= urls.length) {
-                  downloads[episodeUrlKey(urls[episode.episodeNumber - 1])] =
-                      episode;
-                }
-              }
-            }
+  /// The buttons a player that isn't there yet can't draw.
+  Widget _buildLoadingButtons(bool wide) {
+    final size = wide ? 46.0 : 40.0;
+    Widget action(IconData icon, String label, VoidCallback onPressed) =>
+        PlayerGlassAction(
+          label: label,
+          width: size,
+          onPressed: onPressed,
+          child: SFIcon(icon, size: 22, color: Colors.white),
+        );
+    return Positioned(
+      left: 0,
+      top: wide ? 14 : 8,
+      right: 0,
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              PlayerGlassCircle(
+                label: 'Back',
+                size: size,
+                onPressed: _onBackPressed,
+                child: const SFIcon(SF.back, size: 22, color: Colors.white),
+              ),
+              const Spacer(),
+              PlayerGlassCapsule(
+                height: size,
+                children: [
+                  action(SF.refresh, 'Try again', () {
+                    final selection = videoPageController.selectedEpisode;
+                    changeEpisode(
+                      selection.episode,
+                      currentRoad: selection.road,
+                    );
+                  }),
+                  if (wide)
+                    action(
+                      SF.playlist,
+                      'Episodes',
+                      () => _openPane(PlayerPane.episodes, overPicture: true),
+                    ),
+                  action(SF.bug, 'Details for developers', _toggleDebugConsole),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// By [episodeUrlKey], for the source that is playing.
+  Map<String, DownloadEpisode> get _downloads {
+    final downloads = <String, DownloadEpisode>{};
+    if (videoPageController.isOfflineMode) return downloads;
+    for (final record in downloadController.records) {
+      if (record.bangumiId != videoPageController.bangumiItem.id ||
+          record.pluginName != videoPageController.currentPlugin.name) {
+        continue;
+      }
+      for (final episode in record.episodes.values) {
+        if (episode.episodePageUrl.isNotEmpty) {
+          downloads[episodeUrlKey(episode.episodePageUrl)] = episode;
+        } else if (episode.road >= 0 &&
+            episode.road < videoPageController.roadList.length) {
+          // Older records have no URL; only match within their own road.
+          final urls = videoPageController.roadList[episode.road].data;
+          if (episode.episodeNumber > 0 &&
+              episode.episodeNumber <= urls.length) {
+            downloads[episodeUrlKey(urls[episode.episodeNumber - 1])] = episode;
           }
         }
-        return EpisodeSelectionPanel(
+      }
+    }
+    return downloads;
+  }
+
+  void _selectEpisode(int episode, int road) {
+    final playing = videoPageController.selectedEpisode;
+    if (episode == playing.episode && road == playing.road) return;
+    unawaited(changeEpisode(episode, currentRoad: road));
+  }
+
+  void _showDownloads(int road) => unawaited(
+        showAdaptiveBottomSheet<void>(
+          context: context,
+          builder: (context) => DownloadEpisodeSheet(
+            road: road,
+            videoPageController: videoPageController,
+          ),
+        ),
+      );
+
+  Widget get episodePanel => Observer(
+        builder: (context) => EpisodeSelectionPanel(
           key: _episodePanelKey,
           title: videoPageController.title,
           roads: videoPageController.roadList,
           selectedRoad: videoPageController.selectedEpisode.road,
           selectedEpisode: videoPageController.selectedEpisode.episode,
-          downloads: downloads,
+          downloads: _downloads,
           isOffline: videoPageController.isOfflineMode,
-          onEpisodeSelected: (episode, road) {
-            if (episode == videoPageController.selectedEpisode.episode &&
-                road == videoPageController.selectedEpisode.road) {
-              return;
-            }
-            _closeSidePanel();
-            changeEpisode(episode, currentRoad: road);
-          },
-          onDownload: (road) => showAdaptiveBottomSheet<void>(
-            context: context,
-            builder: (context) => DownloadEpisodeSheet(
-              road: road,
-              videoPageController: videoPageController,
-            ),
-          ),
-        );
-      });
+          onEpisodeSelected: _selectEpisode,
+          onDownload: _showDownloads,
+        ),
+      );
 
-  Widget _buildTabBody({VoidCallback? onClose}) {
+  Widget _buildTabBody() {
     final colors = Theme.of(context).colorScheme;
     final int episodeNum = videoPageController.commentsEpisode;
 
@@ -458,11 +579,6 @@ class _VideoPageState extends State<VideoPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PlayerContentTabs(
-            controller: tabController,
-            onEpisodesSelected: _revealCurrentEpisode,
-            onClose: onClose,
-          ),
           Expanded(
             child: TabBarView(
               physics: const NeverScrollableScrollPhysics(),

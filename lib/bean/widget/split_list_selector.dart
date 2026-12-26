@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:kazumi/bean/widget/split_list_row.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 /// Standalone tappable M3E card that opens a picker sheet.
 class SplitListSelectorCard extends StatelessWidget {
@@ -115,8 +116,8 @@ class SplitListSelectorCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              Icon(
-                Icons.unfold_more_rounded,
+              SFIcon(
+                SF.chevronUpDown,
                 size: 20,
                 color: colors.onSurfaceVariant,
               ),
@@ -255,8 +256,8 @@ class SplitListOptionRow extends StatelessWidget {
                     trailing!,
                   ] else if (showSelectedCheck && selected) ...[
                     const SizedBox(width: 8),
-                    Icon(
-                      Icons.check_rounded,
+                    SFIcon(
+                      SF.check,
                       size: 20,
                       color: colors.onSecondaryContainer,
                     ),

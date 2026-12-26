@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/bean/card/network_img_layer.dart';
 import 'package:kazumi/bean/widget/kazumi_menu.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/modules/collect/collect_type.dart';
 import 'package:kazumi/modules/history/history_module.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class HistoryRecordTile extends StatelessWidget {
   const HistoryRecordTile({
@@ -74,7 +76,7 @@ class HistoryRecordTile extends StatelessWidget {
         decoration: BoxDecoration(
             color: colors.errorContainer, borderRadius: borderRadius),
         child:
-            Icon(Icons.delete_outline_rounded, color: colors.onErrorContainer),
+            SFIcon(SF.trash, color: colors.onErrorContainer),
       ),
       child: Material(
         color: colors.surfaceContainerLow,
@@ -150,21 +152,24 @@ class HistoryRecordTile extends StatelessWidget {
                       children: [
                         ExcludeSemantics(
                           child: IgnorePointer(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: image.isEmpty
-                                  ? Container(
-                                      width: coverWidth,
-                                      height: coverWidth * 1.4,
-                                      color: colors.surfaceContainerHighest,
-                                      child: Icon(Icons.movie_outlined,
-                                          color: colors.onSurfaceVariant),
-                                    )
-                                  : NetworkImgLayer(
-                                      src: image,
-                                      width: coverWidth,
-                                      height: coverWidth * 1.4,
-                                    ),
+                            child: SizedBox(
+                              width: coverWidth,
+                              height: coverWidth * 1.4,
+                              child: ZoomCard(
+                                radius: 8,
+                                child: image.isEmpty
+                                    ? ColoredBox(
+                                        color: colors.surfaceContainerHighest,
+                                        child: SFIcon(SF.film,
+                                            color: colors.onSurfaceVariant),
+                                      )
+                                    : NetworkImgLayer(
+                                        src: image,
+                                        width: coverWidth,
+                                        height: coverWidth * 1.4,
+                                        borderRadius: BorderRadius.zero,
+                                      ),
+                              ),
                             ),
                           ),
                         ),
@@ -212,7 +217,7 @@ class HistoryRecordTile extends StatelessWidget {
           foregroundColor: colors.onErrorContainer,
         ),
         onPressed: onDelete,
-        icon: const Icon(Icons.delete_outline_rounded),
+        icon: const SFIcon(SF.trash),
       );
     }
 
@@ -225,12 +230,12 @@ class HistoryRecordTile extends StatelessWidget {
           foregroundColor: colors.onPrimaryContainer,
         ),
         onPressed: onPlay,
-        icon: const Icon(Icons.play_arrow_rounded),
+        icon: const SFIcon(SF.play),
       ),
       KazumiMenuButton(
         menuChildren: [
           KazumiMenuItem(
-            onPressed: onDetails,
+            onPressed: () => ZoomCard.open(context, onDetails),
             label: 'Details',
           ),
           SubmenuButton(
@@ -257,7 +262,7 @@ class HistoryRecordTile extends StatelessWidget {
           tooltip: 'More actions',
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           onPressed: toggle,
-          icon: const Icon(Icons.more_horiz_rounded),
+          icon: const SFIcon(SF.more),
         ),
       ),
     ];

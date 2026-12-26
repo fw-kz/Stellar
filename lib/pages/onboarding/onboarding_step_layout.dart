@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
-import 'package:material_new_shapes/material_new_shapes.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 /// Keeps the rule catalog lazy within the responsive onboarding scroll surface.
 class OnboardingStepLayout extends StatelessWidget {
@@ -138,46 +138,17 @@ class OnboardingStepLayout extends StatelessWidget {
       );
 }
 
-enum OnboardingIconShape { sunny, cookie, clover, flower }
-
 class OnboardingStepIcon extends StatelessWidget {
-  const OnboardingStepIcon({
-    super.key,
-    required this.icon,
-    this.shape = OnboardingIconShape.sunny,
-  });
+  const OnboardingStepIcon({super.key, required this.icon});
 
   final IconData icon;
-  final OnboardingIconShape shape;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final (background, foreground) = switch (shape) {
-      OnboardingIconShape.cookie => (
-          colors.secondaryContainer,
-          colors.onSecondaryContainer
-        ),
-      OnboardingIconShape.clover => (
-          colors.tertiaryContainer,
-          colors.onTertiaryContainer
-        ),
-      _ => (colors.primaryContainer, colors.onPrimaryContainer),
-    };
-    return StateIconBadge(
-      shape: switch (shape) {
-        OnboardingIconShape.sunny => MaterialShapes.sunny,
-        OnboardingIconShape.cookie => MaterialShapes.cookie4Sided,
-        OnboardingIconShape.clover => MaterialShapes.clover4Leaf,
-        OnboardingIconShape.flower => MaterialShapes.flower,
-      },
-      icon: icon,
-      size: 88,
-      iconSize: 36,
-      backgroundColor: background,
-      foregroundColor: foreground,
-    );
-  }
+  Widget build(BuildContext context) => StateIcon(
+        icon,
+        size: 58,
+        color: Theme.of(context).colorScheme.onSurface,
+      );
 }
 
 class OnboardingHint extends StatelessWidget {
@@ -193,7 +164,7 @@ class OnboardingHint extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline_rounded,
+          SFIcon(SF.info,
               size: 20, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 10),
           Expanded(

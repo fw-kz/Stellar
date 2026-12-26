@@ -1,452 +1,330 @@
 part of 'search_page.dart';
 
-class _SearchFilterResult {
-  const _SearchFilterResult({
-    required this.filterState,
-    required this.notShowWatched,
-    required this.notShowAbandoned,
+class _SearchFilters {
+  const _SearchFilters({
+    required this.state,
+    required this.hideWatched,
+    required this.hideDropped,
   });
 
-  final SearchFilterState filterState;
-  final bool notShowWatched;
-  final bool notShowAbandoned;
+  final SearchFilterState state;
+  final bool hideWatched;
+  final bool hideDropped;
+
+  /// Whether AniList would be asked the same.
+  bool sameSearch(_SearchFilters other) =>
+      SearchParser.fromFilterState(state) ==
+      SearchParser.fromFilterState(other.state);
+
+  _SearchFilters copyWith({
+    SearchFilterState? state,
+    bool? hideWatched,
+    bool? hideDropped,
+  }) =>
+      _SearchFilters(
+        state: state ?? this.state,
+        hideWatched: hideWatched ?? this.hideWatched,
+        hideDropped: hideDropped ?? this.hideDropped,
+      );
 }
 
-class _SearchFilterSheet extends StatefulWidget {
-  const _SearchFilterSheet({
-    required this.initialState,
-    required this.initialNotShowWatched,
-    required this.initialNotShowAbandoned,
-  });
-
-  final SearchFilterState initialState;
-  final bool initialNotShowWatched;
-  final bool initialNotShowAbandoned;
-
-  @override
-  State<_SearchFilterSheet> createState() => _SearchFilterSheetState();
+/// Whichever way the sheet is closed, what was chosen counts.
+Future<_SearchFilters> _showFilterSheet(
+    BuildContext context, _SearchFilters filters) async {
+  final chosen = ValueNotifier(filters);
+  await showPaneSheet(context, _FilterPage(chosen), maxHeightFactor: 0.88);
+  final result = chosen.value;
+  // The sheet is still sliding away and listens until it is gone.
+  Future<void>.delayed(const Duration(seconds: 1), chosen.dispose);
+  return result;
 }
 
-class _SearchFilterSheetState extends State<_SearchFilterSheet> {
-  late SearchFilterState _draft = widget.initialState;
-  late bool _notShowWatched = widget.initialNotShowWatched;
-  late bool _notShowAbandoned = widget.initialNotShowAbandoned;
-  final TextEditingController _tagController = TextEditingController();
+class _FilterPage extends StatelessWidget {
+  const _FilterPage(this.chosen);
 
-  @override
-  void dispose() {
-    _tagController.dispose();
-    super.dispose();
+  final ValueNotifier<_SearchFilters> chosen;
+
+  void _change(SearchFilterState Function(SearchFilterState now) change) {
+    final now = chosen.value;
+    chosen.value = now.copyWith(state: change(now.state.copyWith(id: '')));
   }
 
-  Map<String, String> get _seasonOptions {
-    final now = DateTime.now();
-    final values = <String, String>{};
-    for (int year = now.year; year >= now.year - 19; year--) {
-      for (int quarter = 4; quarter >= 1; quarter--) {
-        final date = DateTime(year, (quarter - 1) * 3 + 1, 1);
-        if (now.isAfter(date)) {
-          values['${year}Q$quarter'] =
-              '${const ['Winter', 'Spring', 'Summer', 'Autumn'][quarter - 1]} $year';
-        }
-      }
-    }
-    return {
-      if (_draft.season.isNotEmpty && !values.containsKey(_draft.season))
-        _draft.season: _draft.season,
-      ...values,
-    };
-  }
+  void _toggleGenre(String genre) => _change((now) => now.copyWith(
+        tags: now.tags.contains(genre)
+            ? [
+                for (final tag in now.tags)
+                  if (tag != genre) tag,
+              ]
+            : [...now.tags, genre],
+      ));
 
-  void _addTag(String value) {
-    final tag = value.trim();
-    if (tag.isEmpty || _draft.tags.contains(tag)) return;
-    setState(() {
-      _draft = _draft.copyWith(tags: [..._draft.tags, tag]);
-      _tagController.clear();
-    });
-    FocusScope.of(context).unfocus();
-  }
-
-  void _reset() {
-    setState(() {
-      _draft = SearchFilterState(id: _draft.id, keyword: _draft.keyword);
-      _notShowWatched = false;
-      _notShowAbandoned = false;
-      _tagController.clear();
-    });
-  }
-
-  Future<void> _pickCustomDateRange() async {
-    final now = DateTime.now();
-    final initialStart = _draft.dateRange?.start != null
-        ? DateTime.tryParse(_draft.dateRange!.start)
-        : null;
-    final initialEnd = _draft.dateRange?.end != null
-        ? DateTime.tryParse(_draft.dateRange!.end)
-        : null;
-    final result = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(1970),
-      lastDate: DateTime(now.year + 3, 12, 31),
-      initialDateRange: initialStart != null && initialEnd != null
-          ? DateTimeRange(start: initialStart, end: initialEnd)
-          : null,
-    );
-    if (!mounted || result == null) return;
-    setState(() {
-      _draft = _draft.copyWith(
-        season: '',
-        dateRange: SearchDateRange(
-          start: formatDateTime(result.start),
-          end: formatDateTime(result.end),
-        ),
-      );
-    });
-  }
-
-  Widget _buildScoreRangeSlider(SearchDoubleRange range) {
-    final values = _safeRangeValues(
-      range.min ?? 0,
-      range.max ?? 10,
-      0,
-      10,
-    );
-    return RangeSlider(
-      values: values,
-      min: 0,
-      max: 10,
-      divisions: 20,
-      labels: RangeLabels(
-        values.start.toStringAsFixed(1),
-        values.end.toStringAsFixed(1),
-      ),
-      onChanged: (value) {
-        setState(() {
-          _draft = _draft.copyWith(
-            scoreRange: SearchDoubleRange(
-              min: value.start,
-              max: value.end,
-            ),
-          );
-        });
-      },
-    );
-  }
-
-  Widget _buildRankRangeSlider(SearchIntRange range) {
-    final values = _safeRangeValues(
-      (range.min ?? 1).toDouble(),
-      (range.max ?? 10000).toDouble(),
-      1,
-      10000,
-    );
-    return RangeSlider(
-      values: values,
-      min: 1,
-      max: 10000,
-      divisions: 100,
-      labels: RangeLabels(
-        '${values.start.round()}',
-        '${values.end.round()}',
-      ),
-      onChanged: (value) {
-        setState(() {
-          _draft = _draft.copyWith(
-            rankRange: SearchIntRange(
-              min: value.start.round(),
-              max: value.end.round(),
-            ),
-          );
-        });
-      },
-    );
-  }
-
-  InputDecoration _fieldDecoration(String label) => InputDecoration(
-        labelText: label,
-        filled: true,
-        fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
-        // Keep labels inside the fill to avoid ExpansionTile clipping.
-        border: UnderlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide.none),
-      );
-
-  void _apply() => Navigator.pop(
-      context,
-      _SearchFilterResult(
-        filterState: _draft,
-        notShowWatched: _notShowWatched,
-        notShowAbandoned: _notShowAbandoned,
+  void _toggleDay(int day) => _change((now) => now.copyWith(
+        weekdays: [
+          for (var other = 1; other <= 7; other++)
+            if (now.weekdays.contains(other) != (other == day)) other,
+        ],
       ));
 
   @override
-  Widget build(BuildContext context) {
-    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-    final colors = Theme.of(context).colorScheme;
-    final dateSummary = _draft.season.isNotEmpty
-        ? _draft.season
-        : _draft.dateRange == null
-            ? 'Any date'
-            : '${_draft.dateRange!.start} to ${_draft.dateRange!.end}';
-    return Padding(
-      padding: EdgeInsets.only(bottom: keyboardInset),
-      child: LayoutBuilder(builder: (context, constraints) {
-        final shortWindow = keyboardInset > 0 && constraints.maxHeight < 280;
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          if (!shortWindow)
-            MaterialBottomSheetHeader(
-                title: 'Filters', onClose: () => Navigator.pop(context)),
-          Flexible(
-              child: ListView(
-            shrinkWrap: true,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-            children: [
-              if (_draft.isIdSearch)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Finding a title by ID'),
-                  subtitle: const Text('Clear the ID to use other filters.'),
-                  trailing: TextButton(
-                      onPressed: () =>
-                          setState(() => _draft = _draft.copyWith(id: '')),
-                      child: const Text('Clear ID')),
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: chosen,
+        builder: (context, filters, _) {
+          final state = filters.state;
+          final ink = Theme.of(context).colorScheme.onSurface;
+          final genres = {...discoverGenres, ...state.tags};
+          final score = state.scoreRange?.min ?? 0;
+          return PanePage(
+            title: 'Filters',
+            actions: [
+              if (_filterLabels(state).isNotEmpty ||
+                  filters.hideWatched ||
+                  filters.hideDropped)
+                PaneButton(
+                  icon: SF.reset,
+                  label: 'Reset',
+                  onPressed: () => chosen.value = _SearchFilters(
+                    state: SearchFilterState(
+                        keyword: state.keyword, sort: state.sort),
+                    hideWatched: false,
+                    hideDropped: false,
+                  ),
                 ),
-              DropdownButtonFormField<String>(
-                key: ValueKey('sort-${_draft.sort}'),
-                initialValue: _draft.sort,
-                isExpanded: true,
-                decoration: _fieldDecoration('Sort by'),
-                items: [
-                  for (final sort in _searchSortLabels.entries)
-                    DropdownMenuItem(
-                        value: sort.key, child: Text('Sort by ${sort.value}')),
-                ],
-                onChanged: (value) => setState(
-                    () => _draft = _draft.copyWith(sort: value ?? 'heat')),
-              ),
-              const SizedBox(height: 16),
-              _SearchFilterGroup(
-                title: 'Genre',
-                summary: _draft.tags.isEmpty ? 'Any genre' : _draft.tags.join('、'),
-                initiallyExpanded: _draft.tags.isNotEmpty,
-                children: [
-                  Align(
-                      alignment: Alignment.centerLeft,
-                      child: Wrap(spacing: 8, runSpacing: 4, children: [
-                        for (final tag in {...defaultAnimeTags, ..._draft.tags})
-                          FilterChip(
-                            label: Text(tag),
-                            selected: _draft.tags.contains(tag),
-                            onSelected: (selected) =>
-                                setState(() => _draft = _draft.copyWith(
-                                      tags: selected
-                                          ? [..._draft.tags, tag]
-                                          : _draft.tags
-                                              .where((item) => item != tag)
-                                              .toList(),
-                                    )),
-                          ),
-                      ])),
-                  const SizedBox(height: 12),
-                  TextField(
-                    // Separate scroll offsets from the expansion's boolean state.
-                    key: const PageStorageKey('custom-tag-input'),
-                    controller: _tagController,
-                    textInputAction: TextInputAction.done,
-                    decoration: _fieldDecoration('Custom tag').copyWith(
-                        suffixIcon: IconButton(
-                            tooltip: 'Add tag',
-                            onPressed: () => _addTag(_tagController.text),
-                            icon: const Icon(Icons.add_rounded))),
-                    onSubmitted: _addTag,
-                  ),
-                ],
-              ),
-              Divider(height: 1, color: colors.outlineVariant),
-              _SearchFilterGroup(
-                title: 'Release date',
-                summary:
-                    '$dateSummary${_draft.weekdays.isNotEmpty ? ' · ${_draft.weekdays.length} days chosen' : ''}',
-                initiallyExpanded: _draft.season.isNotEmpty ||
-                    _draft.dateRange != null ||
-                    _draft.weekdays.isNotEmpty,
-                children: [
-                  DropdownButtonFormField<String>(
-                    key: ValueKey('season-${_draft.season}'),
-                    initialValue: _draft.season,
-                    isExpanded: true,
-                    decoration: _fieldDecoration('Season'),
-                    items: [
-                      const DropdownMenuItem(value: '', child: Text('Any season')),
-                      for (final season in _seasonOptions.entries)
-                        DropdownMenuItem(
-                            value: season.key, child: Text(season.value)),
-                    ],
-                    onChanged: (value) => setState(() => _draft =
-                        _draft.copyWith(season: value ?? '', dateRange: null)),
-                  ),
-                  const SizedBox(height: 8),
-                  Align(
-                      alignment: Alignment.centerLeft,
-                      child: Wrap(spacing: 8, children: [
-                        TextButton.icon(
-                            onPressed: _pickCustomDateRange,
-                            icon: const Icon(Icons.date_range_outlined),
-                            label: const Text('Custom dates')),
-                        if (_draft.dateRange != null ||
-                            _draft.season.isNotEmpty)
-                          TextButton(
-                              onPressed: () => setState(() => _draft =
-                                  _draft.copyWith(season: '', dateRange: null)),
-                              child: const Text('Clear dates')),
-                      ])),
-                  const SizedBox(height: 8),
-                  Align(
-                      alignment: Alignment.centerLeft,
-                      child: Wrap(spacing: 8, runSpacing: 4, children: [
-                        for (var day = 1; day <= 7; day++)
-                          FilterChip(
-                            label: Text('${const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day - 1]}'),
-                            selected: _draft.weekdays.contains(day),
-                            showCheckmark: false,
-                            onSelected: (selected) {
-                              final days = _draft.weekdays.toSet();
-                              selected ? days.add(day) : days.remove(day);
-                              setState(() => _draft = _draft.copyWith(
-                                  weekdays: days.toList()..sort()));
-                            },
-                          ),
-                      ])),
-                ],
-              ),
-              Divider(height: 1, color: colors.outlineVariant),
-              _SearchFilterGroup(
-                title: 'Rating and rank',
-                summary: [
-                  if (_draft.scoreRange?.isValid == true)
-                    'Rated ${_draft.scoreRange!.toToken()}',
-                  if (_draft.rankRange?.isValid == true)
-                    'Rank ${_draft.rankRange!.toToken()}',
-                  if (_draft.scoreRange == null && _draft.rankRange == null)
-                    'Any',
-                ].join(' · '),
-                initiallyExpanded:
-                    _draft.scoreRange != null || _draft.rankRange != null,
-                children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Limit rating'),
-                    value: _draft.scoreRange?.isValid == true,
-                    onChanged: (value) => setState(() => _draft =
-                        _draft.copyWith(
-                            scoreRange: value
-                                ? const SearchDoubleRange(min: 7, max: 10)
-                                : null)),
-                  ),
-                  if (_draft.scoreRange?.isValid == true) ...[
-                    _buildScoreRangeSlider(_draft.scoreRange!),
-                    Text('Rated ${_draft.scoreRange!.toToken()}'),
+            ],
+            children: [
+              const SizedBox(height: 6),
+              const PaneHeading('Genre'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 2, 11, 20),
+                child: Wrap(
+                  runSpacing: 9,
+                  children: [
+                    for (final genre in genres)
+                      _FilterPill(
+                        label: genre,
+                        selected: state.tags.contains(genre),
+                        ink: ink,
+                        onTap: () => _toggleGenre(genre),
+                      ),
                   ],
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Limit rank'),
-                    value: _draft.rankRange?.isValid == true,
-                    onChanged: (value) => setState(() => _draft =
-                        _draft.copyWith(
-                            rankRange: value
-                                ? const SearchIntRange(min: 1, max: 5000)
-                                : null)),
+                ),
+              ),
+              PaneSection(
+                title: 'Release',
+                children: [
+                  PaneRow(
+                    title: 'Season',
+                    note: state.season.isNotEmpty
+                        ? _seasonLabel(state.season)
+                        : switch (state.dateRange) {
+                            final range? => _dateLabel(range),
+                            null => 'Any',
+                          },
+                    leadsOn: true,
+                    onPressed: () =>
+                        PaneNavigator.of(context).push(_SeasonPage(chosen)),
                   ),
-                  if (_draft.rankRange?.isValid == true) ...[
-                    _buildRankRangeSlider(_draft.rankRange!),
-                    Text('Rank ${_draft.rankRange!.toToken()}'),
-                  ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 9, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('New episodes on',
+                            style: Theme.of(context).textTheme.bodyLarge),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          runSpacing: 9,
+                          children: [
+                            for (final (i, day) in _weekdays.indexed)
+                              _FilterPill(
+                                label: day,
+                                selected: state.weekdays.contains(i + 1),
+                                ink: ink,
+                                onTap: () => _toggleDay(i + 1),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-              Divider(height: 1, color: colors.outlineVariant),
-              _SearchFilterGroup(
-                title: 'Library status',
-                summary: [
-                  if (_notShowWatched) 'Hide watched',
-                  if (_notShowAbandoned) 'Hide dropped',
-                  if (!_notShowWatched && !_notShowAbandoned) 'Show all'
-                ].join(' · '),
-                initiallyExpanded: _notShowWatched || _notShowAbandoned,
+              PaneSection(
+                title: 'Rating',
                 children: [
-                  SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Hide titles you\'ve watched'),
-                      value: _notShowWatched,
-                      onChanged: (value) =>
-                          setState(() => _notShowWatched = value)),
-                  SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Hide titles you\'ve dropped'),
-                      value: _notShowAbandoned,
-                      onChanged: (value) =>
-                          setState(() => _notShowAbandoned = value)),
+                  PaneSlider(
+                    title: 'At least',
+                    value: score,
+                    min: 0,
+                    max: 9,
+                    step: 0.5,
+                    label: (value) =>
+                        value == 0 ? 'Any' : value.toStringAsFixed(1),
+                    onChanged: (value) => _change((now) => now.copyWith(
+                          scoreRange:
+                              value == 0 ? null : SearchDoubleRange(min: value),
+                        )),
+                  ),
+                ],
+              ),
+              PaneSection(
+                title: 'Your library',
+                children: [
+                  _FilterSwitch(
+                    title: 'Hide what you\'ve watched',
+                    value: filters.hideWatched,
+                    onChanged: (value) => chosen.value =
+                        chosen.value.copyWith(hideWatched: value),
+                  ),
+                  _FilterSwitch(
+                    title: 'Hide what you\'ve dropped',
+                    value: filters.hideDropped,
+                    onChanged: (value) => chosen.value =
+                        chosen.value.copyWith(hideDropped: value),
+                  ),
                 ],
               ),
             ],
-          )),
-          if (!shortWindow)
-            Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-                child: Row(children: [
-                  TextButton(onPressed: _reset, child: const Text('Reset')),
-                  const SizedBox(width: 16),
-                  Expanded(
-                      child: FilledButton(
-                          onPressed: _apply,
-                          style: FilledButton.styleFrom(
-                              minimumSize: const Size(48, 56)),
-                          child: const Text('Show results'))),
-                ])),
-        ]);
-      }),
-    );
-  }
-}
-
-class _SearchFilterGroup extends StatelessWidget {
-  const _SearchFilterGroup(
-      {required this.title,
-      required this.summary,
-      required this.children,
-      this.initiallyExpanded = false});
-
-  final String title;
-  final String summary;
-  final List<Widget> children;
-  final bool initiallyExpanded;
-
-  @override
-  Widget build(BuildContext context) => ExpansionTile(
-        key: PageStorageKey(title),
-        title: Text(title),
-        subtitle: Text(summary),
-        initiallyExpanded: initiallyExpanded,
-        tilePadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-        childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 20),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        children: children,
+          );
+        },
       );
 }
 
-RangeValues _safeRangeValues(
-  double start,
-  double end,
-  double min,
-  double max,
-) {
-  final safeStart = start.clamp(min, max).toDouble();
-  final safeEnd = end.clamp(min, max).toDouble();
-  if (safeStart <= safeEnd) {
-    return RangeValues(safeStart, safeEnd);
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.ink,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Color ink;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: GenrePill.height,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GenrePill(
+                label: label, selected: selected, ink: ink, onTap: onTap),
+          ],
+        ),
+      );
+}
+
+class _FilterSwitch extends StatelessWidget {
+  const _FilterSwitch({
+    required this.title,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => PaneRow(
+        title: title,
+        trailing: CupertinoSwitch(value: value, onChanged: onChanged),
+        onPressed: () => onChanged(!value),
+      );
+}
+
+/// The last twenty years of seasons, or two dates of one's own.
+class _SeasonPage extends StatelessWidget {
+  const _SeasonPage(this.chosen);
+
+  final ValueNotifier<_SearchFilters> chosen;
+
+  static List<String> _seasons(DateTime now) => [
+        for (var year = now.year; year > now.year - 20; year--)
+          for (var quarter = 4; quarter >= 1; quarter--)
+            if (!DateTime(year, quarter * 3 - 2).isAfter(now)) '${year}Q$quarter',
+      ];
+
+  void _set({String season = '', SearchDateRange? dates}) {
+    final filters = chosen.value;
+    chosen.value = filters.copyWith(
+        state: filters.state
+            .copyWith(id: '', season: season, dateRange: dates));
   }
-  return RangeValues(safeEnd, safeStart);
+
+  Future<void> _pickDates(BuildContext context) async {
+    final now = DateTime.now();
+    final range = chosen.value.state.dateRange;
+    final start = DateTime.tryParse(range?.start ?? '');
+    final end = DateTime.tryParse(range?.end ?? '');
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(1960),
+      lastDate: DateTime(now.year + 3, 12, 31),
+      initialDateRange: start != null && end != null
+          ? DateTimeRange(start: start, end: end)
+          : null,
+    );
+    if (picked == null) return;
+    _set(
+      dates: SearchDateRange(
+        start: formatDateTime(picked.start),
+        end: formatDateTime(picked.end),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: chosen,
+        builder: (context, filters, _) {
+          final state = filters.state;
+          final seasons = _seasons(DateTime.now());
+          return PanePage.scrolling(
+            title: 'Season',
+            body: ListView(
+              padding: EdgeInsets.only(
+                  top: 6, bottom: MediaQuery.paddingOf(context).bottom),
+              children: [
+                PaneSection(
+                  children: [
+                    PaneRow(
+                      title: 'Any season',
+                      selected:
+                          state.season.isEmpty && state.dateRange == null,
+                      onPressed: _set,
+                    ),
+                    PaneRow(
+                      title: 'Between two dates',
+                      note: switch (state.dateRange) {
+                        final range? => _dateLabel(range),
+                        null => null,
+                      },
+                      leadsOn: true,
+                      onPressed: () => _pickDates(context),
+                    ),
+                  ],
+                ),
+                PaneSection(
+                  children: [
+                    for (final season in {
+                      if (state.season.isNotEmpty &&
+                          !seasons.contains(state.season))
+                        state.season,
+                      ...seasons,
+                    })
+                      PaneRow(
+                        title: _seasonLabel(season),
+                        selected: state.season == season,
+                        onPressed: () => _set(season: season),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      );
 }

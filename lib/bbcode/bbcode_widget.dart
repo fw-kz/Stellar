@@ -9,6 +9,7 @@ import 'bbcode_base_listener.dart';
 import 'bbcode_elements.dart';
 import 'generated/BBCodeParser.dart';
 import 'generated/BBCodeLexer.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class BBCodeWidget extends StatefulWidget {
   const BBCodeWidget({
@@ -195,7 +196,7 @@ class _BBCodeWidgetState extends State<BBCodeWidget> {
                 );
               } else {
                 return WidgetSpan(
-                  child: Icon(
+                  child: SFIcon(
                     (e as Icon).icon,
                     color: Theme.of(context).colorScheme.outline,
                   ),

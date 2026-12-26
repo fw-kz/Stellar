@@ -10,6 +10,7 @@ import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/services/plugin/plugin_import_parser.dart';
 import 'package:kazumi/utils/encoding.dart';
 import 'package:kazumi/utils/theme.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 enum RuleAddSource { catalog, clipboard, file, create }
 
@@ -20,7 +21,7 @@ Future<RuleAddSource?> showRuleAddDialog(BuildContext context) =>
         final colors = Theme.of(context).colorScheme;
         return _RuleDialog(
           title: 'Add source',
-          icon: Icons.add_circle_outline_rounded,
+          icon: SF.plusCircle,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -28,25 +29,25 @@ Future<RuleAddSource?> showRuleAddDialog(BuildContext context) =>
               for (final option in [
                 (
                   RuleAddSource.catalog,
-                  Icons.travel_explore_rounded,
+                  SF.globeSearch,
                   'Browse a repository',
                   'Find and install community sources'
                 ),
                 (
                   RuleAddSource.clipboard,
-                  Icons.content_paste_rounded,
+                  SF.paste,
                   'Import from clipboard',
                   'Paste a source link or JSON'
                 ),
                 (
                   RuleAddSource.file,
-                  Icons.file_open_outlined,
+                  SF.file,
                   'Import from file',
                   'Open a JSON source file'
                 ),
                 (
                   RuleAddSource.create,
-                  Icons.edit_note_rounded,
+                  SF.compose,
                   'Create a source',
                   'Start from a template'
                 ),
@@ -62,11 +63,11 @@ Future<RuleAddSource?> showRuleAddDialog(BuildContext context) =>
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
                       minVerticalPadding: 14,
-                      leading: Icon(option.$2, color: colors.onSurfaceVariant),
+                      leading: SFIcon(option.$2, color: colors.onSurfaceVariant),
                       title: Text(option.$3),
                       subtitle: Text(option.$4),
                       trailing:
-                          const Icon(Icons.arrow_forward_rounded, size: 20),
+                          const SFIcon(SF.arrowRight, size: 20),
                       onTap: () => Navigator.of(context).pop(option.$1),
                     ),
                   ),
@@ -88,7 +89,7 @@ Future<bool> confirmRuleDeletion(
       context: context,
       builder: (context) => _RuleDialog(
         title: names.length == 1 ? 'Delete this source?' : 'Delete ${names.length} sources?',
-        icon: Icons.delete_outline_rounded,
+        icon: SF.trash,
         content: Text(names.take(5).join('、') + (names.length > 5 ? ' and more' : ''),
             style: Theme.of(context).textTheme.titleMedium),
         actions: [
@@ -114,7 +115,7 @@ Future<void> showRuleShareDialog(BuildContext context, Plugin plugin) async {
     context: context,
     builder: (context) => _RuleDialog(
       title: 'Share source',
-      icon: Icons.ios_share_rounded,
+      icon: SF.share,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -144,7 +145,7 @@ Future<void> showRuleShareDialog(BuildContext context, Plugin plugin) async {
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Close')),
         FilledButton.icon(
-          icon: const Icon(Icons.copy_rounded, size: 18),
+          icon: const SFIcon(SF.copy, size: 18),
           label: const Text('Copy link'),
           onPressed: () async {
             try {
@@ -232,7 +233,7 @@ class _RuleImportDialogState extends State<_RuleImportDialog> {
         canPop: !_saving,
         child: _RuleDialog(
           title: 'Import sources',
-          icon: Icons.content_paste_go_rounded,
+          icon: SF.paste,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -263,7 +264,7 @@ class _RuleImportDialogState extends State<_RuleImportDialog> {
               onPressed: _saving || _text.text.trim().isEmpty ? null : _import,
               icon: _saving
                   ? const LoadingIndicator(size: 20)
-                  : const Icon(Icons.download_rounded, size: 18),
+                  : const SFIcon(SF.download, size: 18),
               label: Text(_saving ? 'Importing' : 'Import sources'),
             ),
           ],
@@ -321,7 +322,7 @@ class _RuleRepositoryDialogState extends State<_RuleRepositoryDialog> {
   @override
   Widget build(BuildContext context) => _RuleDialog(
         title: 'Repository link',
-        icon: Icons.link_rounded,
+        icon: SF.link,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -377,7 +378,7 @@ class _RuleDialog extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 560),
       insetPadding: const EdgeInsets.all(24),
       scrollable: true,
-      icon: Icon(icon, color: colors.secondary, size: 32),
+      icon: SFIcon(icon, color: colors.secondary, size: 32),
       title: Text(title),
       content: SizedBox(width: 480, child: content),
       actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),

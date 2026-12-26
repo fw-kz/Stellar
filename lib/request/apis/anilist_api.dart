@@ -1,9 +1,103 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/bangumi/bangumi_relation.dart';
 import 'package:kazumi/modules/bangumi/bangumi_tag.dart';
 import 'package:kazumi/request/core/dio_factory.dart';
 import 'package:kazumi/request/core/network_error_mapper.dart';
+
+/// Which shows a list asks AniList for.
+class ShowQuery {
+  const ShowQuery({
+    this.search,
+    this.genres = const [],
+    this.tags = const [],
+    this.sort = const ['TRENDING_DESC'],
+    this.formats = const [],
+    this.season,
+    this.seasonYear,
+    this.status,
+    this.startAfter,
+    this.startBefore,
+    this.scoreAbove,
+    this.scoreBelow,
+  });
+
+  final String? search;
+  final List<String> genres;
+  final List<String> tags;
+  final List<String> sort;
+  final List<String> formats;
+  final String? season;
+  final int? seasonYear;
+  final String? status;
+  final int? startAfter;
+  final int? startBefore;
+  final int? scoreAbove;
+  final int? scoreBelow;
+
+  /// The same list with other genres, tags or kinds of show.
+  ShowQuery copyWith({
+    List<String>? genres,
+    List<String>? tags,
+    List<String>? formats,
+  }) =>
+      ShowQuery(
+        search: search,
+        genres: genres ?? this.genres,
+        tags: tags ?? this.tags,
+        sort: sort,
+        formats: formats ?? this.formats,
+        season: season,
+        seasonYear: seasonYear,
+        status: status,
+        startAfter: startAfter,
+        startBefore: startBefore,
+        scoreAbove: scoreAbove,
+        scoreBelow: scoreBelow,
+      );
+
+  /// Name, GraphQL type and value of each filter in use.
+  Map<String, (String, Object)> get filters => {
+        'sort': ('[MediaSort]', sort),
+        if (search case final search? when search.isNotEmpty)
+          'search': ('String', search),
+        if (genres.isNotEmpty) 'genre_in': ('[String]', genres),
+        if (tags.isNotEmpty) 'tag_in': ('[String]', tags),
+        if (formats.isNotEmpty) 'format_in': ('[MediaFormat]', formats),
+        if (season case final season?) 'season': ('MediaSeason', season),
+        if (seasonYear case final year?) 'seasonYear': ('Int', year),
+        if (status case final status?) 'status': ('MediaStatus', status),
+        if (startAfter case final date?)
+          'startDate_greater': ('FuzzyDateInt', date),
+        if (startBefore case final date?)
+          'startDate_lesser': ('FuzzyDateInt', date),
+        if (scoreAbove case final score?) 'averageScore_greater': ('Int', score),
+        if (scoreBelow case final score?) 'averageScore_lesser': ('Int', score),
+      };
+}
+
+/// A show's picture, and the colour AniList gives for it if it has one.
+class ShowCover {
+  const ShowCover(this.showId, this.url, this.color);
+
+  final int showId;
+  final String url;
+  final String color;
+}
+
+/// One episode's broadcast time.
+class EpisodeAiring {
+  const EpisodeAiring({
+    required this.showId,
+    required this.episode,
+    required this.time,
+  });
+
+  final int showId;
+  final int episode;
+  final DateTime time;
+}
 
 /// English show info from AniList (https://docs.anilist.co).
 ///
@@ -28,7 +122,7 @@ title { romaji english native }
 synonyms
 description(asHtml: false)
 startDate { year month day }
-coverImage { extraLarge large medium }
+coverImage { extraLarge large medium color }
 bannerImage
 genres
 nextAiringEpisode { airingAt episode }
@@ -63,8 +157,6 @@ stats { scoreDistribution { score amount } }
     }
   }
 
-  /// Variables left null are not declared, because AniList treats an explicit
-  /// null filter as "must be null".
   static Future<List<BangumiItem>> page({
     int page = 1,
     int perPage = 24,
@@ -72,6 +164,7 @@ stats { scoreDistribution { score amount } }
     List<String> genres = const [],
     List<String> tags = const [],
     List<String> sort = const ['TRENDING_DESC'],
+    List<String> formats = const [],
     String? season,
     int? seasonYear,
     String? status,
@@ -79,35 +172,158 @@ stats { scoreDistribution { score amount } }
     int? startBefore,
     int? scoreAbove,
     int? scoreBelow,
+  }) async =>
+      (await pages([
+        ShowQuery(
+          search: search,
+          genres: genres,
+          tags: tags,
+          sort: sort,
+          formats: formats,
+          season: season,
+          seasonYear: seasonYear,
+          status: status,
+          startAfter: startAfter,
+          startBefore: startBefore,
+          scoreAbove: scoreAbove,
+          scoreBelow: scoreBelow,
+        ),
+      ], page: page, perPage: perPage))
+          .single;
+
+  /// Several lists in one request, because AniList limits how many requests
+  /// a phone may make each minute.
+  static Future<List<List<BangumiItem>>> pages(
+    List<ShowQuery> queries, {
+    int page = 1,
+    int perPage = 24,
   }) async {
-    final filters = <String, (String, Object)>{
-      if (search != null && search.isNotEmpty) 'search': ('String', search),
-      if (genres.isNotEmpty) 'genre_in': ('[String]', genres),
-      if (tags.isNotEmpty) 'tag_in': ('[String]', tags),
-      if (season != null) 'season': ('MediaSeason', season),
-      if (seasonYear != null) 'seasonYear': ('Int', seasonYear),
-      if (status != null) 'status': ('MediaStatus', status),
-      if (startAfter != null)
-        'startDate_greater': ('FuzzyDateInt', startAfter),
-      if (startBefore != null) 'startDate_lesser': ('FuzzyDateInt', startBefore),
-      if (scoreAbove != null) 'averageScore_greater': ('Int', scoreAbove),
-      if (scoreBelow != null) 'averageScore_lesser': ('Int', scoreBelow),
-    };
-    final declared =
-        filters.entries.map((e) => ', \$${e.key}: ${e.value.$1}').join();
-    final used = filters.keys.map((key) => ', $key: \$$key').join();
+    final (text, variables) = buildPages(queries);
+    final data =
+        await _query(text, {'page': page, 'perPage': perPage, ...variables});
+    return [
+      for (var i = 0; i < queries.length; i++)
+        parseMediaList(data['p$i']?['media']),
+    ];
+  }
+
+  /// The covers of the first shows of several lists, and nothing else about
+  /// them. AniList limits how much one request may ask for.
+  static Future<List<List<ShowCover>>> covers(
+    List<ShowQuery> queries, {
+    int perPage = 8,
+  }) async {
+    final (text, variables) =
+        buildPages(queries, fields: 'id coverImage { extraLarge color }');
+    final data =
+        await _query(text, {'page': 1, 'perPage': perPage, ...variables});
+    return [
+      for (var i = 0; i < queries.length; i++)
+        [
+          for (final media
+              in (data['p$i']?['media'] as List? ?? const []).whereType<Map>())
+            if (media
+                case {
+                  'id': final int id,
+                  'coverImage': {'extraLarge': final String url} && final cover,
+                })
+              ShowCover(id, url, '${cover['color'] ?? ''}'),
+        ],
+    ];
+  }
+
+  /// Filters left out are not declared, because AniList treats an explicit
+  /// null as "must be null".
+  @visibleForTesting
+  static (String, Map<String, dynamic>) buildPages(
+    List<ShowQuery> queries, {
+    String fields = _card,
+  }) {
+    final declared = StringBuffer(r'$page: Int, $perPage: Int');
+    final body = StringBuffer();
+    final variables = <String, dynamic>{};
+    for (final (i, query) in queries.indexed) {
+      final used = StringBuffer();
+      for (final MapEntry(key: name, value: (type, value))
+          in query.filters.entries) {
+        declared.write(', \$${name}_$i: $type');
+        used.write(', $name: \$${name}_$i');
+        variables['${name}_$i'] = value;
+      }
+      body.write(' p$i: Page(page: \$page, perPage: \$perPage) {'
+          ' media(type: ANIME, isAdult: false$used) { $fields } }');
+    }
+    return ('query ($declared) {$body }', variables);
+  }
+
+  /// What people who liked [ids] also liked, best matches first.
+  static Future<List<BangumiItem>> recommendations(List<int> ids) async {
     final data = await _query(
-      'query (\$page: Int, \$perPage: Int, \$sort: [MediaSort]$declared) {'
-      ' Page(page: \$page, perPage: \$perPage) {'
-      ' media(type: ANIME, isAdult: false, sort: \$sort$used) { $_card } } }',
+      'query (\$ids: [Int]) { Page(perPage: 10) {'
+      ' media(id_in: \$ids, type: ANIME) {'
+      ' recommendations(sort: RATING_DESC, perPage: 8) { nodes {'
+      ' mediaRecommendation { $_card } } } } } }',
+      {'ids': ids},
+    );
+    return rankRecommendations(data['Page']?['media'], ids.toSet());
+  }
+
+  /// Shows suggested by several of the watched ones come first.
+  @visibleForTesting
+  static List<BangumiItem> rankRecommendations(Object? raw, Set<int> watched) {
+    final found = <int, (BangumiItem, double)>{};
+    for (final media in (raw as List? ?? const []).whereType<Map>()) {
+      final nodes = media['recommendations']?['nodes'];
+      if (nodes is! List) continue;
+      for (final (place, node) in nodes.whereType<Map>().indexed) {
+        final show = node['mediaRecommendation'];
+        if (show is! Map ||
+            show['type'] != 'ANIME' ||
+            show['isAdult'] == true ||
+            watched.contains(show['id'])) {
+          continue;
+        }
+        final item = parseMedia(Map<String, dynamic>.from(show));
+        final before = found[item.id]?.$2 ?? 0;
+        found[item.id] = (item, before + 1 / (place + 2));
+      }
+    }
+    final ranked = found.values.toList()..sort((a, b) => b.$2.compareTo(a.$2));
+    return [for (final (item, _) in ranked) item];
+  }
+
+  /// When episodes of [ids] air, newest first.
+  static Future<List<EpisodeAiring>> airings(
+    List<int> ids, {
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final data = await _query(
+      'query (\$ids: [Int], \$from: Int, \$to: Int) { Page(perPage: 50) {'
+      ' airingSchedules(mediaId_in: \$ids, airingAt_greater: \$from,'
+      ' airingAt_lesser: \$to, sort: TIME_DESC)'
+      ' { airingAt episode mediaId } } }',
       {
-        'page': page,
-        'perPage': perPage,
-        'sort': sort,
-        for (final entry in filters.entries) entry.key: entry.value.$2,
+        'ids': ids,
+        'from': from.millisecondsSinceEpoch ~/ 1000,
+        'to': to.millisecondsSinceEpoch ~/ 1000,
       },
     );
-    return parseMediaList(data['Page']?['media']);
+    final raw = data['Page']?['airingSchedules'];
+    return [
+      for (final entry in (raw as List? ?? const []).whereType<Map>())
+        if (entry
+            case {
+              'airingAt': final int at,
+              'episode': final int episode,
+              'mediaId': final int id,
+            })
+          EpisodeAiring(
+            showId: id,
+            episode: episode,
+            time: DateTime.fromMillisecondsSinceEpoch(at * 1000),
+          ),
+    ];
   }
 
   static Future<BangumiItem?> media(int id) async {
@@ -316,6 +532,8 @@ stats { scoreDistribution { score amount } }
         'small': text(cover['medium']),
         'grid': text(cover['medium']),
         'banner': text(media['bannerImage']),
+        'color': text(cover['color']),
+        'format': text(media['format']),
       },
       tags: [
         for (final genre in genres)

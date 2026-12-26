@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class UpdateSettingsPage extends StatefulWidget {
   const UpdateSettingsPage({super.key});
@@ -17,6 +18,7 @@ class _UpdateSettingsPageState extends State<UpdateSettingsPage> {
 
   @override
   Widget build(BuildContext context) => SettingsDetailScaffold(
+        large: true,
         title: const Text('Updates'),
         body: SettingsList(
           sections: [
@@ -24,7 +26,7 @@ class _UpdateSettingsPageState extends State<UpdateSettingsPage> {
               title: const Text('Check for updates at startup'),
               tiles: [
                 SettingsTile.switchTile(
-                  leading: Icons.extension_rounded,
+                  leading: SF.puzzle,
                   title: const Text('Source updates'),
                   initialValue: _pluginUpdate,
                   onToggle: (value) {

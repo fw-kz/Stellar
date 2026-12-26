@@ -4,6 +4,7 @@ import 'package:dlna_dart/dlna.dart';
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class RemotePlay {
   Future<void> castVideo(String video, {required String title}) async {
@@ -102,30 +103,30 @@ class RemotePlay {
     return parts.length > 3 ? parts[3] : deviceType;
   }
 
-  Icon _deviceUPnPIcon(String deviceType) {
+  SFIcon _deviceUPnPIcon(String deviceType) {
     switch (deviceType) {
       case 'MediaRenderer':
-        return const Icon(Icons.cast_connected);
+        return const SFIcon(SF.cast);
       case 'MediaServer':
-        return const Icon(Icons.cast_connected);
+        return const SFIcon(SF.cast);
       case 'InternetGatewayDevice':
-        return const Icon(Icons.router);
+        return const SFIcon(SF.router);
       case 'BasicDevice':
-        return const Icon(Icons.device_hub);
+        return const SFIcon(SF.devices);
       case 'DimmableLight':
-        return const Icon(Icons.lightbulb);
+        return const SFIcon(SF.bulb);
       case 'WLANAccessPoint':
-        return const Icon(Icons.lan);
+        return const SFIcon(SF.lan);
       case 'WLANConnectionDevice':
-        return const Icon(Icons.wifi_tethering);
+        return const SFIcon(SF.signal);
       case 'Printer':
-        return const Icon(Icons.print);
+        return const SFIcon(SF.printer);
       case 'Scanner':
-        return const Icon(Icons.scanner);
+        return const SFIcon(SF.scanner);
       case 'DigitalSecurityCamera':
-        return const Icon(Icons.camera_enhance_outlined);
+        return const SFIcon(SF.camera);
       default:
-        return const Icon(Icons.question_mark);
+        return const SFIcon(SF.help);
     }
   }
 }

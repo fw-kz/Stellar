@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class SyncPageBody extends StatelessWidget {
   const SyncPageBody({super.key, required this.children, this.maxWidth = 880});
@@ -11,15 +13,18 @@ class SyncPageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
         top: false,
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          padding: EdgeInsets.fromLTRB(20,
+              8 + MediaQuery.paddingOf(context).top, 20,
+              32 + MediaQuery.paddingOf(context).bottom),
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: maxWidth),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 20,
-                children: children,
+                children: [const LargeTitleHeading(inset: 0), ...children],
               ),
             ),
           ),
@@ -47,13 +52,7 @@ class SyncPageIntro extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          StateIconBadge(
-            icon: icon,
-            size: 64,
-            iconSize: 28,
-            backgroundColor: theme.colorScheme.primaryContainer,
-            foregroundColor: theme.colorScheme.onPrimaryContainer,
-          ),
+          StateIcon(icon, size: 34, color: theme.colorScheme.onSurface),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -107,12 +106,12 @@ class SyncFeedback extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
+                SFIcon(
                   error
-                      ? Icons.error_outline_rounded
+                      ? SF.alert
                       : busy
-                          ? Icons.sync_rounded
-                          : Icons.check_circle_outline_rounded,
+                          ? SF.sync
+                          : SF.checkCircle,
                   size: 20,
                   color: error
                       ? colors.onErrorContainer

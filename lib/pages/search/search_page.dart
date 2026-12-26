@@ -1,417 +1,416 @@
-import 'dart:math' as math;
+import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoSwitch;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
-import 'package:kazumi/bean/appbar/sys_app_bar.dart';
 import 'package:kazumi/bean/card/network_img_layer.dart';
-import 'package:kazumi/bean/dialog/adaptive_bottom_sheet.dart';
-import 'package:kazumi/bean/dialog/material_bottom_sheet.dart';
-import 'package:kazumi/bean/widget/kazumi_menu.dart';
-import 'package:kazumi/bean/widget/loading_indicator.dart';
+import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
+import 'package:kazumi/bean/widget/error_widget.dart';
+import 'package:kazumi/bean/widget/genre_pill.dart';
+import 'package:kazumi/bean/widget/glass.dart';
+import 'package:kazumi/bean/widget/glass_menu_button.dart';
+import 'package:kazumi/bean/widget/large_title_page.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
+import 'package:kazumi/bean/widget/pane.dart';
+import 'package:kazumi/bean/widget/search_field.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
+import 'package:kazumi/modules/search/search_history_module.dart';
+import 'package:kazumi/pages/popular/category_page.dart';
+import 'package:kazumi/pages/popular/discover_rows.dart';
+import 'package:kazumi/pages/search/browse_art.dart';
 import 'package:kazumi/pages/search/search_controller.dart';
+import 'package:kazumi/request/apis/anilist_api.dart' show ShowCover;
 import 'package:kazumi/services/storage/storage.dart';
-import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/utils/date_time.dart';
 import 'package:kazumi/utils/search_parser.dart';
+import 'package:kazumi/utils/show_palette.dart';
+import 'package:kazumi/utils/theme.dart';
 
+part 'search_browse.dart';
 part 'search_filter_sheet.dart';
 part 'search_widgets.dart';
 
+/// Search: the last searches and the genres to begin with, and posters as soon
+/// as something is typed or chosen.
 class SearchPage extends StatefulWidget {
   const SearchPage({
     super.key,
     required this.controller,
+    required this.art,
     this.initialQuery = '',
   });
 
   final SearchPageController controller;
+  final BrowseArt art;
   final String initialQuery;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage> {
+class _SearchPageState extends State<SearchPage>
+    with SingleTickerProviderStateMixin {
+  /// How long typing has to rest before the search follows.
+  static const _pause = Duration(milliseconds: 450);
+
   final _input = TextEditingController();
   final _inputFocus = FocusNode();
   final _scroll = ScrollController();
-  // Preserve the input subtree when the header moves in or out of the scroll view.
-  final _searchHeaderKey = GlobalKey();
-  String? _submittedQuery;
-  bool _managingHistory = false;
+  Timer? _typing;
+
+  /// Fades between what there is to begin with and what was found.
+  late final _change = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+    value: 1,
+  );
+  late final _fade = CurvedAnimation(parent: _change, curve: Curves.easeOut);
+
+  /// Everything about the search but its words.
+  SearchFilterState _filters = const SearchFilterState();
+
+  /// What is listed, or null before anything was looked for.
+  String? _query;
 
   SearchPageController get _controller => widget.controller;
-  bool get _hasSearched => _submittedQuery != null;
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_loadMoreOnScroll);
     _controller.loadSearchHistories();
+    widget.art.load();
     if (widget.initialQuery.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _submit(widget.initialQuery);
+        if (mounted) _searchFor(widget.initialQuery);
       });
     }
   }
 
   @override
   void dispose() {
+    _typing?.cancel();
+    _fade.dispose();
+    _change.dispose();
     _input.dispose();
     _inputFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  void _writeInput(String value) {
-    _input.value = TextEditingValue(
-      text: value,
-      selection: TextSelection.collapsed(offset: value.length),
-    );
+  /// Lists what [state] describes. Only searches made on purpose are [kept]
+  /// among the recent ones, not every pause in typing or change of filters.
+  Future<void> _search(SearchFilterState state, {bool kept = true}) async {
+    _typing?.cancel();
+    final query = SearchParser.fromFilterState(state);
+    final first = _query == null;
+    if (query == _query && !_controller.isTimeOut) {
+      if (kept) await _controller.remember(query);
+      return;
+    }
+    if (kept && _input.text != state.keyword) {
+      _input.value = TextEditingValue(
+        text: state.keyword,
+        selection: TextSelection.collapsed(offset: state.keyword.length),
+      );
+    }
+    setState(() {
+      _filters = state.copyWith(keyword: '');
+      _query = query;
+    });
+    _startOver(fade: first);
+    await _controller.searchBangumi(query, type: 'init', keep: kept);
   }
 
-  Future<void> _submit(String value) async {
-    final filters = SearchParser(value).toFilterState();
-    final query = SearchParser.fromFilterState(filters);
+  Future<void> _searchFor(String query) {
     _inputFocus.unfocus();
-    _writeInput(query);
-    setState(() => _submittedQuery = query);
-    final request = _controller.searchBangumi(query, type: 'init');
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-    await request;
+    return _search(SearchParser(query).toFilterState());
   }
 
-  Future<void> _applyFilters(SearchFilterState filters) =>
-      _submit(SearchParser.fromFilterState(filters));
+  /// Filters can be typed as well, as in `tag:Music`.
+  void _onSubmitted(String text) {
+    _inputFocus.unfocus();
+    final typed = SearchParser(text).toFilterState();
+    _search(_isPlain(typed)
+        ? _filters.copyWith(id: '', keyword: typed.keyword)
+        : typed);
+  }
+
+  void _onTyped(String text) {
+    _typing?.cancel();
+    final typed = SearchParser(text).toFilterState();
+    if (!_isPlain(typed)) return;
+    final state = _filters.copyWith(id: '', keyword: typed.keyword);
+    if (_isBlank(state)) {
+      _showBeginning();
+    } else {
+      _typing = Timer(_pause, () => _search(state, kept: false));
+    }
+  }
+
+  /// Whether it is nothing but words.
+  static bool _isPlain(SearchFilterState state) =>
+      !state.isIdSearch && !state.hasAdvancedFilters;
+
+  /// Whether it says nothing about what to look for.
+  static bool _isBlank(SearchFilterState state) =>
+      state.keyword.isEmpty &&
+      !state.isIdSearch &&
+      _filterLabels(state).isEmpty;
+
+  /// Searches again with the same words.
+  void _refine(SearchFilterState rest) {
+    final state = rest.copyWith(keyword: _input.text.trim());
+    if (_isBlank(state)) {
+      _showBeginning();
+    } else {
+      _search(state, kept: false);
+    }
+  }
+
+  void _showBeginning() {
+    if (_query == null) return;
+    setState(() {
+      _filters = const SearchFilterState();
+      _query = null;
+    });
+    _controller.clearResults();
+    _startOver(fade: true);
+  }
+
+  void _startOver({required bool fade}) {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    if (fade && !MediaQuery.disableAnimationsOf(context)) {
+      _change.forward(from: 0);
+    }
+  }
 
   void _loadMoreOnScroll() {
-    if (!_scroll.hasClients || _scroll.position.extentAfter > 360) return;
-    _loadMore();
+    final query = _query;
+    if (query == null ||
+        !_scroll.hasClients ||
+        _scroll.position.extentAfter > 900 ||
+        _controller.isTimeOut) {
+      return;
+    }
+    _controller.searchBangumi(query);
   }
 
-  void _loadMore() {
-    final query = _submittedQuery;
-    if (query != null) _controller.searchBangumi(query);
-  }
-
-  Future<void> _showFilters() async {
+  Future<void> _chooseFilters() async {
     _inputFocus.unfocus();
-    final result = await showAdaptiveBottomSheet<_SearchFilterResult>(
-      context: context,
-      maxHeightFactor: 0.9,
-      builder: (_) => _SearchFilterSheet(
-        initialState: SearchParser(_input.text).toFilterState(),
-        initialNotShowWatched: _controller.notShowWatchedBangumis,
-        initialNotShowAbandoned: _controller.notShowAbandonedBangumis,
-      ),
+    final before = _SearchFilters(
+      state: _filters.copyWith(keyword: _input.text.trim()),
+      hideWatched: _controller.notShowWatchedBangumis,
+      hideDropped: _controller.notShowAbandonedBangumis,
     );
-    if (!mounted || result == null) return;
-    await _controller.setNotShowWatchedBangumis(result.notShowWatched);
-    await _controller.setNotShowAbandonedBangumis(result.notShowAbandoned);
+    final chosen = await _showFilterSheet(context, before);
     if (!mounted) return;
-    await _applyFilters(result.filterState);
+    await _controller.setNotShowWatchedBangumis(chosen.hideWatched);
+    await _controller.setNotShowAbandonedBangumis(chosen.hideDropped);
+    if (!mounted || chosen.sameSearch(before)) return;
+    _refine(chosen.state);
   }
 
   Future<void> _imageSearch() async {
     _inputFocus.unfocus();
     final result = await context.pushNamed('/search/image');
-    if (!mounted || result is! String || result.isEmpty) return;
-    await _submit(result);
+    if (mounted && result is String && result.isNotEmpty) {
+      await _searchFor(result);
+    }
   }
 
-  void _clearSearch() {
-    _inputFocus.unfocus();
-    _writeInput('');
-    setState(() {
-      _submittedQuery = null;
-      _managingHistory = false;
-    });
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-  }
-
-  Widget _searchField() {
-    final colors = Theme.of(context).colorScheme;
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: _input,
-      builder: (context, value, child) => SearchBar(
-        controller: _input,
-        focusNode: _inputFocus,
-        hintText: 'Search titles',
-        textInputAction: TextInputAction.search,
-        constraints: const BoxConstraints(minHeight: 64),
-        elevation: const WidgetStatePropertyAll(0),
-        backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh),
-        padding:
-            const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
-        leading: IconButton(
-          tooltip: 'Search',
-          onPressed: () => _submit(_input.text),
-          icon: const Icon(Icons.search_rounded),
+  void _openGenre(String genre) => context.pushNamed(
+        '/discover/category',
+        arguments: CategoryArgs(
+          row: DiscoverRow.genre(genre, DiscoverKind.all),
+          kind: DiscoverKind.all,
         ),
-        trailing: [
-          if (value.text.isNotEmpty || _hasSearched)
-            IconButton(
-                tooltip: 'Clear search',
-                onPressed: _clearSearch,
-                icon: const Icon(Icons.close_rounded)),
-          IconButton(
-            tooltip: 'Image search',
-            onPressed: _imageSearch,
-            icon: const Icon(Icons.image_search_rounded),
-          ),
-        ],
-        onSubmitted: _submit,
-      ),
-    );
-  }
-
-  Widget _header() => Padding(
-        key: _searchHeaderKey,
-        padding: EdgeInsets.only(top: _hasSearched ? 8 : 24, bottom: 16),
-        child: _searchField(),
       );
 
-  Widget _discovery() {
-    final theme = Theme.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Material(
-          type: MaterialType.transparency,
-          child: ListTile(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            leading: const Icon(Icons.tune_rounded),
-            title: const Text('Browse with filters'),
-            subtitle: const Text('Genre, release date and rating'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: _showFilters,
-          )),
-      const SizedBox(height: 28),
-      Observer(builder: (_) {
-        final histories = _controller.searchHistories.toList();
-        if (histories.isEmpty) return const SizedBox.shrink();
-        return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                  padding: const EdgeInsets.only(left: 16, right: 4),
-                  child: Row(children: [
-                    Expanded(
-                        child: Text('Recent searches',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant))),
-                    if (_managingHistory)
-                      TextButton(
-                          onPressed: () async {
-                            await _controller.clearSearchHistory();
-                            if (mounted) {
-                              setState(() => _managingHistory = false);
-                            }
-                          },
-                          child: const Text('Clear')),
-                    TextButton(
-                        onPressed: () => setState(
-                            () => _managingHistory = !_managingHistory),
-                        child: Text(_managingHistory ? 'Done' : 'Manage')),
-                  ])),
-              for (final history in histories.take(10))
-                Material(
-                    type: MaterialType.transparency,
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 4),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16)),
-                      leading: Icon(Icons.history_rounded,
-                          color: theme.colorScheme.onSurfaceVariant, size: 22),
-                      title: Text(_readableQuery(history.keyword),
-                          maxLines: 2, overflow: TextOverflow.ellipsis),
-                      trailing: _managingHistory
-                          ? IconButton(
-                              tooltip: 'Delete this search',
-                              onPressed: () =>
-                                  _controller.deleteSearchHistory(history),
-                              icon: const Icon(Icons.close_rounded, size: 20))
-                          : Icon(Icons.north_west_rounded,
-                              size: 18,
-                              color: theme.colorScheme.onSurfaceVariant),
-                      onTap: () => _submit(history.keyword),
-                    )),
-            ]);
-      }),
-    ]);
-  }
-
-  List<Widget> _resultSlivers(double width) {
-    final allItems = _controller.bangumiList.toList();
-    final watched = _controller.notShowWatchedBangumis
-        ? _controller.loadWatchedBangumiIds()
-        : <int>{};
-    final abandoned = _controller.notShowAbandonedBangumis
-        ? _controller.loadAbandonedBangumiIds()
-        : <int>{};
-    final items = allItems
-        .where((item) =>
-            !watched.contains(item.id) && !abandoned.contains(item.id))
-        .toList();
-    final busy = _controller.isLoading;
-    final failed = _controller.isTimeOut;
-    final submitted = SearchParser(_submittedQuery!).toFilterState();
-    final summary = _filterSummary(submitted);
-
-    return [
-      SliverToBoxAdapter(
-          child: Padding(
-        padding: const EdgeInsets.only(bottom: 20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-                child: Text('Results',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600))),
-            if (!submitted.isIdSearch)
-              _SearchSortMenu(
-                  value: submitted.sort,
-                  onChanged: (sort) =>
-                      _applyFilters(submitted.copyWith(sort: sort))),
-            IconButton(
-              tooltip: 'Filters',
-              onPressed: _showFilters,
-              icon: Badge(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  isLabelVisible: submitted.hasAdvancedFilters ||
-                      _controller.notShowWatchedBangumis ||
-                      _controller.notShowAbandonedBangumis,
-                  smallSize: 6,
-                  child: const Icon(Icons.tune_rounded)),
-            ),
-          ]),
-          Text(
-              busy
-                  ? 'Searching…'
-                  : '${items.length} titles${items.length < allItems.length ? ' · ${allItems.length - items.length} hidden' : ''}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          if (summary.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(summary,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          ],
-        ]),
-      )),
-      if (busy && allItems.isEmpty)
-        const SliverToBoxAdapter(child: _SearchLoadingState())
-      else if (allItems.isEmpty)
-        const SliverToBoxAdapter(
-          child: GeneralEmptyState(
-            icon: Icons.search_off_rounded,
-            title: 'No titles found',
-          ),
-        )
-      else if (items.isEmpty)
-        SliverToBoxAdapter(
-            child: GeneralEmptyState(
-          icon: Icons.filter_alt_off_rounded,
-          title: 'Your filters hid these titles',
-          actions: [
-            StateActionButton.tonal(
-              onPressed: () async {
-                await _controller.setNotShowWatchedBangumis(false);
-                await _controller.setNotShowAbandonedBangumis(false);
-              },
-              icon: Icons.visibility_outlined,
-              text: 'Show all',
-            ),
-          ],
-        ))
-      else
-        _SearchResultGrid(
-          items: items,
-          width: width,
-          showRating: GStorage.getSetting(SettingsKeys.showRating),
-        ),
-      if (allItems.isNotEmpty || !failed)
-        SliverToBoxAdapter(
-            child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: busy
-                      ? (allItems.isEmpty
-                          ? const SizedBox.shrink()
-                          : const LoadingIndicator(size: 32))
-                      : _controller.hasMoreSearchResults
-                          ? TextButton.icon(
-                              onPressed: _loadMore,
-                              icon: const Icon(Icons.expand_more_rounded),
-                              label: const Text('Show more'))
-                          : Text('That\'s everything',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant)),
-                ))),
-    ];
+  /// A search that led somewhere is worth keeping.
+  void _open(BangumiItem item) {
+    if (_query case final query?) _controller.remember(query);
+    context.pushNamed('/info/', arguments: item);
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: const SysAppBar(
-          backgroundColor: Colors.transparent, title: Text('Search')),
-      body: SafeArea(
-          top: false,
-          child: LayoutBuilder(builder: (context, constraints) {
-            final horizontal = constraints.maxWidth >= 700 ? 32.0 : 20.0;
-            final width = math.min(_hasSearched ? 1120.0 : 760.0,
-                constraints.maxWidth - horizontal * 2);
-            final inset = (constraints.maxWidth - width) / 2;
-            final pinSearch = _hasSearched &&
-                constraints.maxHeight >= 420 &&
-                MediaQuery.textScalerOf(context).scale(16) <= 24;
-            Widget scrollView(List<Widget> slivers) => CustomScrollView(
-                  controller: _scroll,
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(inset, 0, inset, 24),
-                      sliver: SliverMainAxisGroup(slivers: slivers),
-                    )
-                  ],
-                );
-            return Column(children: [
-              if (pinSearch)
-                Padding(
-                    padding: EdgeInsets.symmetric(horizontal: inset),
-                    child: _header()),
-              Expanded(
-                  child: _hasSearched
-                      ? Observer(
-                          builder: (_) => scrollView([
-                                if (!pinSearch)
-                                  SliverToBoxAdapter(child: _header()),
-                                ..._resultSlivers(width),
-                              ]))
-                      : scrollView([
-                          SliverToBoxAdapter(child: _header()),
-                          SliverToBoxAdapter(child: _discovery()),
-                        ])),
-            ]);
-          })),
+  Widget build(BuildContext context) => PullToClose(
+        child: Observer(
+          builder: (context) => LargeTitlePage(
+            title: 'Search',
+            controller: _scroll,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            leading: GlassIconButton.back(() => context.maybePop()),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_query != null && !_filters.isIdSearch) ...[
+                  _SortMenu(
+                    value: _filters.sort,
+                    onChanged: (sort) => _refine(_filters.copyWith(sort: sort)),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                GlassIconButton(
+                  icon: SF.sliders,
+                  symbol: 'slider.horizontal.3',
+                  label: 'Filters',
+                  onPressed: _chooseFilters,
+                ),
+                const SizedBox(width: 4),
+              ],
+            ),
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: AppDesign.rowInsets(context, bottom: 20),
+                  child: SearchField(
+                    controller: _input,
+                    focusNode: _inputFocus,
+                    hint: 'Shows and films',
+                    busy: _controller.isLoading &&
+                        _controller.bangumiList.isNotEmpty,
+                    trailing: SearchFieldButton(
+                      icon: SF.imageSearch,
+                      label: 'Search with a picture',
+                      onPressed: _imageSearch,
+                    ),
+                    onChanged: _onTyped,
+                    onSubmitted: _onSubmitted,
+                  ),
+                ),
+              ),
+              if (_query == null) ..._beginning() else ..._results(),
+            ],
+          ),
+        ),
+      );
+
+  List<Widget> _beginning() {
+    final recent = _controller.searchHistories.take(5).toList();
+    return [
+      if (recent.isNotEmpty)
+        SliverToBoxAdapter(
+          child: FadeTransition(
+            opacity: _fade,
+            child: _RecentSearches(
+              searches: recent,
+              onOpen: (search) => _searchFor(search.keyword),
+              onDelete: _controller.deleteSearchHistory,
+              onClear: _controller.clearSearchHistory,
+            ),
+          ),
+        ),
+      SliverToBoxAdapter(
+        child: FadeTransition(
+            opacity: _fade, child: const _SearchHeading('Browse')),
+      ),
+      SliverFadeTransition(
+        opacity: _fade,
+        sliver: SliverPadding(
+          padding: AppDesign.rowInsets(context),
+          sliver: _GenreGrid(art: widget.art, onOpen: _openGenre),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _results() {
+    final found = _controller.bangumiList;
+    final hidden = {
+      if (_controller.notShowWatchedBangumis)
+        ..._controller.loadWatchedBangumiIds(),
+      if (_controller.notShowAbandonedBangumis)
+        ..._controller.loadAbandonedBangumiIds(),
+    };
+    final items = [
+      for (final item in found)
+        if (!hidden.contains(item.id)) item,
+    ];
+    final showRating = GStorage.getSetting(SettingsKeys.showRating);
+    return [
+      if (_filters.isIdSearch || _filterLabels(_filters).isNotEmpty)
+        SliverToBoxAdapter(
+          child: _ChosenFilters(state: _filters, onChanged: _refine),
+        ),
+      if (items.isEmpty)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: FadeTransition(
+            opacity: _fade,
+            child: _nothing(found.length),
+          ),
+        )
+      else ...[
+        SliverFadeTransition(
+          opacity: _fade,
+          sliver: SliverPadding(
+            padding: AppDesign.rowInsets(context),
+            sliver: SliverLayoutBuilder(
+              builder: (context, room) => SliverPosterGrid(
+                items: items,
+                width: room.crossAxisExtent,
+                onOpen: _open,
+                badges: [
+                  for (final item in items)
+                    showRating && item.ratingScore > 0
+                        ? '★ ${item.ratingScore.toStringAsFixed(1)}'
+                        : null,
+                ],
+              ),
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: _SearchFooter(
+            count: items.length,
+            hidden: found.length - items.length,
+            more: _controller.hasMoreSearchResults,
+            failed: _controller.isTimeOut,
+            onRetry: () => _controller.searchBangumi(_query!),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  /// In place of the posters when there are none.
+  Widget _nothing(int found) {
+    if (_controller.isLoading) return const Center(child: _SearchSpinner());
+    if (_controller.isTimeOut) {
+      return GeneralErrorWidget(
+        title: 'Couldn\'t search',
+        errMsg: 'Check your internet connection and try again.',
+        onRetry: () => _controller.searchBangumi(_query!, type: 'init'),
+      );
+    }
+    if (found > 0) {
+      return GeneralEmptyState(
+        icon: SF.filterOff,
+        title: 'Your filters hide them all',
+        message: 'These are all shows you\'ve watched or dropped.',
+        actions: [
+          StateActionButton.tonal(
+            onPressed: () async {
+              await _controller.setNotShowWatchedBangumis(false);
+              await _controller.setNotShowAbandonedBangumis(false);
+            },
+            icon: SF.eye,
+            text: 'Show them',
+          ),
+        ],
+      );
+    }
+    return const GeneralEmptyState(
+      icon: SF.search,
+      title: 'No results',
+      message: 'Check the spelling or try another title.',
     );
   }
 }

@@ -1,221 +1,189 @@
 part of 'search_page.dart';
 
-const _searchSortLabels = {
-  'heat': 'Popularity',
-  'rank': 'Rank',
-  'score': 'Rating',
-  'match': 'Relevance',
+/// AniList has no ranks to sort by, so an old search by rank goes by rating.
+const _sorts = {
+  'heat': ('Popularity', 'flame'),
+  'score': ('Rating', 'star'),
+  'match': ('Best match', 'text.magnifyingglass'),
 };
 
-String _sortLabel(String sort) => _searchSortLabels[sort] ?? 'Popularity';
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-String _filterSummary(SearchFilterState state) => [
-      ...state.tags,
-      if (state.season.isNotEmpty) state.season,
-      if (state.season.isEmpty && state.dateRange != null)
-        '${state.dateRange!.start} to ${state.dateRange!.end}',
-      if (state.scoreRange?.isValid == true)
-        'Rated ${state.scoreRange!.toToken()}',
-      if (state.rankRange?.isValid == true) 'Rank ${state.rankRange!.toToken()}',
+String _seasonLabel(String season) => switch (season.split('Q')) {
+      [final year, '1'] => 'Winter $year',
+      [final year, '2'] => 'Spring $year',
+      [final year, '3'] => 'Summer $year',
+      [final year, '4'] => 'Autumn $year',
+      _ => season,
+    };
+
+String _dateLabel(SearchDateRange range) => '${range.start} to ${range.end}';
+
+String _scoreLabel(SearchDoubleRange range) => switch (range) {
+      SearchDoubleRange(min: final min?, max: null || 10) =>
+        'Rated ${min.toStringAsFixed(1)} or more',
+      _ => 'Rated ${range.toToken().replaceAll('..', ' to ')}',
+    };
+
+/// Each filter in [state], with what is left when it is taken away.
+List<(String, SearchFilterState)> _filterLabels(SearchFilterState state) => [
+      for (final tag in state.tags)
+        (
+          tag,
+          state.copyWith(tags: [
+            for (final other in state.tags)
+              if (other != tag) other,
+          ]),
+        ),
+      if (state.season.isNotEmpty)
+        (_seasonLabel(state.season), state.copyWith(season: ''))
+      else if (state.dateRange case final range?)
+        (_dateLabel(range), state.copyWith(dateRange: null)),
+      if (state.scoreRange case final range? when range.isValid)
+        (_scoreLabel(range), state.copyWith(scoreRange: null)),
       if (state.weekdays.isNotEmpty)
-        '${state.weekdays.map((day) => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day - 1]).join(', ')}',
-    ].join(' · ');
+        (
+          [for (final day in state.weekdays) _weekdays[day - 1]].join(', '),
+          state.copyWith(weekdays: const []),
+        ),
+    ];
 
 String _readableQuery(String query) {
   final state = SearchParser(query).toFilterState();
-  final summary = _filterSummary(state);
-  return [
+  final parts = [
     if (state.keyword.isNotEmpty) state.keyword,
-    if (state.id.isNotEmpty) 'ID ${state.id}',
-    if (summary.isNotEmpty) summary,
-    if (state.sort != 'heat') 'Sorted by ${_sortLabel(state.sort)}',
-  ].join(' · ');
+    if (state.id.isNotEmpty) 'Number ${state.id}',
+    for (final (label, _) in _filterLabels(state)) label,
+    if (state.sort != 'heat')
+      if (_sorts[state.sort] case (final label, _)) 'By ${label.toLowerCase()}',
+  ];
+  return parts.isEmpty ? query : parts.join(' · ');
 }
 
-class _SearchSortMenu extends StatelessWidget {
-  const _SearchSortMenu({required this.value, required this.onChanged});
+class _SortMenu extends StatelessWidget {
+  const _SortMenu({required this.value, required this.onChanged});
 
   final String value;
   final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return KazumiMenuButton(
-      animated: true,
-      menuChildren: [
-        for (final sort in _searchSortLabels.entries)
-          KazumiMenuItem(
-            label: 'Sort by ${sort.value}',
-            selected: sort.key == value,
-            onPressed: () => onChanged(sort.key),
+  Widget build(BuildContext context) => GlassMenuButton(
+        icon: SF.sort,
+        symbol: 'arrow.up.arrow.down',
+        label: 'Sort by',
+        entries: [
+          for (final MapEntry(key: sort, value: (label, symbol))
+              in _sorts.entries)
+            GlassMenuEntry(
+              label: label,
+              symbol: symbol,
+              selected: sort == value,
+              onPressed: () => onChanged(sort),
+            ),
+        ],
+      );
+}
+
+/// The filters in use, as capsules that a tap takes away.
+class _ChosenFilters extends StatelessWidget {
+  const _ChosenFilters({required this.state, required this.onChanged});
+
+  final SearchFilterState state;
+  final ValueChanged<SearchFilterState> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: SizedBox(
+          height: GenrePill.height,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: AppDesign.rowInsets(context),
+            children: [
+              for (final (label, rest) in [
+                if (state.isIdSearch)
+                  ('Number ${state.id}', state.copyWith(id: ''))
+                else
+                  ..._filterLabels(state),
+              ])
+                GenrePill(
+                  label: label,
+                  semanticsLabel: 'Remove $label',
+                  icon: SF.close,
+                  selected: false,
+                  ink: Theme.of(context).colorScheme.onSurface,
+                  onTap: () => onChanged(rest),
+                ),
+            ],
           ),
-      ],
-      builder: (context, toggle) => Tooltip(
-        message: 'Sort by',
-        child: TextButton.icon(
-          onPressed: toggle,
-          style: TextButton.styleFrom(
-            foregroundColor: theme.colorScheme.onSurfaceVariant,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          ),
-          iconAlignment: IconAlignment.end,
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
-          label: Text(_sortLabel(value)),
         ),
-      ),
-    );
-  }
+      );
 }
 
-class _SearchResultGrid extends StatelessWidget {
-  const _SearchResultGrid({
-    required this.items,
-    required this.width,
-    required this.showRating,
+class _SearchSpinner extends StatelessWidget {
+  const _SearchSpinner();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.all(28),
+        child: SizedBox.square(
+          dimension: 24,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            semanticsLabel: 'Searching',
+          ),
+        ),
+      );
+}
+
+/// Under the last poster.
+class _SearchFooter extends StatelessWidget {
+  const _SearchFooter({
+    required this.count,
+    required this.hidden,
+    required this.more,
+    required this.failed,
+    required this.onRetry,
   });
 
-  final List<BangumiItem> items;
-  final double width;
-  final bool showRating;
+  final int count;
+
+  /// How many the filters leave out.
+  final int hidden;
+
+  /// Whether there is another page.
+  final bool more;
+
+  /// Whether that page couldn't be loaded.
+  final bool failed;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final titleStyle = textTheme.titleSmall!
-        .copyWith(fontWeight: FontWeight.w600, height: 1.4);
-
-    double textHeight(String text, TextStyle style) {
-      // Measure with nonlinear accessibility scaling.
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        locale: Localizations.maybeLocaleOf(context),
-      )..layout();
-      final height = painter.height.ceilToDouble();
-      painter.dispose();
-      return height;
+    if (failed) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Center(
+          child: TextButton(
+            onPressed: onRetry,
+            child: const Text('Couldn\'t load more. Try again'),
+          ),
+        ),
+      );
     }
-
-    final titleHeight = textHeight('Title\nTitle', titleStyle);
-    final metadataHeight = math.max(_SearchResultCard.ratingIconSize,
-        textHeight('0.0 0000', textTheme.labelMedium!));
-    final columns = math.max(2, (width / 180).floor());
-    final cardWidth = (width - (columns - 1) * 12) / columns;
-
-    return SliverGrid.builder(
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 20,
-          mainAxisExtent: cardWidth / _SearchResultCard.coverAspectRatio +
-              titleHeight +
-              metadataHeight +
-              _SearchResultCard.titleSpacing +
-              _SearchResultCard.metadataSpacing +
-              6),
-      itemCount: items.length,
-      itemBuilder: (_, index) => _SearchResultCard(
-          item: items[index],
-          showRating: showRating,
-          titleHeight: titleHeight,
-          titleStyle: titleStyle),
-    );
-  }
-}
-
-class _SearchResultCard extends StatelessWidget {
-  const _SearchResultCard({
-    required this.item,
-    required this.showRating,
-    required this.titleHeight,
-    required this.titleStyle,
-  });
-
-  static const coverAspectRatio = 0.7;
-  static const titleSpacing = 10.0;
-  static const metadataSpacing = 4.0;
-  static const ratingIconSize = 14.0;
-
-  final BangumiItem item;
-  final bool showRating;
-  final double titleHeight;
-  final TextStyle titleStyle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final title = item.nameCn.isNotEmpty ? item.nameCn : item.name;
-    final year = item.airDate.length >= 4 ? item.airDate.substring(0, 4) : '';
-    return Material(
-      type: MaterialType.transparency,
-      clipBehavior: Clip.antiAlias,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-          onTap: () => context.pushNamed('/info/', arguments: item),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: AspectRatio(
-                  aspectRatio: coverAspectRatio,
-                  child: LayoutBuilder(
-                      builder: (_, constraints) => NetworkImgLayer(
-                            src: item.images['large'] ??
-                                item.images['common'] ??
-                                '',
-                            width: constraints.maxWidth,
-                            height: constraints.maxHeight,
-                          )),
-                )),
-            const SizedBox(height: titleSpacing),
-            SizedBox(
-                height: titleHeight,
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: titleStyle,
-                )),
-            const SizedBox(height: metadataSpacing),
-            Row(children: [
-              if (showRating && item.ratingScore > 0) ...[
-                Icon(Icons.star_rounded,
-                    size: ratingIconSize, color: theme.colorScheme.primary),
-                const SizedBox(width: 3),
-                Text(item.ratingScore.toStringAsFixed(1),
-                    style: theme.textTheme.labelMedium),
-                const SizedBox(width: 10),
-              ],
-              Expanded(
-                  child: Text(year,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant))),
-            ]),
-          ])),
-    );
-  }
-}
-
-class _SearchLoadingState extends StatelessWidget {
-  const _SearchLoadingState();
-
-  @override
-  Widget build(BuildContext context) {
+    if (more) return const Center(child: _SearchSpinner());
     final theme = Theme.of(context);
     return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 16),
-        child: Column(children: [
-          const LoadingIndicator(size: 40),
-          const SizedBox(height: 20),
-          Semantics(
-              liveRegion: true,
-              child: Text('Searching',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium)),
-        ]));
+      padding: const EdgeInsets.only(top: 24),
+      child: Text(
+        [
+          count == 1 ? '1 title' : '$count titles',
+          if (hidden > 0) '$hidden hidden',
+        ].join(' · '),
+        textAlign: TextAlign.center,
+        style: theme.textTheme.bodySmall
+            ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      ),
+    );
   }
 }

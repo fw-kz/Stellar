@@ -6,7 +6,7 @@ import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/network/metered_network_service.dart';
 import 'package:kazumi/bean/settings/theme_provider.dart';
 import 'package:kazumi/navigation.dart';
-import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/bean/widget/app_tab_bar.dart';
 import 'package:kazumi/utils/theme.dart';
 
 class AppWidget extends StatefulWidget {
@@ -45,18 +45,9 @@ class _AppWidgetState extends State<AppWidget>
 
     themeProvider.setThemeMode(_storedThemeMode(), notify: false);
 
-    final color = _storedThemeColor();
-    final oledEnhance = GStorage.getSetting(SettingsKeys.oledEnhance);
-    final defaultDarkTheme = _buildAppTheme(
-      brightness: Brightness.dark,
-      color: color,
-    );
     themeProvider.setTheme(
-      _buildAppTheme(
-        brightness: Brightness.light,
-        color: color,
-      ),
-      oledEnhance ? oledDarkTheme(defaultDarkTheme) : defaultDarkTheme,
+      buildAppTheme(Brightness.light),
+      buildAppTheme(Brightness.dark),
       notify: false,
     );
   }
@@ -67,28 +58,6 @@ class _AppWidgetState extends State<AppWidget>
       'light' => ThemeMode.light,
       _ => ThemeMode.system,
     };
-  }
-
-  Color _storedThemeColor() {
-    final defaultThemeColor = GStorage.getSetting(SettingsKeys.themeColor);
-    if (defaultThemeColor == 'default') {
-      return Colors.green;
-    }
-    return Color(int.parse(defaultThemeColor, radix: 16));
-  }
-
-  ThemeData _buildAppTheme({
-    required Brightness brightness,
-    required Color color,
-  }) {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: brightness,
-      colorSchemeSeed: color,
-      progressIndicatorTheme: progressIndicatorTheme2024,
-      sliderTheme: sliderTheme2024,
-      pageTransitionsTheme: pageTransitionsTheme2024,
-    );
   }
 
   @override
@@ -119,7 +88,7 @@ class _AppWidgetState extends State<AppWidget>
     final ThemeProvider themeProvider = context.watch<ThemeProvider>();
 
     return MaterialApp.router(
-      title: "Stellar",
+      title: "Starumi",
       debugShowCheckedModeBanner: false,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [
@@ -130,6 +99,7 @@ class _AppWidgetState extends State<AppWidget>
       darkTheme: withAppleType(themeProvider.dark),
       themeMode: themeProvider.themeMode,
       scaffoldMessengerKey: rootScaffoldMessengerKey,
+      builder: (_, child) => TabBarHost(child: child!),
       routerConfig: ModularApp.routerConfigOf(context),
     );
   }

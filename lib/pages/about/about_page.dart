@@ -4,12 +4,14 @@ import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/widget/content_section.dart';
 import 'package:kazumi/pages/about/about_widgets.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
 
   @override
   Widget build(BuildContext context) => SettingsDetailScaffold(
+        large: true,
         title: const Text('About'),
         body: AboutContent(
           children: [
@@ -21,22 +23,22 @@ class AboutPage extends StatelessWidget {
                   title: 'Kazumi, the original app',
                   children: const [
                     AboutLinkTile(
-                      icon: Icons.code_rounded,
+                      icon: SF.code,
                       title: 'Source code',
                       url: ApiEndpoints.sourceUrl,
                     ),
                     AboutLinkTile(
-                      icon: Icons.language_rounded,
+                      icon: SF.network,
                       title: 'Project website',
                       url: ApiEndpoints.projectUrl,
                     ),
                     AboutLinkTile(
-                      icon: Icons.bug_report_rounded,
+                      icon: SF.bug,
                       title: 'Report a problem',
                       url: '${ApiEndpoints.sourceUrl}/issues',
                     ),
                     AboutLinkTile(
-                      icon: Icons.forum_rounded,
+                      icon: SF.chats,
                       title: 'Telegram',
                       url: ApiEndpoints.telegramGroup,
                     ),
@@ -46,23 +48,23 @@ class AboutPage extends StatelessWidget {
                   title: 'Open source',
                   children: [
                     const AboutLinkTile(
-                      icon: Icons.handshake_outlined,
+                      icon: SF.agree,
                       title: 'Contributing guide',
                       url:
                           '${ApiEndpoints.sourceUrl}/blob/main/static/doc/CONTRIBUTING.md',
                     ),
                     const AboutLinkTile.route(
-                      icon: Icons.favorite_outline_rounded,
+                      icon: SF.heart,
                       title: 'Credits',
                       route: '/settings/about/credits',
                     ),
                     const AboutLinkTile(
-                      icon: Icons.balance_rounded,
+                      icon: SF.balance,
                       title: 'GPL-3.0 licence',
                       url: '${ApiEndpoints.sourceUrl}/blob/main/LICENSE',
                     ),
                     const AboutLinkTile.route(
-                      icon: Icons.description_outlined,
+                      icon: SF.document,
                       title: 'Third-party licences',
                       route: '/settings/about/license',
                     ),
@@ -101,18 +103,15 @@ class _ProjectHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Semantics(
             header: true,
             child: Text(
-              'Stellar',
-              style: theme.textTheme.displayMedium?.copyWith(
-                color: colors.primary,
-                fontWeight: FontWeight.w600,
-              ),
+              'Starumi',
+              style: theme.textTheme.headlineSmall,
             ),
           ),
           const SizedBox(height: 4),
@@ -127,14 +126,16 @@ class _ProjectHeader extends StatelessWidget {
             'A modified version of Kazumi, with a look inspired by Vesper',
             style: theme.textTheme.bodyLarge,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 4),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               TextButton(
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    padding: EdgeInsets.zero),
                 onPressed: () => openAboutLink(
                   context,
                   '${ApiEndpoints.sourceUrl}/releases',

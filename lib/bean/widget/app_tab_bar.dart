@@ -1,130 +1,285 @@
+import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
+import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/glass.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/navigation.dart';
+import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/theme.dart';
 
 class AppTab {
-  const AppTab({
-    required this.label,
-    required this.icon,
-    required this.selectedIcon,
-    required this.symbol,
-    required this.selectedSymbol,
-  });
+  const AppTab({required this.label, required this.icon, required this.symbol});
 
   final String label;
   final IconData icon;
-  final IconData selectedIcon;
 
-  /// SF Symbol names, for the system tab bar.
+  /// SF Symbol name, for the system tab bar.
   final String symbol;
-  final String selectedSymbol;
 }
 
 const appTabs = [
   AppTab(
-    label: 'Discover',
-    icon: CupertinoIcons.sparkles,
-    selectedIcon: CupertinoIcons.sparkles,
-    symbol: 'sparkles.tv',
-    selectedSymbol: 'sparkles.tv.fill',
-  ),
+      label: 'Discover', icon: SF.tabDiscover, symbol: 'sparkles.tv.fill'),
   AppTab(
-    label: 'Library',
-    icon: CupertinoIcons.rectangle_stack,
-    selectedIcon: CupertinoIcons.rectangle_stack_fill,
-    symbol: 'rectangle.stack',
-    selectedSymbol: 'rectangle.stack.fill',
-  ),
-  AppTab(
-    label: 'Settings',
-    icon: CupertinoIcons.gear_alt,
-    selectedIcon: CupertinoIcons.gear_alt_fill,
-    symbol: 'gearshape',
-    selectedSymbol: 'gearshape.fill',
-  ),
+      label: 'Library', icon: SF.tabLibrary, symbol: 'rectangle.stack.fill'),
+  AppTab(label: 'Settings', icon: SF.tabSettings, symbol: 'gearshape.fill'),
 ];
 
-/// The floating tab bar, with search as its own button.
+/// What the tab bar shows, shared by the pages that want it and whichever
+/// bar is on screen.
 ///
-/// On iOS 26 and later this is the system tab bar, so Apple draws the glass,
-/// the lens under your finger and the search button. Elsewhere it is drawn
+/// On iOS 26 and later the bar is a real `UITabBarController` that floats
+/// over the whole app (see `StarumiNative.swift`), so Apple draws the glass
+/// and splits the bar in two when you scroll. Elsewhere [AppTabBar] is drawn
 /// here to match.
-class AppTabBar extends StatefulWidget {
+class TabBarModel extends ChangeNotifier {
+  TabBarModel._() {
+    channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'select':
+          onSelected?.call(call.arguments as int);
+        case 'search':
+          onSearch?.call();
+      }
+    });
+  }
+
+  static final TabBarModel instance = TabBarModel._();
+  static const channel = MethodChannel('starumi/tabbar');
+
+  /// Height the bar takes above the home indicator's area.
+  static const inset = 58.0;
+
+  ValueChanged<int>? onSelected;
+  VoidCallback? onSearch;
+
+  final Set<Object> _pages = {};
+  int _popups = 0;
+  int _index = 0;
+  bool _dark = true;
+  bool _queued = false;
+
+  int get index => _index;
+  bool get visible => _pages.isNotEmpty && _popups == 0;
+  bool get showLabels => GStorage.getSetting(SettingsKeys.showTabLabels);
+
+  set index(int value) {
+    if (_index == value) return;
+    _index = value;
+    refresh();
+  }
+
+  /// Whether the bar sits on dark pages.
+  bool get dark => _dark;
+  set dark(bool value) {
+    if (_dark == value) return;
+    _dark = value;
+    refresh();
+  }
+
+  /// [page] is on top and wants the bar, or no longer does.
+  void want(Object page, bool wanted) {
+    if (wanted ? _pages.add(page) : _pages.remove(page)) refresh();
+  }
+
+  void _popupChanged(int by) {
+    _popups += by;
+    refresh();
+  }
+
+  /// Sends the current state on, once per frame however much changed.
+  void refresh() {
+    if (_queued) return;
+    _queued = true;
+    scheduleMicrotask(() {
+      _queued = false;
+      notifyListeners();
+      if (GlassSupport.native) unawaited(_send());
+    });
+  }
+
+  Future<void> _send() async {
+    final accent = chosenAccent();
+    try {
+      await channel.invokeMethod<void>('update', {
+        'visible': visible,
+        'index': _index,
+        'labels': showLabels,
+        'accent': accent?.toARGB32(),
+        'dark': _dark,
+        'tabs': [
+          for (final tab in appTabs) {'title': tab.label, 'symbol': tab.symbol},
+        ],
+      });
+    } on MissingPluginException {
+      // Tests.
+    }
+  }
+
+  /// Grows a split bar back to full size.
+  void expand() {
+    if (GlassSupport.native) {
+      unawaited(channel.invokeMethod<void>('expand').catchError((_) {}));
+    }
+  }
+}
+
+/// Steps the bar aside for sheets and dialogs, which it would cover.
+class TabBarPopupObserver extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PopupRoute) TabBarModel.instance._popupChanged(1);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PopupRoute) TabBarModel.instance._popupChanged(-1);
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PopupRoute) TabBarModel.instance._popupChanged(-1);
+  }
+}
+
+/// Keeps the bar in step with the theme, and draws it over [child] where the
+/// system one isn't available.
+class TabBarHost extends StatelessWidget {
+  const TabBarHost({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final model = TabBarModel.instance
+      ..dark = Theme.of(context).brightness == Brightness.dark;
+    if (GlassSupport.native) return child;
+    return Stack(
+      children: [
+        child,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: ListenableBuilder(
+            listenable: model,
+            builder: (context, _) => IgnorePointer(
+              ignoring: !model.visible,
+              child: AnimatedSlide(
+                offset: Offset(0, model.visible ? 0 : 1.3),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                child: AppTabBar(
+                  index: model.index,
+                  showLabels: model.showLabels,
+                  onSelected: (index) => model.onSelected?.call(index),
+                  onSearch: () => model.onSearch?.call(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Keeps a page's content clear of the bar and softens what scrolls under it.
+class TabBarInset extends StatelessWidget {
+  const TabBarInset({super.key, required this.child, this.blur = true});
+
+  final Widget child;
+  final bool blur;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // The keyboard covers the bar.
+    final typing = media.viewInsets.bottom > 0;
+    final bottom =
+        typing ? 0.0 : media.viewPadding.bottom + TabBarModel.inset;
+    final content = MediaQuery(
+      data: media.copyWith(
+        padding: media.padding.copyWith(bottom: bottom),
+        viewPadding: media.viewPadding.copyWith(bottom: bottom),
+      ),
+      child: child,
+    );
+    // Always wrapped, so the page keeps its state when the keyboard opens.
+    return EdgeBlur(
+      bottom: blur && !typing ? bottom + 34 : 0,
+      child: content,
+    );
+  }
+}
+
+/// A page above the tabs that keeps the bar on screen while it is on top.
+class TabBarPage extends StatefulWidget {
+  const TabBarPage({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<TabBarPage> createState() => _TabBarPageState();
+}
+
+class _TabBarPageState extends State<TabBarPage> with RouteAware {
+  @override
+  void initState() {
+    super.initState();
+    TabBarModel.instance.want(this, true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<void>) rootRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void dispose() {
+    rootRouteObserver.unsubscribe(this);
+    TabBarModel.instance.want(this, false);
+    super.dispose();
+  }
+
+  @override
+  void didPushNext() => TabBarModel.instance.want(this, false);
+
+  @override
+  void didPopNext() => TabBarModel.instance.want(this, true);
+
+  @override
+  Widget build(BuildContext context) => TabBarInset(child: widget.child);
+}
+
+/// The floating tab bar for iOS 25 and earlier, with search as its own button.
+class AppTabBar extends StatelessWidget {
   const AppTabBar({
     super.key,
     required this.index,
     required this.onSelected,
     required this.onSearch,
+    this.showLabels = true,
   });
 
   final int index;
+  final bool showLabels;
   final ValueChanged<int> onSelected;
-
-  /// Opens search; completes when search is closed again.
-  final Future<void> Function() onSearch;
-
-  @override
-  State<AppTabBar> createState() => _AppTabBarState();
-}
-
-class _AppTabBarState extends State<AppTabBar> {
-  final _search = CNTabBarSearchController();
-  bool _searching = false;
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  Future<void> _openSearch() async {
-    if (_searching) return;
-    _searching = true;
-    try {
-      await widget.onSearch();
-    } finally {
-      _searching = false;
-      // Hands the selection back to the tab underneath.
-      if (mounted) _search.deactivateSearch();
-    }
-  }
+  final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
-    if (GlassSupport.native) {
-      return Padding(
-        // The system bar sits a little into the home indicator's area.
-        padding: EdgeInsets.only(bottom: math.max(0, bottom - 13)),
-        child: CNTabBar(
-          items: [
-            for (final tab in appTabs)
-              CNTabBarItem(
-                label: tab.label,
-                icon: CNSymbol(tab.symbol),
-                activeIcon: CNSymbol(tab.selectedSymbol),
-              ),
-          ],
-          currentIndex: widget.index,
-          onTap: widget.onSelected,
-          tint: Theme.of(context).colorScheme.primary,
-          searchController: _search,
-          searchItem: CNTabBarSearchItem(
-            onSearchActiveChanged: (active) {
-              if (active) _openSearch();
-            },
-          ),
-        ),
-      );
-    }
     return Padding(
-      padding: EdgeInsets.fromLTRB(21, 8, 21, math.max(21, bottom - 13)),
+      padding: EdgeInsets.fromLTRB(21, 8, 21, math.max(12, bottom - 13)),
       child: Align(
         alignment: Alignment.bottomCenter,
         heightFactor: 1,
@@ -136,17 +291,18 @@ class _AppTabBarState extends State<AppTabBar> {
               children: [
                 Expanded(
                   child: _LensBar(
-                    index: widget.index,
-                    onSelected: widget.onSelected,
+                    index: index,
+                    showLabels: showLabels,
+                    onSelected: onSelected,
                   ),
                 ),
                 const SizedBox(width: 8),
                 GlassIconButton(
-                  icon: CupertinoIcons.search,
+                  icon: SF.search,
                   symbol: 'magnifyingglass',
                   label: 'Search',
                   size: _LensBar.height,
-                  onPressed: _openSearch,
+                  onPressed: onSearch,
                 ),
               ],
             ),
@@ -160,11 +316,16 @@ class _AppTabBarState extends State<AppTabBar> {
 /// A glass capsule whose selection lifts into a lens while touched: it can be
 /// slid along the bar and bends the icons beneath it.
 class _LensBar extends StatefulWidget {
-  const _LensBar({required this.index, required this.onSelected});
+  const _LensBar({
+    required this.index,
+    required this.showLabels,
+    required this.onSelected,
+  });
 
   static const height = 62.0;
 
   final int index;
+  final bool showLabels;
   final ValueChanged<int> onSelected;
 
   @override
@@ -225,10 +386,9 @@ class _LensBarState extends State<_LensBar> with TickerProviderStateMixin {
   void _select(int index) {
     _lift.reverse();
     _settle(index);
-    if (index != widget.index) {
-      HapticFeedback.selectionClick();
-      widget.onSelected(index);
-    }
+    if (index != widget.index) HapticFeedback.selectionClick();
+    // Also when unchanged: that returns to the tab's first page.
+    widget.onSelected(index);
   }
 
   @override
@@ -295,6 +455,7 @@ class _LensBarState extends State<_LensBar> with TickerProviderStateMixin {
                                     Expanded(
                                       child: _TabLabel(
                                         tab: appTabs[i],
+                                        showLabel: widget.showLabels,
                                         selected: i == near,
                                         active: i == widget.index,
                                         onTap: () => _select(i),
@@ -334,12 +495,14 @@ class _LensBarState extends State<_LensBar> with TickerProviderStateMixin {
 class _TabLabel extends StatelessWidget {
   const _TabLabel({
     required this.tab,
+    required this.showLabel,
     required this.selected,
     required this.active,
     required this.onTap,
   });
 
   final AppTab tab;
+  final bool showLabel;
 
   /// Under the lens right now.
   final bool selected;
@@ -363,9 +526,9 @@ class _TabLabel extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(selected ? tab.selectedIcon : tab.icon, size: 24, color: color),
-          const SizedBox(height: 2),
-          Text(
+          SFIcon(tab.icon, size: showLabel ? 24 : 27, color: color),
+          if (showLabel) const SizedBox(height: 3),
+          if (showLabel) Text(
             tab.label,
             maxLines: 1,
             style: TextStyle(

@@ -27,12 +27,14 @@ class _SuperResolutionSettingsState extends State<SuperResolutionSettings> {
   @override
   Widget build(BuildContext context) {
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Upscaling'),
       body: SettingsList(
         sections: [
           SettingsRadioSection<SuperResolutionMode>(
             title: Text('Level'),
-            bottomInfo: const Text('Needs hardware decoding'),
+            bottomInfo: const Text(
+                'Each level cleans up the video, draws it at the size of your screen and sharpens the outlines. Quality uses the most battery. Needs hardware decoding.'),
             groupValue: superResolutionMode,
             onChanged: (SuperResolutionMode? value) {
               if (value == null) return;

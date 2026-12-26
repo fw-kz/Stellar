@@ -3,8 +3,10 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
+import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
+import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/split_list_row.dart';
-import 'package:kazumi/bean/widget/state_presentation.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 void _showMessage(BuildContext context, String message) {
   KazumiDialog.showToast(context: context, message: message);
@@ -27,14 +29,17 @@ class AboutContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
         top: false,
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: EdgeInsets.fromLTRB(16,
+              8 + MediaQuery.paddingOf(context).top, 16,
+              32 + MediaQuery.paddingOf(context).bottom),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 880),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
+                children: [const LargeTitleHeading(inset: 8), ...children],
               ),
             ),
           ),
@@ -42,7 +47,7 @@ class AboutContent extends StatelessWidget {
       );
 }
 
-class AboutLinkTile extends StatelessWidget {
+class AboutLinkTile extends StatelessWidget with GroupedRow {
   const AboutLinkTile({
     super.key,
     required this.icon,
@@ -68,57 +73,21 @@ class AboutLinkTile extends StatelessWidget {
   final String? _route;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Semantics(
-      link: _url != null,
-      child: InkWell(
-        onTap: () => _url != null
-            ? openAboutLink(context, _url)
-            : context.pushNamed(_route!),
-        statesController: SplitListRow.statesOf(context),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              StateIconBadge(
-                icon: icon,
-                size: 36,
-                iconSize: 20,
-                backgroundColor: colors.secondaryContainer,
-                foregroundColor: colors.onSecondaryContainer,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: theme.textTheme.titleMedium),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Icon(
-                _url == null
-                    ? Icons.chevron_right_rounded
-                    : Icons.open_in_new_rounded,
-                size: 20,
-                color: colors.onSurfaceVariant,
-              ),
-            ],
-          ),
+  bool get hasLeading => true;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        link: _url != null,
+        child: SettingsTile(
+          leading: icon,
+          title: Text(title),
+          description: subtitle == null ? null : Text(subtitle!),
+          trailing: _url == null
+              ? const SettingsChevron()
+              : const SFIcon(SF.openOut, size: 17),
+          onPressed: (_) => _url != null
+              ? openAboutLink(context, _url)
+              : context.pushNamed(_route!),
         ),
-      ),
-    );
-  }
+      );
 }

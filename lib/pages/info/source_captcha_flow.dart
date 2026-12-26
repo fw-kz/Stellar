@@ -134,7 +134,7 @@ class _VerifyDialogFrame extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.verified_user_outlined,
+              SFIcon(SF.shield,
                   size: 20, color: colors.onSurfaceVariant),
               const SizedBox(width: 8),
               Expanded(
@@ -315,7 +315,7 @@ class _CaptchaDialogState extends State<_CaptchaDialog> {
               child: TextButton.icon(
                 style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 onPressed: _submitting ? null : _reload,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
+                icon: const SFIcon(SF.refresh, size: 18),
                 label: const Text('New image'),
               ),
             ),
@@ -350,14 +350,14 @@ class _CaptchaDialogState extends State<_CaptchaDialog> {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.broken_image_outlined,
+          SFIcon(SF.photo,
               color: Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(height: 8),
           Text(_imageError!, textAlign: TextAlign.center),
           TextButton.icon(
             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: _reload,
-            icon: const Icon(Icons.refresh_rounded, size: 18),
+            icon: const SFIcon(SF.refresh, size: 18),
             label: const Text('Reload'),
           ),
         ],
@@ -466,7 +466,7 @@ class _VerificationCompleteDialogState
               color: colors.primaryContainer,
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.check_rounded,
+            child: SFIcon(SF.check,
                 color: colors.onPrimaryContainer, size: 32),
           ),
         ),

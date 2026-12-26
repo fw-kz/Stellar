@@ -5,6 +5,7 @@ import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/services/network/proxy_manager.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class ProxySettingsPage extends StatefulWidget {
   const ProxySettingsPage({super.key});
@@ -32,6 +33,7 @@ class _ProxySettingsPageState extends State<ProxySettingsPage> {
   Widget build(BuildContext context) {
     final proxyEnabled = GStorage.getSetting(SettingsKeys.proxyEnable);
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Network'),
       body: SettingsList(
         sections: [
@@ -39,20 +41,19 @@ class _ProxySettingsPageState extends State<ProxySettingsPage> {
             title: const Text('Proxy'),
             tiles: [
               SettingsTile.switchTile(
-                leading: Icons.vpn_key_rounded,
+                leading: SF.key,
                 onToggle: (value) => _setProxyEnabled(value ?? !proxyEnabled),
                 title: const Text('Use a proxy'),
-                description: const Text('Send network traffic through a proxy server'),
                 initialValue: proxyEnabled,
               ),
               SettingsTile(
-                leading: Icons.tune_rounded,
+                leading: SF.sliders,
                 onPressed: (_) async {
                   await context.pushNamed('/settings/proxy/editor');
                   if (mounted) setState(() {});
                 },
                 title: const Text('Proxy setup'),
-                description: const Text('Set the proxy address and sign-in'),
+                trailing: const SettingsChevron(),
               ),
             ],
           ),

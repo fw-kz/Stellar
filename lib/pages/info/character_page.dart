@@ -12,6 +12,7 @@ import 'package:kazumi/modules/character/character_full_item.dart';
 import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/pages/info/character_info_view.dart';
 import 'package:kazumi/request/apis/bangumi_api.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class CharacterPage extends StatefulWidget {
   const CharacterPage({
@@ -180,7 +181,7 @@ class _CharacterPageState extends State<CharacterPage> {
       return const SliverFillRemaining(
         hasScrollBody: false,
         child: GeneralEmptyState(
-          icon: Icons.chat_bubble_outline_rounded,
+          icon: SF.chat,
           title: 'No comments yet',
         ),
       );

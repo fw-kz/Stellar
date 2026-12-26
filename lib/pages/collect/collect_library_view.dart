@@ -1,16 +1,21 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:kazumi/bean/card/network_img_layer.dart';
-import 'package:kazumi/bean/widget/connected_button_group.dart';
+import 'package:kazumi/bean/card/poster_tile.dart';
+import 'package:kazumi/bean/widget/collect_button.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
-import 'package:kazumi/bean/widget/kazumi_menu.dart';
-import 'package:kazumi/bean/widget/tonal_card.dart';
+import 'package:kazumi/bean/widget/genre_pill.dart';
+import 'package:kazumi/bean/widget/glass.dart';
+import 'package:kazumi/bean/widget/glass_menu_button.dart';
+import 'package:kazumi/bean/widget/large_title_page.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
+import 'package:kazumi/bean/widget/search_field.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/collect/collect_layout.dart';
 import 'package:kazumi/modules/collect/collect_module.dart';
 import 'package:kazumi/modules/collect/collect_type.dart';
 import 'package:kazumi/pages/collect/collect_library_query.dart';
+import 'package:kazumi/utils/theme.dart';
 
 part 'collect_library_card.dart';
 part 'collect_library_controls.dart';
@@ -24,416 +29,179 @@ const _collectCategories = <CollectType?>[
   CollectType.abandoned,
 ];
 
+/// The Library tab: the shows you keep, filtered by a row of capsules, as
+/// posters or as a list.
 class CollectLibraryView extends StatefulWidget {
   const CollectLibraryView({
     super.key,
     required this.entries,
-    required this.showRating,
+    required this.ratingOf,
     required this.onOpen,
     required this.onChangeType,
     required this.canEdit,
     required this.layout,
     required this.onLayoutChanged,
-    required this.ratingLabelOf,
+    required this.onSync,
   });
 
   final List<CollectedBangumi> entries;
-  final String? Function(BangumiItem) ratingLabelOf;
-  final bool showRating;
+
+  /// Null for a show without a rating, or when ratings are off.
+  final String? Function(BangumiItem) ratingOf;
   final ValueChanged<BangumiItem> onOpen;
   final void Function(BangumiItem, CollectType) onChangeType;
   final bool Function(BangumiItem) canEdit;
   final CollectLayout layout;
   final ValueChanged<CollectLayout> onLayoutChanged;
 
+  /// Null while a sync is under way.
+  final VoidCallback? onSync;
+
   @override
   State<CollectLibraryView> createState() => _CollectLibraryViewState();
 }
 
 class _CollectLibraryViewState extends State<CollectLibraryView>
-    with TickerProviderStateMixin {
-  final _searchController = TextEditingController();
+    with SingleTickerProviderStateMixin {
+  final _scroll = ScrollController();
+  final _search = TextEditingController();
   final _searchFocus = FocusNode();
-  final _libraryFocus = FocusNode();
-  final _nestedScrollKey = GlobalKey<NestedScrollViewState>();
-  late TabController _tabController;
-  bool? _disableAnimations;
-  PageStorageBucket _resultsStorage = PageStorageBucket();
+
+  /// Fades new results in.
+  late final _change = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+    value: 1,
+  );
+  late final _fade = CurvedAnimation(parent: _change, curve: Curves.easeOut);
+
+  /// Null for all of them.
+  CollectType? _type;
   CollectSort _sort = CollectSort.recentlyChanged;
   String _query = '';
-  bool _searchExpanded = false;
-
-  // The tapped tab while a tap animates, otherwise the dominant page so swipes
-  // update mid-gesture. Tab switches rebuild nothing but its listeners.
-  final _selectedType = ValueNotifier<CollectType?>(CollectType.watching);
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedType.addListener(_libraryFocus.requestFocus);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    if (_disableAnimations == disableAnimations) return;
-    if (_disableAnimations != null) {
-      _tabController.dispose();
-    }
-    _disableAnimations = disableAnimations;
-    _tabController = TabController(
-      length: _collectCategories.length,
-      initialIndex: _collectCategories.indexOf(_selectedType.value),
-      animationDuration: disableAnimations ? Duration.zero : null,
-      vsync: this,
-    )
-      ..addListener(_syncSelectedType)
-      ..animation!.addListener(_syncSelectedType);
-  }
-
-  void _syncSelectedType() {
-    final index = _tabController.indexIsChanging
-        ? _tabController.index
-        : _tabController.animation!.value
-            .round()
-            .clamp(0, _collectCategories.length - 1);
-    _selectedType.value = _collectCategories[index];
-  }
+  bool _searching = false;
 
   @override
   void dispose() {
-    _tabController.dispose();
-    _selectedType.dispose();
-    _searchController.dispose();
+    _fade.dispose();
+    _change.dispose();
+    _scroll.dispose();
+    _search.dispose();
     _searchFocus.dispose();
-    _libraryFocus.dispose();
     super.dispose();
   }
 
-  void _jumpToTop() {
-    final outer = _nestedScrollKey.currentState?.outerController;
-    if (outer != null && outer.hasClients) outer.jumpTo(0);
+  /// Applies [change] to what is listed and starts again from the top.
+  void _show(VoidCallback change, {bool fade = true}) {
+    setState(change);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    if (fade && !MediaQuery.disableAnimationsOf(context)) {
+      _change.forward(from: 0);
+    }
   }
 
-  void _resetResults() {
-    // Reset saved offsets for unmounted categories too.
-    _resultsStorage = PageStorageBucket();
-    _jumpToTop();
+  void _select(CollectType? type) {
+    if (type != _type) _show(() => _type = type);
   }
 
-  void _focusSearch() {
-    _jumpToTop();
-    setState(() => _searchExpanded = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _searchFocus.requestFocus();
-    });
+  /// A swipe across the page moves to the category beside this one.
+  void _onSwipe(DragEndDetails details) {
+    final speed = details.primaryVelocity ?? 0;
+    if (speed.abs() < 300) return;
+    final index = _collectCategories.indexOf(_type) + (speed < 0 ? 1 : -1);
+    if (index < 0 || index >= _collectCategories.length) return;
+    _select(_collectCategories[index]);
   }
 
-  void _closeSearch() {
-    _libraryFocus.requestFocus();
-    _searchController.clear();
-    setState(() {
-      if (_query.isNotEmpty) _resetResults();
-      _searchExpanded = false;
-      _query = '';
-    });
-  }
-
-  void _search(String value) {
-    setState(() {
-      _query = value;
-      _resetResults();
-    });
+  void _toggleSearch() {
+    if (_searching) {
+      _searchFocus.unfocus();
+      _search.clear();
+      _show(() {
+        _searching = false;
+        _query = '';
+      }, fade: _query.isNotEmpty);
+    } else {
+      _show(() => _searching = true, fade: false);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchFocus.requestFocus();
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final query = CollectLibraryQuery(widget.entries, _query);
-    final platform = Theme.of(context).platform;
-    final mobile =
-        platform == TargetPlatform.android || platform == TargetPlatform.iOS;
-
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
-            _focusSearch,
-        const SingleActivator(LogicalKeyboardKey.keyF, meta: true):
-            _focusSearch,
-        const SingleActivator(LogicalKeyboardKey.escape): _closeSearch,
-      },
-      child: Focus(
-        focusNode: _libraryFocus,
-        autofocus: true,
-        child: LayoutBuilder(builder: (context, constraints) {
-          final compact = constraints.maxWidth < 600;
-          final paged = mobile &&
-              MediaQuery.orientationOf(context) == Orientation.portrait;
-          final width = constraints.maxWidth.clamp(0.0, 1560.0);
-          final inset =
-              (constraints.maxWidth - width) / 2 + (compact ? 16.0 : 32.0);
-          final contentWidth = constraints.maxWidth - inset * 2;
-          final header = _header(query, compact: compact);
-          return PageStorage(
-            bucket: _resultsStorage,
-            child: NotificationListener<ScrollUpdateNotification>(
-              onNotification: (notification) {
-                if (notification.dragDetails != null &&
-                    notification.metrics.axis == Axis.vertical &&
-                    _searchFocus.hasFocus) {
-                  _libraryFocus.requestFocus();
-                }
-                return false;
-              },
-              child: NestedScrollView(
-                key: _nestedScrollKey,
-                physics: const ClampingScrollPhysics(),
-                scrollBehavior: ScrollConfiguration.of(context).copyWith(
-                  overscroll: false,
-                  scrollbars: false,
-                ),
-                headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                  SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: inset),
-                    sliver: SliverToBoxAdapter(child: header),
-                  ),
-                ],
-                body: paged
-                    ? TabBarView(
-                        controller: _tabController,
-                        children: [
-                          for (final type in _collectCategories)
-                            ValueListenableBuilder(
-                              valueListenable: _selectedType,
-                              builder: (context, selected, child) => HeroMode(
-                                enabled: type == selected,
-                                child: child!,
-                              ),
-                              child: _results(query, type,
-                                  inset: inset, contentWidth: contentWidth),
-                            ),
-                        ],
-                      )
-                    : ValueListenableBuilder(
-                        valueListenable: _selectedType,
-                        builder: (context, selected, _) => _results(
-                            query, selected,
-                            inset: inset, contentWidth: contentWidth),
-                      ),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  Widget _header(CollectLibraryQuery query, {required bool compact}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+    final entries = query.results(_type, _sort);
+    final insets = AppDesign.rowInsets(context);
+    return GestureDetector(
+      onHorizontalDragEnd: _onSwipe,
+      child: LargeTitlePage(
+        title: 'Library',
+        controller: _scroll,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: _CollectCategories(
-                controller: _tabController,
-                selected: _selectedType,
-                count: query.count,
-              ),
+            GlassIconButton(
+              icon: _searching ? SF.close : SF.search,
+              symbol: _searching ? 'xmark' : 'magnifyingglass',
+              label: _searching ? 'Close search' : 'Search library',
+              onPressed: _toggleSearch,
             ),
-            if (!compact)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 16),
-                child: _countLabel(query),
-              ),
+            const SizedBox(width: 10),
+            _LibraryMenu(
+              layout: widget.layout,
+              sort: _sort,
+              onLayout: (layout) =>
+                  _show(() => widget.onLayoutChanged(layout)),
+              onSort: (sort) => _show(() => _sort = sort),
+              onSync: widget.onSync,
+            ),
+            const SizedBox(width: 4),
           ],
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            if (!compact)
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 360),
-                    child: _searchBar(),
-                  ),
-                ),
-              )
-            else
-              Expanded(child: _countLabel(query)),
-            const SizedBox(width: 12),
-            _CollectSortMenu(
-              value: _sort,
-              showLabel: !compact,
-              onChanged: (value) => setState(() {
-                _sort = value;
-                _resetResults();
-              }),
+        slivers: [
+          SliverToBoxAdapter(
+            child: _LibrarySearch(
+              visible: _searching,
+              controller: _search,
+              focusNode: _searchFocus,
+              onChanged: (value) => _show(() => _query = value, fade: false),
             ),
-            if (compact)
-              IconButton(
-                tooltip: _searchExpanded ? 'Close search' : 'Search library',
-                isSelected: _searchExpanded,
-                selectedIcon: const Icon(Icons.search_off_rounded),
-                icon: const Icon(Icons.search_rounded),
-                onPressed: _searchExpanded ? _closeSearch : _focusSearch,
-              ),
-            const SizedBox(width: 8),
-            _CollectLayoutSwitch(
-              value: widget.layout,
-              onChanged: (layout) {
-                if (layout != widget.layout) _resetResults();
-                widget.onLayoutChanged(layout);
-              },
-            ),
-          ],
-        ),
-        if (compact && _searchExpanded) ...[
-          const SizedBox(height: 12),
-          _searchBar(),
-        ],
-        const SizedBox(height: 20),
-      ],
-    );
-  }
-
-  Widget _countLabel(CollectLibraryQuery query) => ValueListenableBuilder(
-        valueListenable: _selectedType,
-        builder: (context, selected, _) => Text(
-          query.count(selected) == 1
-                              ? '1 title'
-                              : '${query.count(selected)} titles',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-        ),
-      );
-
-  Widget _searchBar() => Semantics(
-        label: 'Search library',
-        child: SearchBar(
-          controller: _searchController,
-          focusNode: _searchFocus,
-          leading: const Icon(Icons.search_rounded, size: 22),
-          trailing: [
-            if (_query.isNotEmpty)
-              IconButton(
-                tooltip: 'Clear search',
-                onPressed: () {
-                  _searchController.clear();
-                  _search('');
-                },
-                icon: const Icon(Icons.close_rounded),
-              ),
-          ],
-          elevation: const WidgetStatePropertyAll(0),
-          backgroundColor: WidgetStatePropertyAll(
-              Theme.of(context).colorScheme.surfaceContainerLow),
-          padding: const WidgetStatePropertyAll(
-              EdgeInsets.symmetric(horizontal: 16)),
-          constraints: const BoxConstraints(minHeight: 48),
-          onChanged: _search,
-          onSubmitted: (_) => _libraryFocus.requestFocus(),
-        ),
-      );
-
-  Widget _results(
-    CollectLibraryQuery query,
-    CollectType? type, {
-    required double inset,
-    required double contentWidth,
-  }) {
-    return Builder(
-      builder: (context) {
-        final entries = query.results(type, _sort);
-        return ScrollbarTheme(
-          data: ScrollbarTheme.of(context).copyWith(crossAxisMargin: 0),
-          child: CustomScrollView(
-            key: PageStorageKey('collect-results-${type?.value ?? 'all'}'),
-            semanticChildCount: entries.length,
-            slivers: [
-              if (entries.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: inset),
-                    child: _emptyState(query.count(null), type: type),
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    inset,
-                    0,
-                    inset,
-                    24 + MediaQuery.paddingOf(context).bottom,
-                  ),
-                  sliver: widget.layout == CollectLayout.cards
-                      ? _grid(entries, contentWidth, type: type)
-                      : _list(entries, contentWidth),
-                ),
-            ],
           ),
-        );
-      },
-    );
-  }
-
-  Widget _list(List<CollectedBangumi> entries, double contentWidth) {
-    const spacing = 12.0;
-    final textScale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
-      1.0,
-      double.infinity,
-    );
-    final minWidth = 300 + 160 * (textScale - 1);
-    final preferredWidth = 400 + 160 * (textScale - 1);
-    final maxColumns = ((contentWidth + spacing) / (minWidth + spacing))
-        .floor()
-        .clamp(1, 12);
-    final columns = ((contentWidth + spacing) / (preferredWidth + spacing))
-        .ceil()
-        .clamp(1, maxColumns);
-
-    Widget tile(int index) => IndexedSemantics(
-      index: index,
-      child: _CollectListTile(
-        key: ValueKey('collect-${entries[index].bangumiItem.id}'),
-        entry: entries[index],
-        rating: _ratingOf(entries[index].bangumiItem),
-        onOpen: () => widget.onOpen(entries[index].bangumiItem),
-        onChangeType: _changeTypeFor(entries[index]),
-      ),
-    );
-
-    return SliverList.builder(
-      itemCount: (entries.length + columns - 1) ~/ columns,
-      addSemanticIndexes: false,
-      itemBuilder: (context, row) {
-        final first = row * columns;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: columns == 1
-              ? tile(first)
-              : IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: spacing,
-                    children: [
-                      for (var column = 0; column < columns; column++)
-                        Expanded(
-                          child: first + column < entries.length
-                              ? tile(first + column)
-                              : const SizedBox(),
-                        ),
-                    ],
-                  ),
+          SliverToBoxAdapter(
+            child: _CollectCategories(
+              selected: _type,
+              count: query.count,
+              onSelected: _select,
+            ),
+          ),
+          if (entries.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: FadeTransition(
+                opacity: _fade,
+                child: _emptyState(query.count(null)),
+              ),
+            )
+          else ...[
+            SliverFadeTransition(
+              opacity: _fade,
+              sliver: SliverPadding(
+                padding: insets.copyWith(
+                    top: widget.layout == CollectLayout.cards ? 18 : 8),
+                sliver: SliverLayoutBuilder(
+                  builder: (context, room) =>
+                      widget.layout == CollectLayout.cards
+                          ? _grid(entries, room.crossAxisExtent)
+                          : _list(entries),
                 ),
-        );
-      },
+              ),
+            ),
+            SliverToBoxAdapter(child: _TitleCount(entries.length)),
+          ],
+        ],
+      ),
     );
   }
 
@@ -442,76 +210,77 @@ class _CollectLibraryViewState extends State<CollectLibraryView>
           ? (type) => widget.onChangeType(entry.bangumiItem, type)
           : null;
 
-  String? _ratingOf(BangumiItem item) =>
-      widget.showRating ? widget.ratingLabelOf(item) : null;
-
-  Widget _grid(
-    List<CollectedBangumi> entries,
-    double contentWidth, {
-    required CollectType? type,
-  }) {
-    final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
-    final spacing = portrait ? (contentWidth < 600 ? 8.0 : 12.0) : 16.0;
-    final scaler = MediaQuery.textScalerOf(context);
-    final textScale = (scaler.scale(14) / 14).clamp(1.0, double.infinity);
-    final minWidth =
-        (contentWidth < 600 ? 136.0 : 172.0) + 32 * (textScale - 1);
-    final columns = portrait
-        ? 3
-        : ((contentWidth + spacing) / (minWidth + spacing)).floor().clamp(1, 6);
-    final width = (contentWidth - spacing * (columns - 1)) / columns;
-    final metrics = _CollectPosterMetrics(context, width);
-    final layouts = [
-      for (final entry in entries)
-        metrics.layout(
-          _ratingOf(entry.bangumiItem),
-          type == null ? CollectType.fromValue(entry.type).label : null,
+  Widget _list(List<CollectedBangumi> entries) => SliverList.separated(
+        itemCount: entries.length,
+        separatorBuilder: (_, _) => const Divider(
+          height: 1,
+          thickness: 0.5,
+          indent: _CollectListTile.titleStart,
         ),
-    ];
-    final extent = layouts.fold<double>(
-      0,
-      (largest, layout) => layout.extent > largest ? layout.extent : largest,
-    );
-    return SliverGrid.builder(
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        crossAxisSpacing: spacing,
-        mainAxisSpacing: portrait ? 12 : spacing,
-        mainAxisExtent: extent,
-      ),
-      itemCount: entries.length,
-      itemBuilder: (context, index) => _CollectPosterCard(
-        key: ValueKey('collect-${entries[index].bangumiItem.id}'),
-        entry: entries[index],
-        metrics: metrics,
-        layout: layouts[index],
-        onOpen: () => widget.onOpen(entries[index].bangumiItem),
-        onChangeType: _changeTypeFor(entries[index]),
-      ),
-    );
-  }
+        itemBuilder: (_, index) => _CollectListTile(
+          key: ValueKey('collect-${entries[index].bangumiItem.id}'),
+          entry: entries[index],
+          rating: widget.ratingOf(entries[index].bangumiItem),
+          showStatus: _type == null,
+          onOpen: () => widget.onOpen(entries[index].bangumiItem),
+          onChangeType: _changeTypeFor(entries[index]),
+        ),
+      );
 
-  Widget _emptyState(int matchCount, {required CollectType? type}) {
-    final searching = _query.trim().isNotEmpty;
-    final String title;
+  Widget _grid(List<CollectedBangumi> entries, double width) =>
+      SliverPosterGrid(
+        items: [for (final entry in entries) entry.bangumiItem],
+        badges: [
+          for (final entry in entries)
+            widget.ratingOf(entry.bangumiItem) ??
+                (_type == null ? CollectType.fromValue(entry.type).label : null),
+        ],
+        width: width,
+        onOpen: widget.onOpen,
+        menuFor: (index) => _CollectEntryMenu(
+          entry: entries[index],
+          onChanged: _changeTypeFor(entries[index]),
+        ),
+      );
 
-    if (searching) {
-      title = matchCount > 0 ? 'No matching titles in this category' : 'No matching titles';
-    } else if (matchCount == 0) {
-      title = 'Your library is empty';
-    } else {
-      title = switch (type) {
-        CollectType.watching => 'You aren\'t watching anything yet',
-        CollectType.planToWatch => 'Nothing planned yet',
-        CollectType.watched => 'Nothing watched yet',
-        CollectType.onHold => 'Nothing on hold',
-        CollectType.abandoned => 'Nothing dropped',
-        _ => 'Your library is empty',
-      };
+  Widget _emptyState(int matches) {
+    if (_query.trim().isNotEmpty) {
+      return GeneralEmptyState(
+        icon: SF.search,
+        title: 'No results',
+        message: matches > 0
+            ? 'It\'s in another category. Look under All.'
+            : 'Check the spelling or try another title.',
+      );
     }
+    final (title, message) = matches == 0
+        ? (
+            'Your library is empty',
+            'Tap the plus on a show to keep it here.',
+          )
+        : switch (_type) {
+            CollectType.watching => (
+                'Nothing you\'re watching',
+                'Shows you mark as Watching appear here.',
+              ),
+            CollectType.planToWatch => (
+                'Nothing planned yet',
+                'Save a show for later and it appears here.',
+              ),
+            CollectType.watched => (
+                'Nothing watched yet',
+                'Shows you mark as Watched appear here.',
+              ),
+            CollectType.onHold => (
+                'Nothing on hold',
+                'Shows you put on hold appear here.',
+              ),
+            _ => ('Nothing dropped', 'Shows you drop appear here.'),
+          };
     return GeneralEmptyState(
-      icon: searching ? Icons.search_off_rounded : Icons.video_library_outlined,
+      icon: matches == 0 ? SF.libraryEmpty : SF.library,
       title: title,
+      message: message,
     );
   }
 }

@@ -35,6 +35,7 @@ abstract class _SearchPageController with Store {
   @observable
   bool isLoading = false;
 
+  /// Whether the last request got no answer.
   @observable
   bool isTimeOut = false;
 
@@ -66,24 +67,23 @@ abstract class _SearchPageController with Store {
     searchHistories.addAll(histories);
   }
 
+  /// Starts a new search, or adds the next page to it. The last results stay
+  /// until there are new ones, so that the list doesn't blink while typing.
   @action
-  Future<void> searchBangumi(String input, {String type = 'add'}) async {
+  Future<void> searchBangumi(
+    String input, {
+    String type = 'add',
+    bool keep = true,
+  }) async {
     if (type == 'add' && (isLoading || !hasMoreSearchResults)) return;
-    final generation = type == 'add' ? _searchGeneration : ++_searchGeneration;
+    var fresh = type != 'add';
+    final generation = fresh ? ++_searchGeneration : _searchGeneration;
     isLoading = true;
     isTimeOut = false;
-    if (type != 'add') {
-      bangumiList.clear();
+    if (fresh) {
       _searchOffset = 0;
       hasMoreSearchResults = true;
-      if (!_collectRepository.getPrivateMode() && input.trim().isNotEmpty) {
-        await _searchHistoryRepository.deleteDuplicates(input);
-        if (_searchHistoryRepository.isHistoryFull(10)) {
-          await _searchHistoryRepository.deleteOldest();
-        }
-        await _searchHistoryRepository.saveHistory(input);
-        loadSearchHistories();
-      }
+      if (keep) await remember(input);
     }
     if (generation != _searchGeneration) return;
     final filterState = SearchParser(input).toFilterState();
@@ -91,12 +91,11 @@ abstract class _SearchPageController with Store {
     if (id != null) {
       final item = await BangumiApi.getBangumiInfoByID(id);
       if (generation != _searchGeneration) return;
-      if (item != null) {
-        bangumiList.add(item);
-      }
+      bangumiList
+        ..clear()
+        ..addAll([?item]);
       hasMoreSearchResults = false;
       isLoading = false;
-      isTimeOut = bangumiList.isEmpty;
       return;
     }
     var pagesFetched = 0;
@@ -113,11 +112,14 @@ abstract class _SearchPageController with Store {
       // Discard stale responses before mutating the current search.
       if (generation != _searchGeneration) return;
       if (page == null) {
+        isTimeOut = true;
         break;
       }
       pagesFetched++;
       _searchOffset += page.rawCount;
       hasMoreSearchResults = page.rawCount == _searchPageSize;
+      if (fresh) bangumiList.clear();
+      fresh = false;
       final existingIds = bangumiList.map((item) => item.id).toSet();
       final newItems =
           page.items.where((item) => existingIds.add(item.id)).toList();
@@ -126,9 +128,30 @@ abstract class _SearchPageController with Store {
         break;
       }
     } while (hasMoreSearchResults && pagesFetched < _maxPagesPerSearch);
+    // What is listed now belongs to the search before.
+    if (fresh) bangumiList.clear();
     isLoading = false;
-    isTimeOut =
-        bangumiList.isEmpty && (pagesFetched == 0 || !hasMoreSearchResults);
+  }
+
+  /// Forgets the results, also those that are still on their way.
+  @action
+  void clearResults() {
+    _searchGeneration++;
+    bangumiList.clear();
+    isLoading = false;
+    isTimeOut = false;
+  }
+
+  /// Puts [input] at the top of the recent searches.
+  @action
+  Future<void> remember(String input) async {
+    if (_collectRepository.getPrivateMode() || input.trim().isEmpty) return;
+    await _searchHistoryRepository.deleteDuplicates(input);
+    if (_searchHistoryRepository.isHistoryFull(10)) {
+      await _searchHistoryRepository.deleteOldest();
+    }
+    await _searchHistoryRepository.saveHistory(input);
+    loadSearchHistories();
   }
 
   @action

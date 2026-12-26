@@ -1,64 +1,82 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
-import 'package:kazumi/bean/card/network_img_layer.dart';
+import 'package:kazumi/bean/card/continue_card.dart';
+import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
-import 'package:kazumi/bean/widget/collect_button.dart';
+import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/error_widget.dart';
-import 'package:kazumi/bean/widget/glass.dart';
-import 'package:kazumi/bean/widget/title_logo.dart';
+import 'package:kazumi/bean/widget/genre_pill.dart';
+import 'package:kazumi/bean/widget/star_logo.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/history/history_module.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/menu/route_visibility.dart';
-import 'package:kazumi/pages/popular/popular_controller.dart';
+import 'package:kazumi/pages/popular/category_page.dart';
+import 'package:kazumi/pages/popular/category_sheet.dart';
+import 'package:kazumi/pages/popular/discover_controller.dart';
+import 'package:kazumi/pages/popular/discover_rows.dart';
+import 'package:kazumi/pages/popular/episode_news.dart';
+import 'package:kazumi/pages/popular/featured_card.dart';
 import 'package:kazumi/services/player/history_playback_service.dart';
 import 'package:kazumi/services/plugin/rule_engine_models.dart'
     show RuleCancelToken;
-import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/utils/show_palette.dart';
 import 'package:kazumi/utils/theme.dart';
 
-/// Discover: a featured carousel, Continue Watching, then a wall of posters.
+/// Discover: a featured card, Continue Watching, then sideways rows.
 class PopularPage extends StatefulWidget {
   const PopularPage({
     super.key,
     required this.controller,
     required this.historyController,
     required this.playbackService,
+    required this.news,
   });
 
-  final PopularController controller;
+  final DiscoverController controller;
   final HistoryController historyController;
   final HistoryPlaybackService playbackService;
+  final EpisodeNews news;
 
   @override
   State<PopularPage> createState() => _PopularPageState();
 }
 
 class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
-  static const _heroCount = 7;
-
   late final ScrollController _scroll;
-  PopularController get _controller => widget.controller;
+  final _scrolled = ValueNotifier<double>(0);
+  final _glow = ValueNotifier<Color>(ShowPalette.neutral.glow);
+  DiscoverController get _controller => widget.controller;
 
   @override
   void initState() {
     super.initState();
     _scroll = ScrollController(initialScrollOffset: _controller.scrollOffset)
       ..addListener(_onScroll);
-    widget.historyController.init();
-    if (_controller.trendList.isEmpty) _controller.queryBangumiByTrend();
+    _scrolled.value = _controller.scrollOffset;
+    _controller.ensure(_controller.rows.first);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Coming back from the player: show the newest progress.
-    if (!RouteVisibility.isCoveredOf(context)) {
+    if (!RouteVisibility.isHiddenOf(context)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) widget.historyController.init();
+        if (!mounted) return;
+        widget.historyController.init();
+        _controller
+          ..refreshIfOld()
+          ..recommend([
+            for (final history in widget.historyController.histories)
+              history.bangumiItem.id,
+          ]);
+        widget.news.refresh();
       });
     }
   }
@@ -66,23 +84,14 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
   @override
   void dispose() {
     _scroll.dispose();
+    _scrolled.dispose();
+    _glow.dispose();
     super.dispose();
   }
 
   void _onScroll() {
     _controller.scrollOffset = _scroll.offset;
-    if (_scroll.position.extentAfter > 600 || _controller.isLoadingMore) return;
-    if (_controller.currentTag.isEmpty) {
-      _controller.queryBangumiByTrend();
-    } else {
-      _controller.queryBangumiByTag();
-    }
-  }
-
-  Future<void> _selectTag(String tag) async {
-    if (tag == _controller.currentTag) return;
-    _controller.setCurrentTag(tag);
-    if (tag.isNotEmpty) await _controller.queryBangumiByTag(type: 'init');
+    _scrolled.value = _scroll.offset;
   }
 
   Future<void> _resume(History history) async {
@@ -105,360 +114,480 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
     }, errorMessage: 'Can\'t resume right now. Try again later');
   }
 
-  void _retry() => _controller.currentTag.isEmpty
-      ? _controller.queryBangumiByTrend()
-      : _controller.queryBangumiByTag(type: 'init');
+  /// Carries on where a started show was left, or opens its page.
+  void _play(BangumiItem item) {
+    final started = widget.historyController.histories
+        .where((history) => history.bangumiItem.id == item.id)
+        .firstOrNull;
+    if (started != null) {
+      _resume(started);
+    } else {
+      context.pushNamed('/info/', arguments: item);
+    }
+  }
+
+  Future<void> _pickCategory() async {
+    final genre = await showCategorySheet(context);
+    if (genre == null || !mounted) return;
+    _openRow(DiscoverRow.genre(genre, _controller.kind));
+  }
+
+  void _openRow(DiscoverRow row) => context.pushNamed('/discover/category',
+      arguments: CategoryArgs(row: row, kind: _controller.kind));
+
+  void _select(DiscoverKind kind) {
+    _controller.select(kind);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Observer(builder: (context) {
-        final trending = _controller.trendList.toList();
-        final tag = _controller.currentTag;
-        final failed = _controller.isTimeOut && !_controller.isLoadingMore;
-        final hero = trending.take(_heroCount).toList();
-        final posters =
-            tag.isEmpty ? trending.skip(_heroCount).toList() : _controller.bangumiList.toList();
-        final history = widget.historyController.histories.take(12).toList();
-        return CustomScrollView(
-          controller: _scroll,
-          slivers: [
-            if (hero.isNotEmpty)
-              SliverToBoxAdapter(child: HeroCarousel(items: hero))
-            else if (failed)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: GeneralErrorWidget(
-                  title: 'Couldn\'t load shows',
-                  errMsg: 'Check your internet connection and try again.',
-                  onRetry: _retry,
-                ),
-              )
-            else
+    final media = MediaQuery.of(context);
+    final safeTop = media.viewPadding.top;
+    final page = Scaffold(
+      body: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) {
+          final rows = _controller.rows;
+          final featured = _controller.featured;
+          final cardWidth = AppDesign.featuredWidth(media.size.width);
+          final cardHeight =
+              math.min(cardWidth * 1.3, math.max(300.0, media.size.height * 0.62));
+          final scroll = CustomScrollView(
+            controller: _scroll,
+            physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics()),
+            slivers: [
               SliverToBoxAdapter(
-                child: Container(
-                  height:
-                      AppDesign.heroHeight(MediaQuery.sizeOf(context).height),
-                  color: AppDesign.surface,
-                ),
-              ),
-            if (history.isNotEmpty) ...[
-              const _Heading('Continue Watching'),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 168,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: AppDesign.rowInsets(context),
-                    itemCount: history.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(width: AppDesign.posterSpacing),
-                    itemBuilder: (_, index) => ContinueCard(
-                      history: history[index],
-                      onTap: () => _resume(history[index]),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            if (trending.isNotEmpty) ...[
-              _Heading(tag.isEmpty ? 'Trending' : tag),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: AppDesign.rowInsets(context),
+                child: Padding(
+                  padding: EdgeInsets.only(top: safeTop + 6),
+                  child: Column(
                     children: [
-                      for (final name in ['', ...defaultAnimeTags])
-                        _GenrePill(
-                          label: name.isEmpty ? 'All' : name,
-                          selected: name == tag,
-                          onTap: () => _selectTag(name),
-                        ),
+                      _TopBar(news: widget.news),
+                      const SizedBox(height: 8),
+                      _Pills(
+                        kind: _controller.kind,
+                        onSelected: _select,
+                        onCategories: _pickCategory,
+                      ),
+                      const SizedBox(height: 14),
                     ],
                   ),
                 ),
               ),
-              SliverPadding(
-                padding: AppDesign.rowInsets(context, top: 16),
-                sliver: SliverGrid.builder(
-                  gridDelegate:
-                      const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 156,
-                    mainAxisSpacing: 16,
-                    crossAxisSpacing: AppDesign.posterSpacing,
-                    childAspectRatio: 2 / 3,
-                  ),
-                  itemCount: posters.length,
-                  itemBuilder: (_, index) => PosterCard(item: posters[index]),
-                ),
-              ),
-              if (failed && posters.isEmpty)
+              if (featured.isEmpty && _controller.failed)
                 SliverToBoxAdapter(
-                  child: GeneralErrorWidget(
-                    title: 'Couldn\'t load shows',
-                    errMsg: 'Check your internet connection and try again.',
-                    onRetry: _retry,
+                  child: SizedBox(
+                    height: cardHeight,
+                    child: GeneralErrorWidget(
+                      title: 'Couldn\'t load shows',
+                      errMsg: 'Check your internet connection and try again.',
+                      onRetry: () => _controller.retry(rows.first),
+                    ),
+                  ),
+                )
+              else
+                SliverToBoxAdapter(
+                  child: Center(
+                    child: SizedBox(
+                      width: cardWidth,
+                      height: cardHeight,
+                      child: featured.isEmpty
+                          ? const _Skeleton(radius: 26)
+                          : FeaturedCard(
+                              key: ValueKey(
+                                  (_controller.kind, _controller.personal)),
+                              items: featured,
+                              label: _controller.personal
+                                  ? 'Recommended for you'
+                                  : 'Trending now',
+                              onColour: (color) => _glow.value = color,
+                              onPlay: _play,
+                            ),
+                    ),
                   ),
                 ),
-            ],
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 72 + MediaQuery.paddingOf(context).bottom,
-                child: _controller.isLoadingMore
-                    ? const Align(
-                        alignment: Alignment.topCenter,
-                        child: Padding(
-                          padding: EdgeInsets.only(top: 20),
-                          child: SizedBox.square(
-                            dimension: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
+              SliverToBoxAdapter(
+                child: Observer(builder: (context) {
+                  final history =
+                      widget.historyController.histories.take(12).toList();
+                  if (history.isEmpty) return const SizedBox.shrink();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const RowHeading('Continue Watching'),
+                      SizedBox(
+                        height: 168,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: AppDesign.rowInsets(context),
+                          itemCount: history.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(width: AppDesign.posterSpacing),
+                          itemBuilder: (_, index) => ContinueCard(
+                            history: history[index],
+                            onTap: () => _resume(history[index]),
                           ),
                         ),
-                      )
-                    : null,
+                      ),
+                    ],
+                  );
+                }),
               ),
-            ),
-          ],
-        );
-      }),
+              SliverList.builder(
+                itemCount: rows.length,
+                itemBuilder: (_, index) => _Row(
+                  key: ObjectKey(rows[index]),
+                  row: rows[index],
+                  controller: _controller,
+                  onOpen: () => _openRow(rows[index]),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SizedBox(height: 28 + media.padding.bottom),
+              ),
+            ],
+          );
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              // The card's colour, stretching with the page when pulled down.
+              ValueListenableBuilder(
+                valueListenable: _glow,
+                builder: (context, glow, _) => _Glow(
+                  color: glow,
+                  scrolled: _scrolled,
+                  // On a light page it ends with the card, before any headings.
+                  height: safeTop +
+                      108 +
+                      cardHeight +
+                      (Theme.of(context).brightness == Brightness.dark
+                          ? 300
+                          : 0),
+                ),
+              ),
+              Positioned.fill(
+                child: ValueListenableBuilder(
+                  valueListenable: _scrolled,
+                  builder: (context, offset, child) => EdgeBlur(
+                    top: safeTop + 26,
+                    topOpacity: AlwaysStoppedAnimation(
+                        (offset / 40).clamp(0.0, 1.0).toDouble()),
+                    color: Color.lerp(
+                      Color.lerp(_glow.value, Colors.black, 0.35),
+                      Theme.of(context).scaffoldBackgroundColor,
+                      (offset / (cardHeight + 200)).clamp(0.0, 1.0),
+                    ),
+                    child: child!,
+                  ),
+                  child: scroll,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    // Lets a tap on the clock scroll back to the top.
+    return PrimaryScrollController(
+      controller: _scroll,
+      automaticallyInheritForPlatforms: const {},
+      child: page,
     );
   }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading(this.title);
+class _Glow extends StatelessWidget {
+  const _Glow({
+    required this.color,
+    required this.scrolled,
+    required this.height,
+  });
 
-  final String title;
+  final Color color;
+  final ValueNotifier<double> scrolled;
+  final double height;
 
   @override
-  Widget build(BuildContext context) => SliverPadding(
-        padding: AppDesign.rowInsets(context, top: 28, bottom: 12),
-        sliver: SliverToBoxAdapter(
-          child: Semantics(
-            header: true,
-            child: Text(title,
-                style: Theme.of(context).textTheme.headlineSmall),
-          ),
-        ),
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: scrolled,
+        builder: (context, offset, _) {
+          if (offset > height) return const SizedBox.shrink();
+          return Positioned(
+            top: -math.max(0.0, offset),
+            left: 0,
+            right: 0,
+            height: height + math.max(0.0, -offset),
+            child: TweenAnimationBuilder(
+              tween: ColorTween(end: color),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 600),
+              builder: (_, color, _) => DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      color!,
+                      Color.lerp(color, Colors.black, 0.3)!,
+                      Color.lerp(color, Colors.black, 0.6)!,
+                      color.withValues(alpha: 0),
+                    ],
+                    stops: const [0, 0.35, 0.7, 1],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       );
 }
 
-class _GenrePill extends StatelessWidget {
-  const _GenrePill(
-      {required this.label, required this.selected, required this.onTap});
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.news});
 
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
+  final EpisodeNews news;
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: Material(
-          color: selected ? Colors.white : const Color(0xFF1E1E1E),
-          shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Center(
-                child: Text(label,
-                    style: TextStyle(
-                        color: selected ? Colors.black : Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600)),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-/// A bare 2:3 poster with a hairline edge.
-class PosterCard extends StatelessWidget {
-  const PosterCard({super.key, required this.item});
-
-  final BangumiItem item;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: item.nameCn,
-        child: GestureDetector(
-          onTap: () => context.pushNamed('/info/', arguments: item),
-          child: Container(
-            foregroundDecoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppDesign.posterRadius),
-              border: Border.all(color: const Color(0x2EFFFFFF), width: 0.5),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppDesign.posterRadius),
-              child: LayoutBuilder(
-                builder: (_, box) => Hero(
-                  tag: item.id,
-                  flightShuttleBuilder: NetworkImgLayer.heroFlightShuttleBuilder,
-                  child: NetworkImgLayer(
-                    src: item.images['large'] ?? '',
-                    width: box.maxWidth,
-                    height: box.maxHeight,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-/// A wide card with the show's art, title and how far through it you are.
-class ContinueCard extends StatelessWidget {
-  const ContinueCard({super.key, required this.history, required this.onTap});
-
-  final History history;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final item = history.bangumiItem;
-    final banner = item.images['banner'] ?? '';
-    return SizedBox(
-      width: 268,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Stack(
-          fit: StackFit.expand,
+        padding: AppDesign.rowInsets(context).copyWith(right: 10),
+        child: Row(
           children: [
-            NetworkImgLayer(
-              src: banner.isEmpty ? item.images['large'] : banner,
-              width: 268,
-              height: 168,
+            const StarLogo(size: 42),
+            const Spacer(),
+            IconButton(
+              tooltip: 'Downloads',
+              onPressed: () => context.pushNamed('/settings/download/'),
+              icon: const SFIcon(SF.download, size: 27, color: Colors.white),
             ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Color(0xD9000000)],
-                  stops: [0.35, 1],
+            ListenableBuilder(
+              listenable: news,
+              builder: (context, _) => IconButton(
+                tooltip: news.hasNew ? 'New episodes' : 'Episode news',
+                onPressed: () => context.pushNamed('/discover/news'),
+                icon: Badge(
+                  isLabelVisible: news.hasNew,
+                  smallSize: 9,
+                  backgroundColor: const Color(0xFFFF453A),
+                  child:
+                      const SFIcon(SF.bell, size: 27, color: Colors.white),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TitleLogo(item: item, compact: true),
-                  const SizedBox(height: 6),
-                  Row(children: [
-                    const Icon(Icons.play_arrow_rounded,
-                        size: 18, color: Colors.white),
-                    const SizedBox(width: 4),
-                    Text('Episode ${history.lastWatchEpisode}',
-                        style: const TextStyle(
-                            color: Color(0xCCFFFFFF), fontSize: 13)),
-                  ]),
-                ],
-              ),
-            ),
-            Material(
-              type: MaterialType.transparency,
-              child: InkWell(onTap: onTap),
             ),
           ],
         ),
-      ),
+      );
+}
+
+class _Pills extends StatelessWidget {
+  const _Pills({
+    required this.kind,
+    required this.onSelected,
+    required this.onCategories,
+  });
+
+  final DiscoverKind kind;
+  final ValueChanged<DiscoverKind> onSelected;
+  final VoidCallback onCategories;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 38,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: AppDesign.rowInsets(context),
+          children: [
+            for (final (label, value) in const [
+              ('Series', DiscoverKind.series),
+              ('Films', DiscoverKind.films),
+              ('New & Hot', DiscoverKind.fresh),
+            ])
+              GenrePill(
+                label: label,
+                selected: value == kind,
+                onTap: () => onSelected(value),
+              ),
+            GenrePill(
+              label: 'Categories',
+              icon: SF.chevronDown,
+              selected: false,
+              onTap: onCategories,
+            ),
+          ],
+        ),
+      );
+}
+
+/// A row's name; with [onTap] it leads to the full list.
+class RowHeading extends StatelessWidget {
+  const RowHeading(this.title, {super.key, this.onTap});
+
+  final String title;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        button: onTap != null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Padding(
+            padding: AppDesign.rowInsets(context, top: 28, bottom: 12),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.headlineSmall),
+                ),
+                if (onTap != null) ...[
+                  const SizedBox(width: 6),
+                  const SFIcon(SF.chevronRight,
+                      size: 18, color: AppDesign.secondaryText),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+class _Row extends StatefulWidget {
+  const _Row({
+    super.key,
+    required this.row,
+    required this.controller,
+    required this.onOpen,
+  });
+
+  final DiscoverRow row;
+  final DiscoverController controller;
+  final VoidCallback onOpen;
+
+  @override
+  State<_Row> createState() => _RowState();
+}
+
+class _RowState extends State<_Row> {
+  static const _width = 122.0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.ensure(widget.row);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final row = widget.row;
+    final shows = widget.controller.showsOf(row);
+    final all = shows.items;
+    if (all != null && all.isEmpty) return const SizedBox.shrink();
+    final items = row.ranked ? all?.take(10).toList() : all;
+    final height =
+        PosterTile.heightFor(context, _width, showTitle: !row.ranked);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RowHeading(row.title, onTap: widget.onOpen),
+        SizedBox(
+          height: height,
+          child: items == null && shows.failed
+              ? Center(
+                  child: TextButton.icon(
+                    onPressed: () => widget.controller.retry(row),
+                    icon: const SFIcon(SF.refresh, size: 18),
+                    label: const Text('Try again'),
+                  ),
+                )
+              : ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: AppDesign.rowInsets(context),
+                  itemCount: items?.length ?? 6,
+                  separatorBuilder: (_, _) => SizedBox(
+                      width: row.ranked ? 4 : AppDesign.posterSpacing),
+                  itemBuilder: (_, index) => items == null
+                      ? const Align(
+                          alignment: Alignment.topCenter,
+                          child: SizedBox(
+                            width: _width,
+                            height: _width * 1.5,
+                            child: _Skeleton(radius: AppDesign.posterRadius),
+                          ),
+                        )
+                      : row.ranked
+                          ? _RankedPoster(
+                              place: index + 1,
+                              item: items[index],
+                              width: _width,
+                            )
+                          : PosterTile(item: items[index], width: _width),
+                ),
+        ),
+      ],
     );
   }
 }
 
-/// Full-width artwork that fades into the black page, one title at a time.
-class HeroCarousel extends StatefulWidget {
-  const HeroCarousel({super.key, required this.items});
+/// A poster with its place in the chart tucked behind its left edge.
+class _RankedPoster extends StatelessWidget {
+  const _RankedPoster({
+    required this.place,
+    required this.item,
+    required this.width,
+  });
 
-  final List<BangumiItem> items;
-
-  @override
-  State<HeroCarousel> createState() => _HeroCarouselState();
-}
-
-class _HeroCarouselState extends State<HeroCarousel> {
-  final _pages = PageController();
-  Timer? _timer;
-  int _index = 0;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _restart();
-  }
-
-  void _restart() {
-    _timer?.cancel();
-    if (MediaQuery.disableAnimationsOf(context) ||
-        RouteVisibility.isCoveredOf(context)) {
-      return;
-    }
-    _timer = Timer.periodic(const Duration(seconds: 7), (_) {
-      if (!_pages.hasClients) return;
-      _pages.animateToPage(
-        (_index + 1) % widget.items.length,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOutCubic,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _pages.dispose();
-    super.dispose();
-  }
+  final int place;
+  final BangumiItem item;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
+    final digits = place == 10 ? 106.0 : 62.0;
+    TextStyle style(Paint paint) => TextStyle(
+          fontFamily: AppleFont.display,
+          fontSize: 148,
+          height: 1,
+          letterSpacing: -14,
+          fontWeight: FontWeight.w900,
+          foreground: paint,
+        );
     return SizedBox(
-      height: AppDesign.heroHeight(size.height),
+      width: width + digits,
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          PageView.builder(
-            controller: _pages,
-            itemCount: widget.items.length,
-            onPageChanged: (index) {
-              setState(() => _index = index);
-              _restart();
-            },
-            itemBuilder: (_, index) => _HeroPage(item: widget.items[index]),
-          ),
           Positioned(
             left: 0,
-            right: 0,
-            bottom: 8,
+            bottom: -10,
             child: ExcludeSemantics(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < widget.items.length; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i == _index
-                            ? Colors.white
-                            : const Color(0x59FFFFFF),
-                      ),
+              child: MediaQuery.withNoTextScaling(
+                child: Stack(
+                  children: [
+                    Text(
+                      '$place',
+                      style: style(Paint()
+                        ..style = PaintingStyle.stroke
+                        ..strokeWidth = 5
+                        ..strokeJoin = StrokeJoin.round
+                        ..color = const Color(0xFF8E8E93)),
                     ),
-                ],
+                    Text('$place',
+                        style: style(Paint()..color = const Color(0xFF0B0B0C))),
+                  ],
+                ),
               ),
+            ),
+          ),
+          Positioned(
+            right: 0,
+            top: 0,
+            child: Semantics(
+              label: 'Number $place',
+              child: PosterTile(item: item, width: width, showTitle: false),
             ),
           ),
         ],
@@ -467,86 +596,17 @@ class _HeroCarouselState extends State<HeroCarousel> {
   }
 }
 
-class _HeroPage extends StatelessWidget {
-  const _HeroPage({required this.item});
+class _Skeleton extends StatelessWidget {
+  const _Skeleton({required this.radius});
 
-  final BangumiItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    void open() => context.pushNamed('/info/', arguments: item);
-    return GestureDetector(
-      onTap: open,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final wide = box.maxWidth > box.maxHeight * 1.2;
-          final banner = item.images['banner'] ?? '';
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              ArtworkFade(
-                child: NetworkImgLayer(
-                  src:
-                      wide && banner.isNotEmpty ? banner : item.images['large'],
-                  width: box.maxWidth,
-                  height: box.maxHeight,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TitleLogo(item: item),
-                    if (item.metaTags.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(item.metaTags.take(3).join('  ·  '),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              color: Color(0xB3FFFFFF), fontSize: 14)),
-                    ],
-                    const SizedBox(height: 18),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        PlayPill(onPressed: open),
-                        const SizedBox(width: 12),
-                        CollectButton.glass(bangumiItem: item, size: 50),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// Melts the bottom of the artwork into the page.
-class ArtworkFade extends StatelessWidget {
-  const ArtworkFade({super.key, required this.child});
-
-  final Widget child;
+  final double radius;
 
   @override
-  Widget build(BuildContext context) => ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (bounds) => const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xE6FFFFFF),
-            Colors.white,
-            Colors.white,
-            Color(0xB8FFFFFF),
-            Color(0x4DFFFFFF),
-            Color(0x00FFFFFF),
-          ],
-          stops: [0, 0.14, 0.42, 0.6, 0.78, 0.9],
-        ).createShader(bounds),
-        child: child,
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0x14FFFFFF),
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        child: const SizedBox.expand(),
       );
 }

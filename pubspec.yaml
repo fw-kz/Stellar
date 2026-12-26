@@ -1,7 +1,7 @@
 name: kazumi
 description: "An iPhone app for anime from community sources, with live upscaling."
 publish_to: "none"
-version: 2.5.1+20501
+version: 0.8.0+800
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -110,3 +110,5 @@ flutter:
     - licenses/ech_http/
   shaders:
     - shaders/liquid_glass.frag
+    - shaders/edge_blur.frag
+    - shaders/colour.frag

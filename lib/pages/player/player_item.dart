@@ -1,13 +1,11 @@
 import 'dart:async';
+import 'package:kazumi/bean/widget/coloured.dart';
 import 'package:kazumi/pages/player/player_item_panel.dart';
 import 'package:kazumi/pages/player/player_keyboard_shortcuts.dart';
-import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
-import 'package:kazumi/pages/player/super_resolution_dialog.dart';
 import 'package:kazumi/pages/player/player_panel_hold.dart';
 import 'package:kazumi/pages/player/player_gesture_detector.dart';
 import 'package:kazumi/pages/player/player_screenshot_feedback_overlay.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
-import 'package:kazumi/pages/player/syncplay_sheet.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/sync/webdav.dart';
@@ -17,7 +15,6 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
-import 'package:kazumi/pages/player/video_details_sheet.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/services/storage/storage.dart';
@@ -32,24 +29,22 @@ class PlayerItem extends StatefulWidget {
     required this.playerController,
     required this.videoPageController,
     required this.fillsWindow,
-    this.onToggleSidePanel,
+    required this.openPane,
     required this.changeEpisode,
     required this.onBackPressed,
     required this.keyboardFocus,
-    required this.pauseForTimedShutdown,
     this.disableAnimations = false,
   });
 
   final PlayerController playerController;
   final VideoPageController videoPageController;
   final bool fillsWindow;
-  final VoidCallback? onToggleSidePanel;
+  final ValueChanged<PlayerPane> openPane;
   final Future<void> Function(int episode, {int currentRoad, int offset})
       changeEpisode;
   final VoidCallback onBackPressed;
   final FocusNode keyboardFocus;
   final bool disableAnimations;
-  final VoidCallback pauseForTimedShutdown;
 
   @override
   State<PlayerItem> createState() => _PlayerItemState();
@@ -93,6 +88,7 @@ class _PlayerItemState extends State<PlayerItem>
   double lastPlayerSpeed = 1.0;
   late double longPressPlaySpeed;
   late mobx.ReactionDisposer _fullscreenListener;
+  late mobx.ReactionDisposer _paneListener;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) async {
@@ -432,7 +428,8 @@ class _PlayerItemState extends State<PlayerItem>
         return;
       }
       final result = await SaverGallery.saveImage(
-        screenshot,
+        // As it is on the screen.
+        await Coloured.paint(screenshot, playerController.panel.colour),
         fileName: DateTime.timestamp().millisecondsSinceEpoch.toString(),
         extension: 'png',
         skipIfExists: false,
@@ -454,22 +451,6 @@ class _PlayerItemState extends State<PlayerItem>
     _screenshotFeedbackController.forward(from: 0);
   }
 
-  Future<void> showSuperResolutionDialog() async {
-    if (!mounted) return;
-
-    final mode = await KazumiDialog.show<SuperResolutionMode>(
-      builder: (context) => SuperResolutionDialog(
-        mode: playerController.playback.superResolutionMode,
-      ),
-    );
-    if (mode == null || !mounted) return;
-    await GStorage.putSetting<int>(
-      SettingsKeys.defaultSuperResolutionMode,
-      mode.storageValue,
-    );
-    await playerController.setShader(mode);
-  }
-
   void handleFullscreen() {
     unawaited(videoPageController.fullscreen.toggle());
   }
@@ -477,8 +458,20 @@ class _PlayerItemState extends State<PlayerItem>
   bool get _canHidePlayerPanel =>
       playerController.panel.canHidePlayerPanel && _playerPanelHolds.isEmpty;
 
+  /// The controls make room for a pane and come back after it.
+  void _handlePaneChange(bool isOpen) {
+    if (isOpen) {
+      _hideControls();
+    } else {
+      showVideoController();
+      widget.keyboardFocus.requestFocus();
+    }
+  }
+
   void showVideoController({bool restartHideTimer = true}) {
-    if (!_panelVisibilityController.isForwardOrCompleted) {
+    if (widget.disableAnimations) {
+      _panelVisibilityController.value = 1;
+    } else if (!_panelVisibilityController.isForwardOrCompleted) {
       _panelVisibilityController.forward();
     }
     playerController.panel.showVideoController = true;
@@ -488,10 +481,15 @@ class _PlayerItemState extends State<PlayerItem>
   }
 
   void hideVideoController() {
-    if (!_canHidePlayerPanel) {
-      return;
+    if (_canHidePlayerPanel) _hideControls();
+  }
+
+  void _hideControls() {
+    if (widget.disableAnimations) {
+      _panelVisibilityController.value = 0;
+    } else {
+      _panelVisibilityController.reverse();
     }
-    _panelVisibilityController.reverse();
     _cancelHideTimer();
     playerController.panel.showVideoController = false;
   }
@@ -662,18 +660,6 @@ class _PlayerItemState extends State<PlayerItem>
     });
   }
 
-  void showVideoInfo() {
-    showVideoDetailsSheet(context, playerController: playerController);
-  }
-
-  void showSyncPlayPanel() {
-    showSyncPlaySheet(
-      context,
-      playerController: playerController,
-      changeEpisode: widget.changeEpisode,
-    );
-  }
-
   @override
   void initState() {
     super.initState();
@@ -684,6 +670,10 @@ class _PlayerItemState extends State<PlayerItem>
       (_) {
         _handleFullscreenChange();
       },
+    );
+    _paneListener = mobx.reaction<bool>(
+      (_) => playerController.panel.pane != null,
+      _handlePaneChange,
     );
     WidgetsBinding.instance.addObserver(this);
     _panelVisibilityController = AnimationController(
@@ -710,13 +700,19 @@ class _PlayerItemState extends State<PlayerItem>
         GStorage.getSetting(SettingsKeys.defaultShortcutForwardPlaySpeed);
     unawaited(_bindAudioService());
     playerTimer = getPlayerTimer();
-    showVideoController();
+    // A pane may be open since before the video was there.
+    if (playerController.panel.pane == null) {
+      showVideoController();
+    } else {
+      _hideControls();
+    }
   }
 
   @override
   void dispose() {
     // The route-scoped PlayerController owns playback disposal.
     _fullscreenListener();
+    _paneListener();
     WidgetsBinding.instance.removeObserver(this);
     playerController.seeking.invalidateInteractiveSeek();
     playerTimer?.cancel();
@@ -809,32 +805,24 @@ class _PlayerItemState extends State<PlayerItem>
                       ),
                     ),
                     PlayerItemPanel(
-                            fillsWindow: widget.fillsWindow,
-                            playerController: playerController,
-                            videoPageController: videoPageController,
-                            onBackPressed: widget.onBackPressed,
-                            setPlaybackSpeed: setPlaybackSpeed,
-                            onToggleSidePanel: widget.onToggleSidePanel,
-                            handleFullscreen: handleFullscreen,
-                            handleProgressBarDragStart:
-                                handleProgressBarDragStart,
-                            handleProgressBarDragEnd: handleProgressBarDragEnd,
-                            showSuperResolutionDialog:
-                                showSuperResolutionDialog,
-                            onNextEpisode: () => handlePreNextEpisode('next'),
-                            panelVisibilityController:
-                                _panelVisibilityController,
-                            keyboardFocus: widget.keyboardFocus,
-                            acquirePlayerPanelHold: acquirePlayerPanelHold,
-                            onMenuVisibilityChanged:
-                                _handlePlayerMenuVisibilityChanged,
-                            showVideoInfo: showVideoInfo,
-                            showSyncPlayPanel: showSyncPlayPanel,
-                            pauseForTimedShutdown: widget.pauseForTimedShutdown,
-                            disableAnimations: widget.disableAnimations,
-                            handleScreenShot: handleScreenshot,
-                            skipOP: skipOP,
-                          ),
+                      fillsWindow: widget.fillsWindow,
+                      playerController: playerController,
+                      videoPageController: videoPageController,
+                      onBackPressed: widget.onBackPressed,
+                      openPane: widget.openPane,
+                      handleFullscreen: handleFullscreen,
+                      handleScreenShot: handleScreenshot,
+                      handleProgressBarDragStart: handleProgressBarDragStart,
+                      handleProgressBarDragEnd: handleProgressBarDragEnd,
+                      onNextEpisode: () => handlePreNextEpisode('next'),
+                      panelVisibilityController: _panelVisibilityController,
+                      keyboardFocus: widget.keyboardFocus,
+                      acquirePlayerPanelHold: acquirePlayerPanelHold,
+                      onMenuVisibilityChanged:
+                          _handlePlayerMenuVisibilityChanged,
+                      disableAnimations: widget.disableAnimations,
+                      skipOP: skipOP,
+                    ),
                     Positioned.fill(
                       left: 16,
                       top: 25,

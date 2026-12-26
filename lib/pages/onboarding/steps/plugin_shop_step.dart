@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/pages/onboarding/onboarding_step_layout.dart';
 import 'package:kazumi/pages/plugin_editor/plugin_catalog_view.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class PluginShopStep extends StatelessWidget {
   const PluginShopStep({
@@ -16,11 +17,10 @@ class PluginShopStep extends StatelessWidget {
         controller: controller,
         builder: (context, slivers) => OnboardingStepLayout.slivers(
           leading: const OnboardingStepIcon(
-            icon: Icons.extension_rounded,
-            shape: OnboardingIconShape.flower,
+            icon: SF.puzzle,
           ),
           title: 'Add community sources',
-          subtitle: 'Stellar comes with no sources. Add ones you trust, for content you have the right to watch.',
+          subtitle: 'Starumi comes with no sources. Add ones you trust, for content you have the right to watch.',
           slivers: slivers,
         ),
       );

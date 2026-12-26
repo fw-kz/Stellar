@@ -13,6 +13,7 @@ import 'package:kazumi/plugins/api_rule_config.dart';
 import 'package:kazumi/plugins/plugins.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/utils/theme.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 const _h8 = SizedBox(height: 8.0);
 const _h12 = SizedBox(height: 12.0);
@@ -150,35 +151,43 @@ class _PluginTestPageState extends State<PluginTestPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Test source'),
       actions: [
         IconButton(
           onPressed: _resetState,
-          icon: const Icon(Icons.restart_alt_rounded),
+          icon: const SFIcon(SF.reset),
           tooltip: 'Reset test',
         ),
         const SizedBox(width: 8),
       ],
-      body: SafeArea(
+      body: Builder(
+        builder: (context) => SafeArea(
         top: false,
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: EdgeInsets.fromLTRB(
+              16,
+              8 + MediaQuery.paddingOf(context).top,
+              16,
+              32 + MediaQuery.paddingOf(context).bottom),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 900),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  RulePageIntro(
-                    title: plugin.name,
-                    description: RuleModeText.summary(
-                      host: Uri.tryParse(plugin.baseUrl)?.host,
-                      searchMode: plugin.searchMode,
-                      chapterMode: plugin.chapterMode,
-                    ),
-                    icon: Icons.science_outlined,
+                  LargeTitleHeading(
+                    inset: 4,
+                    subtitle: [
+                      plugin.name,
+                      RuleModeText.summary(
+                        host: Uri.tryParse(plugin.baseUrl)?.host,
+                        searchMode: plugin.searchMode,
+                        chapterMode: plugin.chapterMode,
+                      ),
+                    ].join(' · '),
                   ),
-                  const SizedBox(height: 20),
                   RuleSection(
                     title: 'Try searching for a title',
                     description: 'The episode test uses the first search result.',
@@ -193,9 +202,9 @@ class _PluginTestPageState extends State<PluginTestPage> {
                             style: FilledButton.styleFrom(
                                 minimumSize: const Size(132, 48)),
                             onPressed: isTesting ? _resetState : _startTest,
-                            icon: Icon(isTesting
-                                ? Icons.stop_rounded
-                                : Icons.play_arrow_rounded),
+                            icon: SFIcon(isTesting
+                                ? SF.stop
+                                : SF.play),
                             label: Text(isTesting ? 'Stop test' : 'Start test'),
                           ),
                         ),
@@ -243,6 +252,7 @@ class _PluginTestPageState extends State<PluginTestPage> {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -289,9 +299,9 @@ class _PluginTestPageState extends State<PluginTestPage> {
               borderRadius: BorderRadius.circular(completed ? 20 : 12)),
           child: Center(
               child: completed
-                  ? Icon(Icons.check_rounded, color: foreground)
+                  ? SFIcon(SF.check, color: foreground)
                   : failed
-                      ? Icon(Icons.error_outline_rounded, color: foreground)
+                      ? SFIcon(SF.alert, color: foreground)
                       : Text('$number',
                           style: theme.textTheme.titleMedium
                               ?.copyWith(color: foreground))),
@@ -315,7 +325,7 @@ class _PluginTestPageState extends State<PluginTestPage> {
         decoration: ruleInputDecoration(context,
             label: 'Test title',
             hint: 'Enter a title',
-            prefix: const Icon(Icons.search_rounded)),
+            prefix: const SFIcon(SF.search)),
         enabled: !isTesting,
         textInputAction: TextInputAction.search,
         onSubmitted: (_) => _startTest(),
@@ -328,7 +338,7 @@ class _PluginTestPageState extends State<PluginTestPage> {
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.error_outline, color: theme.colorScheme.error, size: 20),
+          SFIcon(SF.alert, color: theme.colorScheme.error, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child:
@@ -407,7 +417,7 @@ class _PluginTestPageState extends State<PluginTestPage> {
                       }
                     }
                   },
-                  icon: const Icon(Icons.copy_rounded, size: 18)),
+                  icon: const SFIcon(SF.copy, size: 18)),
             ]),
           ),
           SizedBox(
@@ -478,7 +488,7 @@ class _PluginTestPageState extends State<PluginTestPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(Icons.warning_amber_outlined,
+            SFIcon(SF.warning,
                 color: theme.colorScheme.error, size: 20),
             const SizedBox(width: 8.0),
             Expanded(
@@ -527,8 +537,8 @@ class _PluginTestPageState extends State<PluginTestPage> {
               ),
               IconButton(
                 onPressed: isTesting ? null : () => _toggleFragment(i),
-                icon: Icon(
-                  isShowingFragment ? Icons.keyboard_arrow_up : Icons.code,
+                icon: SFIcon(
+                  isShowingFragment ? SF.chevronUp : SF.code,
                   size: 18,
                   color: theme.colorScheme.primary,
                 ),

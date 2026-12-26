@@ -1,9 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/utils/show_palette.dart';
 
 /// Shared measurements for the black, poster-led look.
 abstract final class AppDesign {
-  static const surface = Color(0xFF131313);
+  static const surface = Color(0xFF1C1C1E);
+  static const divider = Color(0xFF38383A);
+  static const secondaryText = Color(0xFF98989F);
   static const skeleton = Color(0xFF212121);
   static const posterSpacing = 12.0;
   static const posterRadius = 12.0;
@@ -19,6 +25,9 @@ abstract final class AppDesign {
     return EdgeInsets.fromLTRB(
         pageInset + safe.left, top, pageInset + safe.right, bottom);
   }
+
+  /// How wide the big card on Discover is.
+  static double featuredWidth(double screen) => math.min(screen - 32, 520);
 
   /// Leaves the next row peeking in, also on a phone held sideways.
   static double heroHeight(double screen) =>
@@ -39,14 +48,49 @@ abstract final class AppleFont {
   static String forSize(double size) => size < 20 ? text : display;
 }
 
-/// Pure black with neutral greys. The accent is white unless a colour has been
-/// chosen in Settings → Appearance.
-ThemeData oledDarkTheme(ThemeData base) {
-  final custom = GStorage.getSetting(SettingsKeys.themeColor) != 'default';
-  final accent = custom ? base.colorScheme.primary : Colors.white;
+/// The accent chosen in Settings → Appearance, or null for the clear default.
+Color? chosenAccent() {
+  final stored = GStorage.getSetting(SettingsKeys.themeColor);
+  final value = int.tryParse(stored, radix: 16);
+  return value == null ? null : Color(value);
+}
+
+/// Black or white, whichever reads better on [color].
+Color inkOn(Color color) =>
+    color.computeLuminance() > 0.36 ? Colors.black : Colors.white;
+
+ThemeData buildAppTheme(Brightness brightness) {
+  final accent = chosenAccent();
+  final base = ThemeData(
+    useMaterial3: true,
+    // Without an accent everything is black, white and grey.
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: accent ?? Colors.grey,
+      brightness: brightness,
+      dynamicSchemeVariant: accent == null
+          ? DynamicSchemeVariant.monochrome
+          : DynamicSchemeVariant.tonalSpot,
+    ),
+    progressIndicatorTheme: progressIndicatorTheme2024,
+    sliderTheme: sliderTheme2024,
+  );
+  if (brightness == Brightness.dark &&
+      GStorage.getSetting(SettingsKeys.oledEnhance)) {
+    return oledDarkTheme(base, accent);
+  }
+  if (accent == null) return base;
+  return base.copyWith(
+    colorScheme: base.colorScheme
+        .copyWith(primary: accent, onPrimary: inkOn(accent)),
+  );
+}
+
+/// Pure black with neutral greys. The accent is white unless one is chosen.
+ThemeData oledDarkTheme(ThemeData base, [Color? chosen]) {
+  final accent = chosen ?? Colors.white;
   final scheme = base.colorScheme.copyWith(
     primary: accent,
-    onPrimary: Colors.black,
+    onPrimary: inkOn(accent),
     primaryContainer: const Color(0xFF2A2A2A),
     onPrimaryContainer: Colors.white,
     secondary: const Color(0xFFD0D0D0),
@@ -79,6 +123,60 @@ ThemeData oledDarkTheme(ThemeData base) {
       backgroundColor: Colors.black,
       surfaceTintColor: Colors.transparent,
     ),
+  );
+}
+
+/// [base] in the colours of a show's cover, always dark.
+ThemeData showTheme(ThemeData base, ShowPalette palette) {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: palette.glow,
+    brightness: Brightness.dark,
+  ).copyWith(
+    primary: palette.accent,
+    onPrimary: Colors.black,
+    secondaryContainer: palette.surface,
+    onSecondaryContainer: Colors.white,
+    surface: palette.background,
+    onSurface: Colors.white,
+    onSurfaceVariant: const Color(0xB3FFFFFF),
+    surfaceTint: Colors.transparent,
+    surfaceContainerLowest: palette.background,
+    surfaceContainerLow: palette.surface,
+    surfaceContainer: palette.surface,
+    surfaceContainerHigh: palette.surface,
+    surfaceContainerHighest: palette.surface,
+    outlineVariant: const Color(0x26FFFFFF),
+  );
+  final themed = ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: palette.background,
+    canvasColor: palette.background,
+    platform: base.platform,
+    progressIndicatorTheme: base.progressIndicatorTheme,
+    sliderTheme: base.sliderTheme,
+  );
+  return withAppleType(themed);
+}
+
+/// Short messages sit clear of the soft edge above the tab bar. On dark pages
+/// they are a lighter shade of the page instead of Material's white box.
+SnackBarThemeData _toastTheme(ColorScheme scheme, TextTheme text) {
+  const shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(18)));
+  const inset = EdgeInsets.fromLTRB(16, 5, 16, 34);
+  if (scheme.brightness == Brightness.light) {
+    return const SnackBarThemeData(
+        shape: shape, elevation: 0, insetPadding: inset);
+  }
+  return SnackBarThemeData(
+    shape: shape,
+    elevation: 0,
+    insetPadding: inset,
+    backgroundColor: Color.alphaBlend(
+        const Color(0x26FFFFFF), scheme.surfaceContainerHigh),
+    contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
+    actionTextColor: scheme.primary,
   );
 }
 
@@ -117,10 +215,15 @@ ThemeData withAppleType(ThemeData base) {
     labelLarge: style(t.labelLarge, 15, 20, -0.23, semibold),
     labelMedium: style(t.labelMedium, 13, 18, -0.08, FontWeight.w500),
     labelSmall: style(t.labelSmall, 11, 13, 0.06, FontWeight.w500),
+  ).apply(
+    // The base text colours carry a hint of the seed colour.
+    bodyColor: base.colorScheme.onSurface,
+    displayColor: base.colorScheme.onSurface,
   );
   return base.copyWith(
     textTheme: text,
     primaryTextTheme: base.primaryTextTheme.apply(fontFamily: AppleFont.text),
+    snackBarTheme: _toastTheme(base.colorScheme, text),
     menuTheme: const MenuThemeData(
       style: MenuStyle(
         shape: WidgetStatePropertyAll(RoundedRectangleBorder(

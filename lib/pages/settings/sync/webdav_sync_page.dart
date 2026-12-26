@@ -8,6 +8,7 @@ import 'package:kazumi/pages/settings/sync/sync_settings_widgets.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/sync/webdav.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class WebDavSyncPage extends StatefulWidget {
   const WebDavSyncPage({super.key});
@@ -79,12 +80,13 @@ class _WebDavSyncPageState extends State<WebDavSyncPage> {
     return PopScope(
       canPop: !_busy,
       child: SettingsDetailScaffold(
+        large: true,
         title: const Text('Sync devices'),
         body: SyncPageBody(
           maxWidth: 720,
           children: [
             const SyncPageIntro(
-              icon: Icons.devices_rounded,
+              icon: SF.devices,
               title: 'WebDAV',
               description: 'Use your own cloud storage to sync your history and library.',
             ),
@@ -92,17 +94,17 @@ class _WebDavSyncPageState extends State<WebDavSyncPage> {
               margin: EdgeInsets.zero,
               tiles: [
                 SettingsTile(
-                  leading: Icons.dns_rounded,
+                  leading: SF.server,
                   title: Text(configured ? 'Sync server' : 'Connect your cloud storage'),
                   description: Text(configured
                       ? (host == null || host.isEmpty ? 'Server address saved' : host)
                       : 'Needs storage or a server that supports WebDAV'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const SFIcon(SF.chevronRight),
                   enabled: !_busy,
                   onPressed: (_) => _configure(),
                 ),
                 SettingsTile.switchTile(
-                  leading: Icons.cloud_sync_rounded,
+                  leading: SF.cloud,
                   title: const Text('Use WebDAV'),
                   description: configured ? null : const Text('Set up a server first'),
                   initialValue: enabled,
@@ -116,7 +118,7 @@ class _WebDavSyncPageState extends State<WebDavSyncPage> {
               margin: EdgeInsets.zero,
               tiles: [
                 SettingsTile.switchTile(
-                  leading: Icons.history_rounded,
+                  leading: SF.history,
                   title: const Text('History'),
                   description: const Text('Sync your progress and history automatically'),
                   initialValue: history,
@@ -128,7 +130,7 @@ class _WebDavSyncPageState extends State<WebDavSyncPage> {
                   },
                 ),
                 SettingsTile.switchTile(
-                  leading: Icons.favorite_rounded,
+                  leading: SF.heartFill,
                   title: const Text('Library'),
                   description: const Text('Sync every category from the Library page'),
                   initialValue: collect,
@@ -144,7 +146,7 @@ class _WebDavSyncPageState extends State<WebDavSyncPage> {
             StateActionButton(
               onPressed: enabled && !_busy ? _syncHistory : null,
               text: _busy ? 'Please wait…' : 'Sync history now',
-              icon: Icons.sync_rounded,
+              icon: SF.sync,
             ),
             if (_message != null)
               SyncFeedback(message: _message!, error: _failed, busy: _busy),

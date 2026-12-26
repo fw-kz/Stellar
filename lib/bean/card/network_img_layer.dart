@@ -23,6 +23,8 @@ class NetworkImgLayer extends StatefulWidget {
     this.color,
     this.colorBlendMode,
     this.borderRadius,
+    this.preview,
+    this.placeholder,
   });
 
   final String? src;
@@ -38,29 +40,12 @@ class NetworkImgLayer extends StatefulWidget {
   final BlendMode? colorBlendMode;
   final BorderRadius? borderRadius;
 
-  static Widget heroFlightShuttleBuilder(
-    BuildContext flightContext,
-    Animation<double> animation,
-    HeroFlightDirection flightDirection,
-    BuildContext fromHeroContext,
-    BuildContext toHeroContext,
-  ) {
-    final fromHero = fromHeroContext.widget as Hero;
-    final toHero = toHeroContext.widget as Hero;
-    final heroContext = flightDirection == HeroFlightDirection.push
-        ? fromHeroContext
-        : toHeroContext;
-    final hero =
-        flightDirection == HeroFlightDirection.push ? fromHero : toHero;
+  /// The size this picture was already shown at. That copy is ready at once,
+  /// so it stands in until the one for this size is too.
+  final Size? preview;
 
-    return InheritedTheme.captureAll(
-      heroContext,
-      Material(
-        type: MaterialType.transparency,
-        child: hero.child,
-      ),
-    );
-  }
+  /// Shown until the picture is there, in place of the usual grey.
+  final Widget? placeholder;
 
   @override
   State<NetworkImgLayer> createState() => _NetworkImgLayerState();
@@ -110,37 +95,48 @@ class _NetworkImgLayerState extends State<NetworkImgLayer> {
       return _placeholder(context);
     }
 
-    final (memCacheWidth, memCacheHeight) =
-        _resolveDecodeSize(_cacheSize(context));
+    final decodeSize =
+        _resolveDecodeSize(_cacheSize(context, widget.width, widget.height));
     return ClipRRect(
       clipBehavior: Clip.antiAlias,
       borderRadius: _borderRadius,
-      child: CachedNetworkImage(
-        imageUrl: imageUrl,
-        width: widget.width,
-        height: widget.height,
-        memCacheWidth: memCacheWidth,
-        memCacheHeight: memCacheHeight,
-        fit: widget.fit,
-        fadeOutDuration:
-            widget.fadeOutDuration ?? const Duration(milliseconds: 120),
-        fadeInDuration:
-            widget.fadeInDuration ?? const Duration(milliseconds: 120),
-        filterQuality: widget.filterQuality,
-        color: widget.color,
-        colorBlendMode: widget.colorBlendMode,
-        errorListener: (e) {
-          KazumiLogger().w("NetworkImage: network image load error", error: e);
+      child: _picture(
+        decodeSize,
+        placeholder: switch (widget.preview) {
+          final shown? => _picture(
+              _cacheSize(context, shown.width, shown.height),
+              placeholder: _placeholder(context),
+            ),
+          null => _placeholder(context),
         },
-        errorWidget: (context, url, error) => _placeholder(context),
-        placeholder: (context, url) => _placeholder(context),
       ),
     );
   }
 
-  _DecodeSize _cacheSize(BuildContext context) {
-    final width = widget.width;
-    final height = widget.height;
+  Widget _picture(_DecodeSize decodeSize, {required Widget placeholder}) {
+    final fade =
+        widget.preview == null ? const Duration(milliseconds: 120) : Duration.zero;
+    return CachedNetworkImage(
+      imageUrl: widget.src!,
+      width: widget.width,
+      height: widget.height,
+      memCacheWidth: decodeSize.$1,
+      memCacheHeight: decodeSize.$2,
+      fit: widget.fit,
+      fadeOutDuration: widget.fadeOutDuration ?? fade,
+      fadeInDuration: widget.fadeInDuration ?? fade,
+      filterQuality: widget.filterQuality,
+      color: widget.color,
+      colorBlendMode: widget.colorBlendMode,
+      errorListener: (e) {
+        KazumiLogger().w("NetworkImage: network image load error", error: e);
+      },
+      errorWidget: (_, _, _) => placeholder,
+      placeholder: (_, _) => placeholder,
+    );
+  }
+
+  _DecodeSize _cacheSize(BuildContext context, double width, double height) {
     final cacheWidth = width.cacheSize(context);
     final cacheHeight = height.cacheSize(context);
     final aspectRatio = width / height;
@@ -184,6 +180,7 @@ class _NetworkImgLayerState extends State<NetworkImgLayer> {
       });
 
   Widget _placeholder(BuildContext context) {
+    if (widget.placeholder case final placeholder?) return placeholder;
     final width = widget.width;
     final height = widget.height;
     final type = widget.type;

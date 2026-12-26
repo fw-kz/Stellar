@@ -5,13 +5,14 @@ import 'package:kazumi/bean/widget/split_list_row.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/modules/bangumi/sync_priority.dart';
 import 'package:kazumi/modules/collect/collect_sync_plan.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 enum CollectSyncDestination { webDavSettings, bangumiSettings }
 
 enum CollectSyncStep {
-  webDav('WebDAV library', 'Merge this device and the cloud', Icons.cloud_sync_rounded),
-  bangumi('Bangumi status', 'Sync watch status', Icons.bookmarks_rounded),
-  upload('Upload to WebDAV', 'Upload the merged library', Icons.cloud_upload_rounded);
+  webDav('WebDAV library', 'Merge this device and the cloud', SF.cloud),
+  bangumi('Bangumi status', 'Sync watch status', SF.bookmarks),
+  upload('Upload to WebDAV', 'Upload the merged library', SF.cloudUpload);
 
   const CollectSyncStep(this._title, this._description, this._icon);
 
@@ -190,21 +191,15 @@ class _CollectSyncDialogState extends State<CollectSyncDialog> {
                     color: colors.primary,
                     semanticsLabel: 'Syncing library',
                   )
-                : StateIconBadge(
-                    key: ValueKey((_finished, failed)),
-                    icon: failed
-                        ? Icons.sync_problem_rounded
+                : StateIcon(
+                    failed
+                        ? SF.syncProblem
                         : _finished
-                            ? Icons.done_all_rounded
-                            : Icons.sync_rounded,
-                    size: 64,
-                    iconSize: 32,
-                    backgroundColor: failed
-                        ? colors.errorContainer
-                        : colors.primaryContainer,
-                    foregroundColor: failed
-                        ? colors.onErrorContainer
-                        : colors.onPrimaryContainer,
+                            ? SF.checkCircle
+                            : SF.sync,
+                    key: ValueKey((_finished, failed)),
+                    size: 40,
+                    color: failed ? colors.error : colors.onSurface,
                   ),
           ),
         ),
@@ -274,8 +269,8 @@ class _CollectSyncDialogState extends State<CollectSyncDialog> {
                         ? () => Navigator.of(context).pop()
                         : _start,
                     icon: _finished
-                        ? (failed ? Icons.refresh_rounded : Icons.check_rounded)
-                        : Icons.sync_rounded,
+                        ? (failed ? SF.refresh : SF.check)
+                        : SF.sync,
                     text: _finished ? (failed ? 'Sync again' : 'Done') : 'Start sync',
                   ),
               ],
@@ -290,12 +285,12 @@ class _CollectSyncDialogState extends State<CollectSyncDialog> {
       CollectSyncDestination.webDavSettings => (
           'WebDAV',
           'Set up a server to sync your library',
-          Icons.cloud_sync_rounded
+          SF.cloud
         ),
       CollectSyncDestination.bangumiSettings => (
           'Bangumi',
           'Connect an account to sync status',
-          Icons.bookmarks_rounded
+          SF.bookmarks
         ),
     };
     return SplitListRow(
@@ -304,10 +299,10 @@ class _CollectSyncDialogState extends State<CollectSyncDialog> {
       onTap: () => Navigator.of(context).pop(destination),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Icon(icon, color: colors.primary),
+        leading: SFIcon(icon, color: colors.primary),
         title: Text(title, style: theme.textTheme.titleSmall),
         subtitle: Text(description),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        trailing: const SFIcon(SF.chevronRight),
       ),
     );
   }
@@ -333,9 +328,9 @@ class _CollectSyncDialogState extends State<CollectSyncDialog> {
       _StepStatus.skipped => 'Skipped',
     };
     final icon = switch (state.status) {
-      _StepStatus.succeeded => Icons.check_circle_rounded,
-      _StepStatus.failed => Icons.error_outline_rounded,
-      _StepStatus.skipped => Icons.remove_circle_outline_rounded,
+      _StepStatus.succeeded => SF.checkFill,
+      _StepStatus.failed => SF.alert,
+      _StepStatus.skipped => SF.minusCircle,
       _ => state.step._icon,
     };
     return Semantics(
@@ -357,7 +352,7 @@ class _CollectSyncDialogState extends State<CollectSyncDialog> {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(icon, size: 24, color: foreground),
+                child: SFIcon(icon, size: 24, color: foreground),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -399,7 +394,7 @@ class _CollectSyncDialogState extends State<CollectSyncDialog> {
                         ),
                         onPressed: () =>
                             Navigator.of(context).pop(state.step._settings),
-                        icon: const Icon(Icons.settings_rounded, size: 18),
+                        icon: const SFIcon(SF.gear, size: 18),
                         label: const Text('Check settings'),
                       ),
                     ],

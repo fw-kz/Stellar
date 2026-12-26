@@ -19,6 +19,7 @@ import app_links
 
     func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
         GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+        StarumiNative.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
 
         let channel = FlutterMethodChannel(
             name: "com.predidit.kazumi/intent",

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/player/controller/player_models.dart';
 import 'package:kazumi/pages/player/controller/player_syncplay_controller.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
@@ -83,7 +84,7 @@ void main() {
       ),
     ));
 
-    final send = find.widgetWithIcon(IconButton, Icons.arrow_circle_up_rounded);
+    final send = find.widgetWithIcon(IconButton, SF.arrowUp);
     expect(tester.widget<IconButton>(send).onPressed, isNull);
     await tester.enterText(find.byType(TextField), '  Hello  ');
     await tester.pump();
@@ -102,7 +103,7 @@ void main() {
   test('a room carries messages both ways and shows our own only once',
       () async {
     Logger.level = Level.off;
-    final directory = await Directory.systemTemp.createTemp('stellar_chat_');
+    final directory = await Directory.systemTemp.createTemp('starumi_chat_');
     final originalPaths = PathProviderPlatform.instance;
     PathProviderPlatform.instance = _TestPaths(directory.path);
     Hive.init(directory.path);

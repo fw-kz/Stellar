@@ -4,10 +4,21 @@ import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/utils/theme.dart';
 
-/// Regular glass stays readable over anything, clear glass suits video, and a
-/// lens leaves what is under it sharp.
-enum GlassStyle { regular, clear, lens }
+/// Regular glass stays readable over anything, clear glass suits the controls
+/// on a video, a pane is darker for the rows of text on it, and a lens leaves
+/// what is under it sharp.
+enum GlassStyle {
+  regular,
+  clear,
+  pane,
+  lens;
+
+  /// White symbols and text on a video need dark glass in a light app too.
+  bool get _alwaysDark => this == clear || this == pane;
+}
 
 /// Which glass this device gets:
 ///
@@ -57,20 +68,29 @@ class Glass extends StatelessWidget {
       return LiquidGlassContainer(
         autoHideOnModal: false,
         config: LiquidGlassConfig(
-          effect: style == GlassStyle.regular
-              ? CNGlassEffect.regular
-              : CNGlassEffect.clear,
+          effect: switch (style) {
+            GlassStyle.regular || GlassStyle.pane => CNGlassEffect.regular,
+            GlassStyle.clear || GlassStyle.lens => CNGlassEffect.clear,
+          },
           shape: radius == null
               ? CNGlassEffectShape.capsule
               : CNGlassEffectShape.rect,
           cornerRadius: radius,
+          appearance: style._alwaysDark
+              ? CNGlassAppearance.dark
+              : CNGlassAppearance.adaptive,
           // Keeps white symbols readable over a bright picture.
-          tint: style == GlassStyle.clear ? const Color(0x40000000) : null,
+          tint: switch (style) {
+            GlassStyle.clear => const Color(0x40000000),
+            GlassStyle.pane => const Color(0x66000000),
+            _ => chosenAccent()?.withValues(alpha: 0.14),
+          },
         ),
         child: content,
       );
     }
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark =
+        style._alwaysDark || Theme.of(context).brightness == Brightness.dark;
     final program = GlassSupport._program;
     // Increase Contrast asks for solid surfaces.
     if (program == null || MediaQuery.highContrastOf(context)) {
@@ -117,7 +137,7 @@ class GlassIconButton extends StatelessWidget {
       return CNButton.icon(
         icon: CNSymbol(
           symbol,
-          size: size * 0.41,
+          size: size * SFIcon.buttonScale,
           weight: CNSymbolWeight.semibold,
         ),
         semanticLabel: label,
@@ -136,7 +156,7 @@ class GlassIconButton extends StatelessWidget {
       child: Glass(
         child: SizedBox.square(
           dimension: size,
-          child: Icon(
+          child: SFIcon(
             icon,
             size: size * 0.48,
             color: Theme.of(context).colorScheme.onSurface,
@@ -148,10 +168,29 @@ class GlassIconButton extends StatelessWidget {
 
   /// The back button used by every page.
   static Widget back(VoidCallback onPressed) => GlassIconButton(
-    icon: Icons.arrow_back_ios_new_rounded,
+    icon: SF.back,
     symbol: 'chevron.left',
     label: 'Back',
     onPressed: onPressed,
+  );
+}
+
+/// A drawing of a round glass button, for where the system's own can't be.
+class GlassStill extends StatelessWidget {
+  const GlassStill({super.key, required this.icon, required this.size});
+
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const ShapeDecoration(
+      color: Color(0x29FFFFFF),
+      shape: CircleBorder(
+        side: BorderSide(color: Color(0x1FFFFFFF), width: 0.5),
+      ),
+    ),
+    child: SFIcon.onButton(icon, size: size, color: Colors.white),
   );
 }
 
@@ -202,31 +241,33 @@ class _GlassPressState extends State<GlassPress> {
   );
 }
 
-/// The main Play action: solid white with black text.
+/// The main Play action: solid white, or the show's own light colour.
 class PlayPill extends StatelessWidget {
   const PlayPill({
     super.key,
     required this.onPressed,
     this.label = 'Play',
-    this.icon = Icons.play_arrow_rounded,
+    this.icon = SF.play,
+    this.color = Colors.white,
   });
 
   final VoidCallback onPressed;
   final String label;
   final IconData icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => FilledButton.icon(
     onPressed: onPressed,
     style: FilledButton.styleFrom(
-      backgroundColor: Colors.white,
-      foregroundColor: Colors.black,
+      backgroundColor: color,
+      foregroundColor: inkOn(color),
       minimumSize: const Size(132, 50),
       padding: const EdgeInsets.symmetric(horizontal: 26),
       shape: const StadiumBorder(),
       textStyle: Theme.of(context).textTheme.titleMedium,
     ),
-    icon: Icon(icon, size: 26),
+    icon: SFIcon(icon, size: 26),
     label: Text(label),
   );
 }
@@ -411,8 +452,11 @@ class _GlassLayer extends ContainerLayer {
       addChildrenToScene(builder);
       return;
     }
-    final clear = style != GlassStyle.regular;
-    final tint = dark ? 0.09 : 0.96;
+    final clear = style == GlassStyle.clear || style == GlassStyle.lens;
+    final tint = switch (style) {
+      GlassStyle.pane => 0.04,
+      _ => dark ? 0.09 : 0.96,
+    };
     final values = [
       screen.center.dx,
       screen.center.dy,
@@ -428,6 +472,7 @@ class _GlassLayer extends ContainerLayer {
       switch (style) {
         GlassStyle.regular => dark ? 0.42 : 0.55,
         GlassStyle.clear => 0.26,
+        GlassStyle.pane => 0.62,
         GlassStyle.lens => 0.0,
       },
       clear ? 1.1 : 1.5,

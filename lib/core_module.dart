@@ -3,6 +3,7 @@ import 'package:kazumi/pages/collect/collect_controller.dart';
 import 'package:kazumi/pages/download/download_controller.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/my/my_controller.dart';
+import 'package:kazumi/pages/popular/episode_news.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/repositories/collect_crud_repository.dart';
 import 'package:kazumi/repositories/collect_repository.dart';
@@ -39,6 +40,7 @@ final coreModule = createModule(
       ..addSingleton<PluginsController>(PluginsController.new)
       ..addSingleton<CollectController>(CollectController.new)
       ..addSingleton<HistoryController>(HistoryController.new)
+      ..addSingleton<EpisodeNews>(EpisodeNews.new)
       ..addSingleton<MyController>(MyController.new)
       ..addSingleton<DownloadController>(DownloadController.new);
   },

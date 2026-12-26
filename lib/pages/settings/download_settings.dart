@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class DownloadSettingsPage extends StatefulWidget {
   const DownloadSettingsPage({super.key});
@@ -28,16 +29,20 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Downloads'),
       body: SettingsList(
         sections: [
           SettingsSection(
             title: Text('Simultaneous downloads'),
+            bottomInfo: const Text(
+                'Parts are pieces of the same episode. Higher numbers can be '
+                'faster, but some servers limit you. Changes apply to new '
+                'downloads.'),
             tiles: [
               SettingsSliderTile(
-                leading: Icons.video_library_rounded,
+                leading: SF.videos,
                 title: Text('Episodes at once'),
-                description: Text('How many episodes download together'),
                 value: parallelEpisodes.toDouble(),
                 min: 1,
                 max: 5,
@@ -52,9 +57,8 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
                 },
               ),
               SettingsSliderTile(
-                leading: Icons.call_split_rounded,
+                leading: SF.branch,
                 title: Text('Parts at once'),
-                description: Text('How many parts of each episode download together'),
                 value: parallelSegments.toDouble(),
                 min: 1,
                 max: 10,
@@ -67,21 +71,6 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
                     parallelSegments,
                   );
                 },
-              ),
-            ],
-          ),
-          SettingsSection(
-            title: Text('About these settings'),
-            tiles: [
-              SettingsTile(
-                leading: Icons.info_outline_rounded,
-                title: Text('Simultaneous downloads'),
-                description: Text(
-                  '• Episodes at once: how many videos download together\n'
-                  '• Parts at once: how many pieces of each video download together\n'
-                  '• Higher numbers can be faster, but servers may limit you\n'
-                  '• Changes apply to new downloads',
-                ),
               ),
             ],
           ),

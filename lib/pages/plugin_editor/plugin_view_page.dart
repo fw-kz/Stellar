@@ -21,6 +21,7 @@ import 'package:kazumi/plugins/plugins.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/plugin/plugin_import_parser.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class PluginViewPage extends StatefulWidget {
   const PluginViewPage({super.key, required this.controller});
@@ -195,12 +196,13 @@ class _PluginViewPageState extends State<PluginViewPage> {
           if (!didPop && _selecting) _leaveSelection();
         },
         child: SettingsDetailScaffold(
+          large: true,
           title: Text(_selecting ? '${_selected.length} selected' : 'Community sources'),
           leading: _selecting
               ? IconButton(
                   tooltip: 'Exit selection',
                   onPressed: _leaveSelection,
-                  icon: const Icon(Icons.close_rounded))
+                  icon: const SFIcon(SF.close))
               : null,
           actions: [
             if (_selecting)
@@ -209,18 +211,19 @@ class _PluginViewPageState extends State<PluginViewPage> {
                 onPressed: _selected.isEmpty || _deleting
                     ? null
                     : () => _delete(Set.of(_selected)),
-                icon: const Icon(Icons.delete_outline_rounded),
+                icon: const SFIcon(SF.trash),
               )
             else
               IconButton(
                 tooltip: 'Select several',
                 onPressed: () => setState(() => _selecting = true),
-                icon: const Icon(Icons.checklist_rounded),
+                icon: const SFIcon(SF.checklist),
               ),
             const SizedBox(width: 8),
           ],
           body: SafeArea(
             top: false,
+            bottom: false,
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
@@ -245,7 +248,11 @@ class _PluginViewPageState extends State<PluginViewPage> {
                   final canReorder =
                       query.isEmpty && !_updatesOnly && !_selecting;
                   return ReorderableListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                    padding: EdgeInsets.fromLTRB(
+                        16,
+                        8 + MediaQuery.paddingOf(context).top,
+                        16,
+                        24 + MediaQuery.paddingOf(context).bottom),
                     buildDefaultDragHandles: false,
                     proxyDecorator: (child, index, animation) => Material(
                         elevation: 0, color: Colors.transparent, child: child),
@@ -254,23 +261,26 @@ class _PluginViewPageState extends State<PluginViewPage> {
                     header: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        RulePageIntro(
-                          title: 'My sources',
-                          description: 'Sources are searched in this order',
-                          icon: Icons.extension_rounded,
-                          actions: [
+                        const LargeTitleHeading(
+                          inset: 4,
+                          subtitle: 'Sources are searched in this order.',
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
                             FilledButton.icon(
                                 style: FilledButton.styleFrom(
                                     minimumSize: const Size(120, 48)),
                                 onPressed: _add,
-                                icon: const Icon(Icons.add_rounded),
+                                icon: const SFIcon(SF.plus),
                                 label: const Text('Add source')),
                             FilledButton.tonalIcon(
                                 style: FilledButton.styleFrom(
                                     minimumSize: const Size(120, 48)),
                                 onPressed: () =>
                                     context.pushNamed('/settings/plugin/shop'),
-                                icon: const Icon(Icons.travel_explore_rounded),
+                                icon: const SFIcon(SF.globeSearch),
                                 label: const Text('Source repository')),
                           ],
                         ),
@@ -280,13 +290,13 @@ class _PluginViewPageState extends State<PluginViewPage> {
                           onChanged: (_) => setState(() {}),
                           decoration: ruleInputDecoration(context,
                               hint: 'Search by name or site',
-                              prefix: const Icon(Icons.search_rounded),
+                              prefix: const SFIcon(SF.search),
                               suffix: query.isEmpty
                                   ? null
                                   : IconButton(
                                       tooltip: 'Clear search',
                                       onPressed: () => setState(_search.clear),
-                                      icon: const Icon(Icons.close_rounded))),
+                                      icon: const SFIcon(SF.close))),
                         ),
                         const SizedBox(height: 12),
                         Wrap(
@@ -311,7 +321,7 @@ class _PluginViewPageState extends State<PluginViewPage> {
                                         : _updateAll,
                                 icon: _updating
                                     ? const LoadingIndicator(size: 20)
-                                    : const Icon(Icons.sync_rounded, size: 20),
+                                    : const SFIcon(SF.sync, size: 20),
                                 label: Text(_updating ? 'Updating' : 'Update all')),
                             if (_selecting)
                               TextButton(
@@ -346,12 +356,12 @@ class _PluginViewPageState extends State<PluginViewPage> {
                     ),
                     footer: all.isEmpty
                         ? const GeneralEmptyState(
-                            icon: Icons.extension_rounded,
+                            icon: SF.puzzle,
                             title: 'No sources yet',
                           )
                         : visible.isEmpty
                             ? GeneralEmptyState(
-                                icon: Icons.search_off_rounded,
+                                icon: SF.searchNone,
                                 title: _updatesOnly && query.isEmpty
                                     ? 'No updates available'
                                     : 'No matching sources',
@@ -427,7 +437,7 @@ class _PluginViewPageState extends State<PluginViewPage> {
                                 index: index,
                                 child: const SizedBox.square(
                                     dimension: 48,
-                                    child: Icon(Icons.drag_indicator_rounded)),
+                                    child: SFIcon(SF.drag)),
                               ),
                             ),
                         ]),
@@ -450,7 +460,7 @@ class _PluginViewPageState extends State<PluginViewPage> {
         builder: (context, toggle) => IconButton(
             tooltip: 'More actions for ${plugin.name}',
             onPressed: toggle,
-            icon: const Icon(Icons.more_horiz_rounded)),
+            icon: const SFIcon(SF.more)),
         menuChildren: [
           KazumiMenuItem(
               onPressed: () => context.pushNamed('/settings/plugin/editor',

@@ -7,12 +7,16 @@ class GeneralEmptyState extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
+    this.message,
     this.actions = const [],
     this.compact = false,
   });
 
   final IconData icon;
   final String title;
+
+  /// A sentence under the title on what to do about it.
+  final String? message;
   final List<Widget> actions;
   final bool compact;
 
@@ -33,13 +37,7 @@ class GeneralEmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              StateIconBadge(
-                icon: icon,
-                size: compact ? 56 : 88,
-                iconSize: compact ? 28 : 36,
-                backgroundColor: colorScheme.secondaryContainer,
-                foregroundColor: colorScheme.onSecondaryContainer,
-              ),
+              StateIcon(icon, size: compact ? 36 : 54),
               SizedBox(height: compact ? 16 : 24),
               Semantics(
                 header: true,
@@ -55,6 +53,15 @@ class GeneralEmptyState extends StatelessWidget {
                   ),
                 ),
               ),
+              if (message case final message?) ...[
+                const SizedBox(height: 6),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyMedium
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
+                ),
+              ],
               if (actions.isNotEmpty) ...[
                 SizedBox(height: compact ? 16 : 24),
                 Wrap(

@@ -2,6 +2,8 @@
 
 import 'package:mobx/mobx.dart';
 import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
+import 'package:kazumi/pages/player/controller/player_models.dart';
+import 'package:kazumi/services/player/colour_look.dart';
 
 part 'player_panel_controller.g.dart';
 
@@ -12,6 +14,14 @@ abstract class _PlayerPanelController with Store {
   /// 视频比例
   @observable
   PlayerAspectRatio aspectRatioMode = PlayerAspectRatio.automatic;
+
+  /// The colours of the picture.
+  @observable
+  ColourLook colour = ColourLook.original;
+
+  /// What is open over the picture. The controls stay away until it closes.
+  @observable
+  PlayerPane? pane;
 
   // 视频亮度
   @observable
@@ -42,6 +52,7 @@ abstract class _PlayerPanelController with Store {
 
   @action
   void reset() {
+    pane = null;
     lockPanel = false;
     showVideoController = true;
     showSeekTime = false;

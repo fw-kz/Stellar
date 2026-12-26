@@ -13,6 +13,7 @@ import 'package:kazumi/plugins/plugins.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
 import 'package:kazumi/services/plugin/api_rule_engine.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 abstract final class _RuleEditorText {
   static const pageTitle = 'Source editor';
@@ -431,30 +432,32 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return SettingsDetailScaffold(
+      large: true,
       title: const Text(_RuleEditorText.pageTitle),
-      body: SafeArea(
+      body: Builder(
+        builder: (context) => SafeArea(
         top: false,
         bottom: false,
         child: SingleChildScrollView(
           controller: _formScroll,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: EdgeInsets.fromLTRB(
+              16, 8 + MediaQuery.paddingOf(context).top, 16, 24),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 900),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  RulePageIntro(
-                    title: widget.plugin.name.isEmpty
-                        ? 'Write a new source'
-                        : widget.plugin.name,
-                    description: RuleModeText.summary(
-                      searchMode: searchMode,
-                      chapterMode: chapterMode,
-                    ),
-                    icon: Icons.edit_note_rounded,
+                  LargeTitleHeading(
+                    inset: 4,
+                    subtitle: [
+                      if (widget.plugin.name.isNotEmpty) widget.plugin.name,
+                      RuleModeText.summary(
+                        searchMode: searchMode,
+                        chapterMode: chapterMode,
+                      ),
+                    ].join(' · '),
                   ),
-                  const SizedBox(height: 20),
                   if (_editorError != null) ...[
                     Semantics(
                       liveRegion: true,
@@ -487,8 +490,9 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
           ),
         ),
       ),
+      ),
       bottomNavigationBar: Material(
-        color: colors.surfaceContainerLow,
+        color: Theme.of(context).scaffoldBackgroundColor,
         child: SafeArea(
           top: false,
           child: Padding(
@@ -503,7 +507,7 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
                           style: FilledButton.styleFrom(
                               minimumSize: const Size(0, 48)),
                           onPressed: _saving ? null : _testRule,
-                          icon: const Icon(Icons.science_outlined),
+                          icon: const SFIcon(SF.flask),
                           label: Text(
                               MediaQuery.textScalerOf(context).scale(14) > 20
                                   ? 'Test'
@@ -516,7 +520,7 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
                           onPressed: _saving ? null : _save,
                           icon: _saving
                               ? const LoadingIndicator(size: 20)
-                              : const Icon(Icons.check_rounded),
+                              : const SFIcon(SF.check),
                           label: Text(_saving ? 'Saving' : _RuleEditorText.save))),
                 ]),
               ),
@@ -538,9 +542,9 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
         _ => _RuleEditorText.sectionChapter,
       },
       icon: switch (_section) {
-        0 => Icons.info_outline_rounded,
-        1 => Icons.search_rounded,
-        _ => Icons.video_library_outlined,
+        0 => SF.info,
+        1 => SF.search,
+        _ => SF.videos,
       },
       child: Column(
         spacing: 20,
@@ -597,7 +601,7 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
   Widget _buildAdvancedOptionsCard() {
     return RuleSection(
       title: _RuleEditorText.advancedOptions,
-      icon: Icons.tune_rounded,
+      icon: SF.sliders,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

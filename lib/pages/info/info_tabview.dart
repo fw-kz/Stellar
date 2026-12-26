@@ -1,11 +1,10 @@
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/widget/error_widget.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
 import 'package:kazumi/bean/card/character_card.dart';
 import 'package:kazumi/bean/card/staff_card.dart';
-import 'package:kazumi/bean/card/network_img_layer.dart';
+import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/bangumi/bangumi_interest.dart';
@@ -13,7 +12,8 @@ import 'package:kazumi/modules/bangumi/bangumi_relation.dart';
 import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/modules/characters/character_item.dart';
 import 'package:kazumi/modules/staff/staff_item.dart';
-import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/utils/theme.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class InfoTabView extends StatefulWidget {
   const InfoTabView({
@@ -41,6 +41,7 @@ class InfoTabView extends StatefulWidget {
     required this.staffList,
     required this.relationList,
     required this.isLoading,
+    required this.episodeList,
   });
 
   final bool commentsQueryTimeout;
@@ -67,6 +68,9 @@ class InfoTabView extends StatefulWidget {
   final List<BangumiRelation> relationList;
   final bool isLoading;
 
+  /// A sliver, placed under the synopsis.
+  final Widget episodeList;
+
   @override
   State<InfoTabView> createState() => _InfoTabViewState();
 }
@@ -74,103 +78,92 @@ class InfoTabView extends StatefulWidget {
 class _InfoTabViewState extends State<InfoTabView> {
   final maxWidth = 950.0;
   bool fullIntro = false;
-  bool fullTag = false;
 
+  double _insetFor(double width) =>
+      ((width - maxWidth) / 2).clamp(AppDesign.pageInset, double.infinity);
+
+  /// The synopsis, cut to a few lines until it is tapped, and the genres.
   Widget get infoBody {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: SizedBox(
-          width: MediaQuery.sizeOf(context).width > maxWidth
-              ? maxWidth
-              : MediaQuery.sizeOf(context).width - 32,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Synopsis', style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 8),
-              LayoutBuilder(builder: (context, constraints) {
-                final span = TextSpan(text: widget.bangumiItem.summary);
-                final tp =
-                    TextPainter(text: span, textDirection: TextDirection.ltr);
-                tp.layout(maxWidth: constraints.maxWidth);
-                final numLines = tp.computeLineMetrics().length;
-                if (numLines > 7) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      SizedBox(
-                        height: fullIntro ? null : 120,
-                        width: MediaQuery.sizeOf(context).width > maxWidth
-                            ? maxWidth
-                            : MediaQuery.sizeOf(context).width - 32,
-                        child: SelectableText(
-                          widget.bangumiItem.summary,
-                          textAlign: TextAlign.start,
-                          scrollBehavior: const ScrollBehavior().copyWith(
-                            scrollbars: false,
-                          ),
-                          scrollPhysics: NeverScrollableScrollPhysics(),
-                          selectionHeightStyle: ui.BoxHeightStyle.max,
+    final theme = Theme.of(context);
+    final summary = widget.bangumiItem.summary;
+    final style = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurface.withValues(alpha: 0.86),
+      height: 1.4,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (summary.isNotEmpty)
+          Padding(
+            padding: AppDesign.rowInsets(context, top: 14),
+            child: LayoutBuilder(builder: (context, constraints) {
+              final painter = TextPainter(
+                text: TextSpan(text: summary, style: style),
+                textDirection: TextDirection.ltr,
+                textScaler: MediaQuery.textScalerOf(context),
+                maxLines: 3,
+              )..layout(maxWidth: constraints.maxWidth);
+              final long = painter.didExceedMaxLines;
+              painter.dispose();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (fullIntro)
+                    SelectableText(summary, style: style)
+                  else
+                    Text(summary,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: style),
+                  if (long)
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => fullIntro = !fullIntro),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          fullIntro ? 'Show less' : 'Show more',
+                          style: theme.textTheme.labelLarge
+                              ?.copyWith(color: theme.colorScheme.primary),
                         ),
                       ),
-                      TextButton(
-                        onPressed: () {
-                          setState(() {
-                            fullIntro = !fullIntro;
-                          });
-                        },
-                        child: Text(fullIntro ? 'Show less' : 'Show more'),
-                      ),
-                    ],
-                  );
-                } else {
-                  return SelectableText(
-                    widget.bangumiItem.summary,
-                    textAlign: TextAlign.start,
-                    scrollPhysics: NeverScrollableScrollPhysics(),
-                    selectionHeightStyle: ui.BoxHeightStyle.max,
-                  );
-                }
-              }),
-              const SizedBox(height: 16),
-              Text('Tags', style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8.0,
-                runSpacing: 0,
-                children: List<Widget>.generate(
-                    fullTag || widget.bangumiItem.tags.length < 13
-                        ? widget.bangumiItem.tags.length
-                        : 13, (int index) {
-                  if (!fullTag && index == 12) {
-                    return ActionChip(
-                      label: Text(
-                        'More +',
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary),
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          fullTag = !fullTag;
-                        });
-                      },
-                    );
-                  }
-                  return ActionChip(
-                    label: Text(widget.bangumiItem.tags[index].name),
-                    onPressed: () {
-                      final tagName = Uri.encodeComponent(
-                          widget.bangumiItem.tags[index].name);
-                      context.pushNamed('/search/$tagName');
-                    },
-                  );
-                }).toList(),
-              ),
-            ],
+                    ),
+                ],
+              );
+            }),
           ),
-        ),
-      ),
+        if (widget.bangumiItem.tags.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: SizedBox(
+              height: 34,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: AppDesign.rowInsets(context),
+                itemCount: widget.bangumiItem.tags.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final name = widget.bangumiItem.tags[index].name;
+                  return Material(
+                    color: theme.colorScheme.surfaceContainerLow,
+                    shape: const StadiumBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => context
+                          .pushNamed('/search/${Uri.encodeComponent(name)}'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 13),
+                        child: Center(
+                          child: Text(name, style: theme.textTheme.labelMedium),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -202,63 +195,32 @@ class _InfoTabViewState extends State<InfoTabView> {
                   return const SliverFillRemaining(
                     hasScrollBody: false,
                     child: GeneralEmptyState(
-                      icon: Icons.account_tree_rounded,
+                      icon: SF.branch,
                       title: 'No related titles',
                     ),
                   );
                 }
 
-                final horizontalPadding =
-                    ((constraints.crossAxisExtent - maxWidth) / 2)
-                        .clamp(16.0, double.infinity)
-                        .toDouble();
-                final contentWidth =
-                    constraints.crossAxisExtent - horizontalPadding * 2;
-                final crossAxisCount = contentWidth >= 840
-                    ? 3
-                    : contentWidth >= 560
-                        ? 2
-                        : 1;
-                final showSkeleton =
-                    !widget.relationsHasLoaded || widget.relationsIsLoading;
-                final itemCount =
-                    showSkeleton ? crossAxisCount : widget.relationList.length;
-
+                final inset = _insetFor(constraints.crossAxisExtent);
+                final width = constraints.crossAxisExtent - inset * 2;
+                if (!widget.relationsHasLoaded || widget.relationsIsLoading) {
+                  return const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                final relations = widget.relationList;
                 return SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPadding,
-                    16,
-                    horizontalPadding,
-                    16,
-                  ),
-                  sliver: SliverGrid(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: crossAxisCount,
-                      mainAxisSpacing: StyleString.cardSpace,
-                      crossAxisSpacing: StyleString.cardSpace,
-                      mainAxisExtent: _RelatedBangumiCardH.cardHeight,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        if (showSkeleton) {
-                          return LayoutBuilder(
-                            builder: (context, constraints) {
-                              return Skeletonizer.zone(
-                                child: Bone(
-                                  width: constraints.maxWidth,
-                                  height: _RelatedBangumiCardH.cardHeight,
-                                  uniRadius: 14,
-                                ),
-                              );
-                            },
-                          );
-                        }
-                        return _RelatedBangumiCardH(
-                          relation: widget.relationList[index],
-                        );
-                      },
-                      childCount: itemCount,
-                    ),
+                  padding: EdgeInsets.fromLTRB(inset, 16, inset,
+                      24 + MediaQuery.paddingOf(context).bottom),
+                  sliver: SliverPosterGrid(
+                    items: [
+                      for (final relation in relations) relation.toBangumiItem(),
+                    ],
+                    badges: [
+                      for (final relation in relations) relation.relation,
+                    ],
+                    width: width,
                   ),
                 );
               },
@@ -348,7 +310,7 @@ class _InfoTabViewState extends State<InfoTabView> {
                 return const SliverFillRemaining(
                   hasScrollBody: false,
                   child: GeneralEmptyState(
-                    icon: Icons.groups_rounded,
+                    icon: SF.groups,
                     title: 'No staff listed',
                   ),
                 );
@@ -426,7 +388,7 @@ class _InfoTabViewState extends State<InfoTabView> {
                 return const SliverFillRemaining(
                   hasScrollBody: false,
                   child: GeneralEmptyState(
-                    icon: Icons.people_alt_rounded,
+                    icon: SF.people,
                     title: 'No characters listed',
                   ),
                 );
@@ -460,6 +422,35 @@ class _InfoTabViewState extends State<InfoTabView> {
 
   @override
   Widget build(BuildContext context) {
+    // Lists fade out under the tabs instead of being cut off by them.
+    final pinned =
+        MediaQuery.viewPaddingOf(context).top + kToolbarHeight + kTextTabBarHeight;
+    final shade = Theme.of(context).scaffoldBackgroundColor;
+    return Stack(
+      children: [
+        Positioned.fill(child: _tabs),
+        Positioned(
+          top: pinned - 1,
+          left: 0,
+          right: 0,
+          height: 18,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [shade, shade.withValues(alpha: 0)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget get _tabs {
     return TabBarView(
       controller: widget.tabController,
       children: [
@@ -477,11 +468,12 @@ class _InfoTabViewState extends State<InfoTabView> {
                       NestedScrollView.sliverOverlapAbsorberHandleFor(context),
                 ),
                 SliverToBoxAdapter(
-                  child: SafeArea(
-                    top: false,
-                    bottom: false,
-                    child: widget.isLoading ? infoBodyBone : infoBody,
-                  ),
+                  child: widget.isLoading ? infoBodyBone : infoBody,
+                ),
+                widget.episodeList,
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                      height: 32 + MediaQuery.paddingOf(context).bottom),
                 ),
               ],
             );
@@ -491,102 +483,6 @@ class _InfoTabViewState extends State<InfoTabView> {
         relationsListBody,
         staffListBody,
       ],
-    );
-  }
-}
-
-class _RelatedBangumiCardH extends StatelessWidget {
-  const _RelatedBangumiCardH({required this.relation});
-
-  static const double cardHeight = 108;
-  static const double imageHeight = 92;
-  static const double posterAspectRatio = 0.65;
-
-  final BangumiRelation relation;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textScaler =
-        MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.1);
-    final relationLabel = relation.relation.isEmpty ? 'Related' : relation.relation;
-    final bangumiItem = relation.toBangumiItem();
-    final title = bangumiItem.nameCn.isEmpty
-        ? bangumiItem.name.trim()
-        : bangumiItem.nameCn.trim();
-
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      color: colorScheme.surfaceContainerLow,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: InkWell(
-        onTap: () {
-          context.pushNamed('/info/', arguments: bangumiItem);
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final gap = constraints.maxWidth.clamp(0.0, 10.0).toDouble();
-              final maxImageWidth =
-                  (constraints.maxWidth - gap).clamp(0.0, 152.0);
-              final imageWidth = (constraints.maxWidth * 0.42)
-                  .clamp(0.0, maxImageWidth)
-                  .toDouble();
-
-              return Row(
-                children: [
-                  NetworkImgLayer(
-                    src: bangumiItem.images['large'] ?? '',
-                    width: imageWidth,
-                    height: imageHeight,
-                    origAspectRatio: posterAspectRatio,
-                  ),
-                  SizedBox(width: gap),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.topLeft,
-                            child: Text(
-                              title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textScaler: textScaler,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                color: colorScheme.onSurface,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Text(
-                          relationLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textScaler: textScaler,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: colorScheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
     );
   }
 }

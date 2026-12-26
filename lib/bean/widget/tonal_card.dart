@@ -15,7 +15,7 @@ class TonalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(tonalCardRadius),
+        borderRadius: BorderRadius.circular(26),
         clipBehavior: Clip.antiAlias,
         child: Padding(padding: padding, child: child),
       );

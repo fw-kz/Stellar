@@ -3,9 +3,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
-
-import 'package:kazumi/bean/widget/expressive_motion.dart';
 
 BoxConstraints _adaptiveBottomSheetConstraints(
   BuildContext context, {
@@ -33,12 +30,13 @@ const ShapeBorder _materialSheetShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
 );
 
-// Native route motion and the extra surface entrance spring are separate.
-const AnimationStyle _materialSheetAnimationStyle = AnimationStyle(
-  duration: Duration(milliseconds: 250),
-  reverseDuration: Duration(milliseconds: 200),
-  curve: Easing.legacyDecelerate,
-  reverseCurve: Easing.legacyDecelerate,
+/// Fast off the edge and soft at the end, as the system's own sheets move.
+const _sheetCurve = Cubic(0.32, 0.72, 0, 1);
+final _sheetMotion = AnimationStyle(
+  duration: const Duration(milliseconds: 420),
+  reverseDuration: const Duration(milliseconds: 300),
+  curve: _sheetCurve,
+  reverseCurve: _sheetCurve.flipped,
 );
 
 ModalBottomSheetRoute<T> adaptiveBottomSheetRoute<T>({
@@ -49,12 +47,17 @@ ModalBottomSheetRoute<T> adaptiveBottomSheetRoute<T>({
   bool enableDrag = true,
   bool useRootNavigator = false,
   RouteSettings? routeSettings,
+  Color? color,
+  Color? barrierColor,
+  bool coversBottom = false,
 }) {
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final localizations = MaterialLocalizations.of(context);
   return ModalBottomSheetRoute<T>(
     builder: (context) => _MaterialSheetSurface(
       showDragHandle: enableDrag,
+      color: color,
+      coversBottom: coversBottom,
       child: Builder(builder: builder),
     ),
     capturedThemes: InheritedTheme.capture(
@@ -75,14 +78,15 @@ ModalBottomSheetRoute<T> adaptiveBottomSheetRoute<T>({
       maxHeightFactor: maxHeightFactor,
       compactLandscapeMaxHeightFactor: compactLandscapeMaxHeightFactor,
     ),
-    modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
+    modalBarrierColor: barrierColor ??
+        Theme.of(context).bottomSheetTheme.modalBarrierColor,
     enableDrag: enableDrag,
     showDragHandle: false,
     useSafeArea: true,
     settings: routeSettings,
     sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
         ? AnimationStyle.noAnimation
-        : _materialSheetAnimationStyle,
+        : _sheetMotion,
   );
 }
 
@@ -94,6 +98,9 @@ Future<T?> showAdaptiveBottomSheet<T>({
   bool enableDrag = true,
   bool useRootNavigator = false,
   RouteSettings? routeSettings,
+  Color? color,
+  Color? barrierColor,
+  bool coversBottom = false,
 }) {
   return Navigator.of(context, rootNavigator: useRootNavigator).push<T>(
     adaptiveBottomSheetRoute<T>(
@@ -104,63 +111,38 @@ Future<T?> showAdaptiveBottomSheet<T>({
       enableDrag: enableDrag,
       useRootNavigator: useRootNavigator,
       routeSettings: routeSettings,
+      color: color,
+      barrierColor: barrierColor,
+      coversBottom: coversBottom,
     ),
   );
 }
 
-class _MaterialSheetSurface extends StatefulWidget {
+class _MaterialSheetSurface extends StatelessWidget {
   const _MaterialSheetSurface({
     required this.showDragHandle,
+    required this.color,
+    required this.coversBottom,
     required this.child,
   });
 
   final bool showDragHandle;
+
+  /// The page's own background when null.
+  final Color? color;
+
+  /// Whether the content goes on under the bar at the bottom of the screen. It
+  /// then leaves room for it at its end.
+  final bool coversBottom;
   final Widget child;
-
-  @override
-  State<_MaterialSheetSurface> createState() => _MaterialSheetSurfaceState();
-}
-
-class _MaterialSheetSurfaceState extends State<_MaterialSheetSurface>
-    with SingleTickerProviderStateMixin {
-  late final _entrance = AnimationController.unbounded(vsync: this);
-  bool _started = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _started = true;
-      _entrance.value = 1;
-    } else if (!_started) {
-      _started = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
-        _entrance.animateWith(SpringSimulation(
-          ExpressiveMotion.defaultSpatial,
-          0,
-          1,
-          0,
-          snapToEnd: false,
-        ));
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _entrance.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    final background = colors.surface;
-    final surface = Material(
-      color: background,
+    return Material(
+      color: color ?? colors.surface,
       elevation: 0,
       shape: _materialSheetShape,
       clipBehavior: Clip.antiAlias,
@@ -170,24 +152,26 @@ class _MaterialSheetSurfaceState extends State<_MaterialSheetSurface>
         ),
         child: SafeArea(
           top: false,
+          bottom: !coversBottom,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (widget.showDragHandle)
+              if (showDragHandle)
                 Semantics(
                   label: MaterialLocalizations.of(context)
                       .modalBarrierDismissLabel,
                   onDismiss: () => Navigator.of(context).maybePop(),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 22),
+                    padding: const EdgeInsets.only(top: 7, bottom: 14),
                     child: Center(
                       child: Container(
-                        width: 32,
-                        height: 4,
+                        width: 36,
+                        height: 5,
                         decoration: BoxDecoration(
-                          color: colors.onSurfaceVariant,
-                          borderRadius: BorderRadius.circular(2),
+                          color:
+                              colors.onSurfaceVariant.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(2.5),
                         ),
                       ),
                     ),
@@ -195,37 +179,11 @@ class _MaterialSheetSurfaceState extends State<_MaterialSheetSurface>
                 )
               else
                 const SizedBox(height: 16),
-              Flexible(child: widget.child),
+              Flexible(child: child),
             ],
           ),
         ),
       ),
-    );
-
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.topCenter,
-      children: [
-        // Cover the bottom gap during spring overshoot.
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: -400,
-          height: 450,
-          child: ColoredBox(color: background),
-        ),
-        AnimatedBuilder(
-          animation: _entrance,
-          child: surface,
-          builder: (context, child) => Transform.translate(
-            offset: Offset(0, (1 - _entrance.value) * 200),
-            child: Opacity(
-              opacity: _entrance.value.clamp(0.0, 1.0),
-              child: child,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

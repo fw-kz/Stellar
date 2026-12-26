@@ -46,9 +46,11 @@ class SettingsKeys {
     true,
     group: SettingGroup.player,
   );
+  /// Up to 0.7 this was stored as `hardwareDecoder` and started as automatic.
+  /// The new name lets every phone start from VideoToolbox once.
   static const hardwareDecoder = SettingKey<String>(
-    _SettingBoxKey.hardwareDecoder,
-    'auto-safe',
+    'videoDecoder',
+    'videotoolbox',
     group: SettingGroup.player,
   );
   static const searchEnhanceEnable = SettingKey<bool>(
@@ -163,6 +165,21 @@ class SettingsKeys {
     group: SettingGroup.proxy,
   );
   /// Title artwork already found, as JSON: AniList ID to picture address.
+  static const showTabLabels = SettingKey<bool>(
+    'showTabLabels',
+    true,
+    group: SettingGroup.theme,
+  );
+  static const episodeAlerts = SettingKey<bool>(
+    'episodeAlerts',
+    false,
+    group: SettingGroup.misc,
+  );
+  static const seenEpisodeNews = SettingKey<int>(
+    'seenEpisodeNews',
+    0,
+    group: SettingGroup.misc,
+  );
   static const titleLogos = SettingKey<String>(
     'titleLogos',
     '',
@@ -233,6 +250,23 @@ class SettingsKeys {
     _SettingBoxKey.defaultSuperResolutionMode,
     1,
     group: SettingGroup.player,
+  );
+  static const episodeGrid = SettingKey<bool>(
+    'episodeGrid',
+    false,
+    group: SettingGroup.player,
+  );
+  /// A preset and its sliders, as `ColourLook` writes them.
+  static const videoColour = SettingKey<String>(
+    'videoColour',
+    '',
+    group: SettingGroup.player,
+  );
+  /// The pictures of the genres on the Search page, as `BrowseArt` writes them.
+  static const browseArt = SettingKey<String>(
+    'browseArt',
+    '',
+    group: SettingGroup.misc,
   );
   static const playerDisableAnimations = SettingKey<bool>(
     _SettingBoxKey.playerDisableAnimations,
@@ -370,6 +404,9 @@ class SettingsKeys {
     bangumiAcceleration,
     rulesMirror,
     enableSystemProxy,
+    showTabLabels,
+    episodeAlerts,
+    seenEpisodeNews,
     titleLogos,
     defaultStartupPage,
     webDavEnable,
@@ -384,6 +421,9 @@ class SettingsKeys {
     syncPlayEndPoint,
     syncPlayUserName,
     defaultSuperResolutionMode,
+    videoColour,
+    episodeGrid,
+    browseArt,
     playerDisableAnimations,
     playerLogLevel,
     forceAdBlocker,
@@ -424,7 +464,6 @@ class SettingsKeys {
 // existing persisted key.
 class _SettingBoxKey {
   static const String hAenable = 'hAenable',
-      hardwareDecoder = 'hardwareDecoder',
       searchEnhanceEnable = 'searchEnhanceEnable',
       defaultPlaySpeed = 'defaultPlaySpeed',
       defaultShortcutForwardPlaySpeed = 'defaultShortcutForwardPlaySpeed',

@@ -185,10 +185,24 @@ mixin _$SearchPageController on _SearchPageController, Store {
   );
 
   @override
-  Future<void> searchBangumi(String input, {String type = 'add'}) {
+  Future<void> searchBangumi(
+    String input, {
+    String type = 'add',
+    bool keep = true,
+  }) {
     return _$searchBangumiAsyncAction.run(
-      () => super.searchBangumi(input, type: type),
+      () => super.searchBangumi(input, type: type, keep: keep),
     );
+  }
+
+  late final _$rememberAsyncAction = AsyncAction(
+    '_SearchPageController.remember',
+    context: context,
+  );
+
+  @override
+  Future<void> remember(String input) {
+    return _$rememberAsyncAction.run(() => super.remember(input));
   }
 
   late final _$deleteSearchHistoryAsyncAction = AsyncAction(
@@ -275,6 +289,18 @@ mixin _$SearchPageController on _SearchPageController, Store {
     );
     try {
       return super.loadSearchHistories();
+    } finally {
+      _$_SearchPageControllerActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void clearResults() {
+    final _$actionInfo = _$_SearchPageControllerActionController.startAction(
+      name: '_SearchPageController.clearResults',
+    );
+    try {
+      return super.clearResults();
     } finally {
       _$_SearchPageControllerActionController.endAction(_$actionInfo);
     }

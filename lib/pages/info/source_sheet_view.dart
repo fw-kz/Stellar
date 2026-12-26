@@ -233,7 +233,7 @@ class _SourceSheetViewState extends State<_SourceSheetView> {
                                 turns: collapsed ? 0 : 0.5,
                                 duration: duration,
                                 curve: _expandCurve,
-                                child: Icon(Icons.expand_more_rounded,
+                                child: SFIcon(SF.chevronDown,
                                     size: 20, color: colors.onSurfaceVariant),
                               ),
                             ],
@@ -277,7 +277,7 @@ class _SourceSheetViewState extends State<_SourceSheetView> {
           PluginSearchStatus.success ||
           PluginSearchStatus.noResult =>
             GeneralEmptyState(
-              icon: Icons.search_off_rounded,
+              icon: SF.searchNone,
               title: 'No matching results',
               compact: true,
               actions: [
@@ -333,10 +333,10 @@ class _SourceSheetViewState extends State<_SourceSheetView> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Icon(
+                    SFIcon(
                       showAll
-                          ? Icons.unfold_less_rounded
-                          : Icons.expand_more_rounded,
+                          ? SF.collapse
+                          : SF.chevronDown,
                       size: 20,
                       color: primary,
                     ),
@@ -356,7 +356,7 @@ class _SourceSheetViewState extends State<_SourceSheetView> {
           animated: true,
           builder: (context, toggle) => IconButton(
             tooltip: 'More actions for ${group.name}',
-            icon: const Icon(Icons.more_horiz_rounded, size: 20),
+            icon: const SFIcon(SF.more, size: 20),
             onPressed: toggle,
           ),
           menuChildren: [
@@ -404,7 +404,7 @@ class _SourceSheetViewState extends State<_SourceSheetView> {
                       )),
                 ),
                 const SizedBox(width: 16),
-                Icon(Icons.play_arrow_rounded,
+                SFIcon(SF.play,
                     color: theme.colorScheme.primary),
               ],
             ),
@@ -436,14 +436,14 @@ class _SourceSheetViewState extends State<_SourceSheetView> {
     final colors = theme.colorScheme;
     final (icon, title, hint, action, onAction) = requiresVerification
         ? (
-            Icons.verified_user_outlined,
+            SF.shield,
             'Needs verification',
             'Complete the website\'s check to continue.',
             'Verify',
             () => widget.onVerify(sourceName),
           )
         : (
-            Icons.error_outline_rounded,
+            SF.alert,
             'Search failed',
             'Try again, or open the website to see if it\'s working.',
             'Try again',
@@ -459,7 +459,7 @@ class _SourceSheetViewState extends State<_SourceSheetView> {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(
+                child: SFIcon(
                   icon,
                   size: 20,
                   color: requiresVerification

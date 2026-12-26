@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-typedef VideoPlayerLayout = ({bool fillsWindow, bool hasSidePanel});
-
 /// Fullscreen fills the available window; rotation belongs to the OS.
 class VideoPageLayout extends StatelessWidget {
   const VideoPageLayout({
@@ -9,28 +7,27 @@ class VideoPageLayout extends StatelessWidget {
     required this.fullscreen,
     required this.playerBuilder,
     required this.tabs,
-    this.sidePanel,
+    required this.pane,
   });
 
   final bool fullscreen;
-  final Widget Function(BuildContext context, VideoPlayerLayout layout)
-      playerBuilder;
+  final Widget Function(bool fillsWindow) playerBuilder;
   final Widget tabs;
-  final Widget? sidePanel;
+
+  /// Lies over a player that fills the window.
+  final Widget pane;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
       final fillsWindow =
           fullscreen || constraints.maxWidth > constraints.maxHeight;
-      final hasSidePanel = fillsWindow && sidePanel != null;
       return SafeArea(
         top: !fillsWindow,
         bottom: !fillsWindow,
         left: !fillsWindow,
         right: !fillsWindow,
         child: Stack(
-          alignment: Alignment.centerRight,
           children: [
             Column(
               children: [
@@ -41,18 +38,14 @@ class VideoPageLayout extends StatelessWidget {
                     width: double.infinity,
                     child: AspectRatio(
                       aspectRatio: 16 / 9,
-                      child: Builder(
-                          builder: (context) => playerBuilder(context, (
-                                fillsWindow: fillsWindow,
-                                hasSidePanel: hasSidePanel
-                              ))),
+                      child: playerBuilder(fillsWindow),
                     ),
                   ),
                 ),
                 if (!fillsWindow) Expanded(child: tabs),
               ],
             ),
-            if (hasSidePanel) sidePanel!,
+            if (fillsWindow) Positioned.fill(child: pane),
           ],
         ),
       );

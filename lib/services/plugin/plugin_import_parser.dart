@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:kazumi/plugins/plugins.dart';
+import 'package:kazumi/services/plugin/foreign_source.dart';
 import 'package:kazumi/utils/encoding.dart';
 
 class PluginImportParseResult {
@@ -35,6 +36,15 @@ class PluginImportParser {
       );
     }
 
+    final foreignLink = ForeignSource.link(value);
+    if (foreignLink != null) {
+      return PluginImportParseResult(
+        plugins: const [],
+        failures: [foreignLink.message],
+        duplicateCount: 0,
+      );
+    }
+
     final parsed = <Plugin>[];
     final failures = <String>[];
     Object? jsonValue;
@@ -46,7 +56,10 @@ class PluginImportParser {
       // Share links and text files are parsed below.
     }
 
-    if (decodedAsJson) {
+    final foreignData = decodedAsJson ? ForeignSource.data(jsonValue) : null;
+    if (foreignData != null) {
+      failures.add(foreignData.message);
+    } else if (decodedAsJson) {
       if (jsonValue is List) {
         for (var index = 0; index < jsonValue.length; index++) {
           _parseEntry(jsonValue[index], index + 1, parsed, failures);

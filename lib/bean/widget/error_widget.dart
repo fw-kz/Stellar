@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 /// Shrink-wraps in slivers and scrolls within bounded page or media surfaces.
 class GeneralErrorWidget extends StatelessWidget {
   const GeneralErrorWidget({
     required this.errMsg,
     this.title = 'Something went wrong',
-    this.icon = Icons.error_outline_rounded,
+    this.icon = SF.alert,
     this.onRetry,
     this.retryText = 'Try again',
     this.actions = const [],
@@ -31,7 +32,7 @@ class GeneralErrorWidget extends StatelessWidget {
         StateActionButton(
           onPressed: onRetry,
           text: retryText,
-          icon: Icons.refresh_rounded,
+          icon: SF.refresh,
         ),
       ...actions,
     ];
@@ -45,13 +46,7 @@ class GeneralErrorWidget extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              StateIconBadge(
-                icon: icon,
-                size: compact ? 48 : 80,
-                iconSize: compact ? 24 : 36,
-                backgroundColor: colors.errorContainer,
-                foregroundColor: colors.onErrorContainer,
-              ),
+              StateIcon(icon, size: compact ? 34 : 54),
               SizedBox(height: compact ? 16 : 24),
               Semantics(
                 liveRegion: true,

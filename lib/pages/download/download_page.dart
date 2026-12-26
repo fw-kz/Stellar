@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/appbar/sys_app_bar.dart';
@@ -11,6 +12,7 @@ import 'package:kazumi/pages/download/download_widgets.dart';
 import 'package:kazumi/pages/video/video_playback_args.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/utils/format.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class DownloadPage extends StatefulWidget {
   const DownloadPage({
@@ -48,17 +50,21 @@ class _DownloadPageState extends State<DownloadPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const SysAppBar(title: Text('Downloads')),
-      body: Observer(builder: (context) {
+      body: ScrollEdgeBlur(
+        top: 20,
+        topInset: kToolbarHeight + MediaQuery.viewPaddingOf(context).top,
+        child: Observer(builder: (context) {
         final recordKeys = downloadController.recordKeys.toList();
         _expanded.removeWhere((key, _) => !recordKeys.contains(key));
         if (recordKeys.isEmpty) {
           return const GeneralEmptyState(
-            icon: Icons.download_rounded,
+            icon: SF.download,
             title: 'No downloads yet',
           );
         }
         return ListView.builder(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(
+              16, 16, 16, 24 + MediaQuery.paddingOf(context).bottom),
           itemCount: recordKeys.length,
           itemBuilder: (context, index) {
             return Center(
@@ -69,7 +75,7 @@ class _DownloadPageState extends State<DownloadPage> {
             );
           },
         );
-      }),
+      })),
     );
   }
 
@@ -161,7 +167,7 @@ class _DownloadPageState extends State<DownloadPage> {
     switch (episode.status) {
       case DownloadStatus.completed:
         buttons.add(IconButton(
-          icon: Icon(Icons.play_circle_outline,
+          icon: SFIcon(SF.playCircle,
               size: 20, color: colorScheme.primary),
           onPressed: () => _playEpisode(record, episode),
           tooltip: 'Play',
@@ -170,7 +176,7 @@ class _DownloadPageState extends State<DownloadPage> {
         break;
       case DownloadStatus.downloading:
         buttons.add(IconButton(
-          icon: const Icon(Icons.pause_rounded, size: 20),
+          icon: const SFIcon(SF.pause, size: 20),
           onPressed: () => downloadController.pauseDownload(
             record.bangumiId,
             record.pluginName,
@@ -182,7 +188,7 @@ class _DownloadPageState extends State<DownloadPage> {
         break;
       case DownloadStatus.paused:
         buttons.add(IconButton(
-          icon: const Icon(Icons.play_arrow_rounded, size: 20),
+          icon: const SFIcon(SF.play, size: 20),
           onPressed: () => downloadController.retryDownload(
             bangumiId: record.bangumiId,
             pluginName: record.pluginName,
@@ -194,7 +200,7 @@ class _DownloadPageState extends State<DownloadPage> {
         break;
       case DownloadStatus.failed:
         buttons.add(IconButton(
-          icon: const Icon(Icons.refresh_rounded, size: 20),
+          icon: const SFIcon(SF.refresh, size: 20),
           onPressed: () => downloadController.retryDownload(
             bangumiId: record.bangumiId,
             pluginName: record.pluginName,
@@ -206,7 +212,7 @@ class _DownloadPageState extends State<DownloadPage> {
         break;
       case DownloadStatus.pending:
         buttons.add(IconButton(
-          icon: Icon(Icons.priority_high, size: 20, color: colorScheme.primary),
+          icon: SFIcon(SF.alert, size: 20, color: colorScheme.primary),
           onPressed: () {
             downloadController.priorityDownload(
               bangumiId: record.bangumiId,
@@ -224,7 +230,7 @@ class _DownloadPageState extends State<DownloadPage> {
     }
 
     buttons.add(IconButton(
-      icon: Icon(Icons.delete_outline,
+      icon: SFIcon(SF.trash,
           size: 20, color: colorScheme.onSurfaceVariant),
       onPressed: () => _confirmDeleteEpisode(record, episode),
       tooltip: 'Delete',

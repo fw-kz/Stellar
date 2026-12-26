@@ -6,6 +6,7 @@ import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/modules/collect/collect_layout.dart';
 import 'package:kazumi/pages/router.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class InterfaceSettingsPage extends StatefulWidget {
   const InterfaceSettingsPage({super.key});
@@ -58,14 +59,14 @@ class _InterfaceSettingsPageState extends State<InterfaceSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return SettingsDetailScaffold(
+      large: true,
       title: Text('Interface'),
       body: SettingsList(
         sections: [
           SettingsSection(title: Text('Startup'), tiles: [
             SettingsDropdownTile<String>(
-              leading: Icons.home_rounded,
+              leading: SF.home,
               title: const Text('Start screen'),
-              description: const Text('The page the app opens on'),
               value: defaultPage,
               options: defaultPageMap,
               fallbackLabel: 'Discover',
@@ -74,9 +75,8 @@ class _InterfaceSettingsPageState extends State<InterfaceSettingsPage> {
           ]),
           SettingsSection(title: Text('What to show'), tiles: [
             SettingsDropdownTile<CollectLayout>(
-              leading: Icons.view_agenda_rounded,
-              title: const Text('Library default layout'),
-              description: const Text('Used next time you open the Library'),
+              leading: SF.grid,
+              title: const Text('Library layout'),
               enabled: !_savingCollectLayout,
               value: _defaultCollectLayout,
               options: {
@@ -85,14 +85,13 @@ class _InterfaceSettingsPageState extends State<InterfaceSettingsPage> {
               onChanged: _updateDefaultCollectLayout,
             ),
             SettingsTile.switchTile(
-              leading: Icons.star_rounded,
+              leading: SF.star,
               onToggle: (value) async {
                 showRating = value ?? !showRating;
                 await GStorage.putSetting(SettingsKeys.showRating, showRating);
                 setState(() {});
               },
               title: Text('Show ratings'),
-              description: Text('Hides ratings in lists and details when off'),
               initialValue: showRating,
             ),
           ]),

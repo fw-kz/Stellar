@@ -1,3 +1,5 @@
+import 'package:kazumi/services/plugin/foreign_source.dart';
+
 class RulesRepositoryConfig {
   const RulesRepositoryConfig._();
 
@@ -5,12 +7,26 @@ class RulesRepositoryConfig {
     if (input.trim().isEmpty) {
       return '';
     }
-    final normalized = _baseUri(input).toString();
-    return normalized;
+    // The full address is kept only when the list has its other name.
+    return _usesMinified(input)
+        ? catalogUri(input).toString()
+        : _baseUri(input).toString();
   }
 
   static Uri catalogUri(String repository) {
-    return _baseUri(repository).resolve('index.json');
+    return _baseUri(repository)
+        .resolve(_usesMinified(repository) ? _minified : 'index.json');
+  }
+
+  static const _minified = 'index.min.json';
+
+  static bool _usesMinified(String repository) {
+    final segments = Uri.tryParse(repository.trim())
+        ?.pathSegments
+        .where((segment) => segment.isNotEmpty);
+    return segments != null &&
+        segments.isNotEmpty &&
+        segments.last.toLowerCase() == _minified;
   }
 
   static Uri ruleUri(String repository, String ruleName) {
@@ -24,6 +40,9 @@ class RulesRepositoryConfig {
     if (value.isEmpty) {
       throw const FormatException('Add a repository link first');
     }
+
+    final foreign = ForeignSource.link(value);
+    if (foreign != null) throw foreign;
 
     final uri = Uri.tryParse(value);
     if (uri == null ||
@@ -48,10 +67,11 @@ class RulesRepositoryConfig {
       segments.removeLast();
     }
     final last = segments.isEmpty ? null : segments.last;
-    if (last?.toLowerCase() == 'index.json') {
+    if (last?.toLowerCase() == 'index.json' ||
+        last?.toLowerCase() == _minified) {
       segments.removeLast();
     } else if (last != null && last.contains('.') && !uri.path.endsWith('/')) {
-      throw const FormatException('The link must be a folder or end in index.json');
+      throw const FormatException('The link must be a folder or end in index.json or index.min.json');
     }
 
     return Uri(

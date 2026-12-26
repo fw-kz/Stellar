@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/plugins/api_rule_config.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 abstract final class RuleModeText {
   static const xpath = 'XPath';
@@ -18,58 +19,6 @@ abstract final class RuleModeText {
         'Search ${labelOf(searchMode)}',
         'Episodes ${labelOf(chapterMode)}',
       ].join(' · ');
-}
-
-class RulePageIntro extends StatelessWidget {
-  const RulePageIntro({
-    super.key,
-    required this.title,
-    required this.description,
-    required this.icon,
-    this.actions = const [],
-  });
-
-  final String title;
-  final String description;
-  final IconData icon;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(32),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: Text(title,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colors.onPrimaryContainer)),
-            ),
-            const SizedBox(width: 16),
-            Icon(icon, size: 32, color: colors.onPrimaryContainer),
-          ]),
-          const SizedBox(height: 8),
-          Text(description,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: colors.onPrimaryContainer)),
-          if (actions.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Wrap(spacing: 8, runSpacing: 8, children: actions),
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 class RuleSection extends StatelessWidget {
@@ -100,7 +49,7 @@ class RuleSection extends StatelessWidget {
           children: [
             Row(children: [
               if (icon != null) ...[
-                Icon(icon, color: theme.colorScheme.primary),
+                SFIcon(icon, color: theme.colorScheme.primary),
                 const SizedBox(width: 12),
               ],
               Expanded(
