@@ -104,7 +104,7 @@ class _CollectPageState extends State<CollectPage> with KazumiDialogOwner {
   @override
   Widget build(BuildContext context) {
     // Rebuilt on the way back from a page that changed one of the settings.
-    RouteVisibility.isCoveredOf(context);
+    RouteVisibility.isHiddenOf(context);
     return Observer(
       builder: (context) {
         final ratings = GStorage.getSetting(SettingsKeys.showRating)

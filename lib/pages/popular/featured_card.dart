@@ -67,7 +67,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
     if (!mounted) return;
     if (_menuOpen ||
         MediaQuery.disableAnimationsOf(context) ||
-        RouteVisibility.isCoveredOf(context)) {
+        RouteVisibility.isHiddenOf(context)) {
       return;
     }
     _timer = Timer.periodic(const Duration(seconds: 7), (_) {

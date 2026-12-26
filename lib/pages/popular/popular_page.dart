@@ -66,7 +66,7 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Coming back from the player: show the newest progress.
-    if (!RouteVisibility.isCoveredOf(context)) {
+    if (!RouteVisibility.isHiddenOf(context)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         widget.historyController.init();

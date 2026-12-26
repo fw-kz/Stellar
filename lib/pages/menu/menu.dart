@@ -192,7 +192,8 @@ class _KeptTab extends StatelessWidget {
             child: HeroMode(
               enabled: shown,
               child: RouteVisibility(
-                isCovered: covered || !shown,
+                isCovered: covered && shown,
+                isAside: !shown,
                 child: child,
               ),
             ),

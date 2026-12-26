@@ -22,7 +22,7 @@ class _MyPageState extends State<MyPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _setAttached(!RouteVisibility.isCoveredOf(context));
+    _setAttached(!RouteVisibility.isHiddenOf(context));
   }
 
   @override
@@ -66,7 +66,7 @@ class _MyPageState extends State<MyPage> {
   @override
   Widget build(BuildContext context) {
     // Rebuilt on the way back from a page that changed one of the values.
-    RouteVisibility.isCoveredOf(context);
+    RouteVisibility.isHiddenOf(context);
     return Observer(
       builder: (context) {
         final stats = widget.controller.watchStats;
