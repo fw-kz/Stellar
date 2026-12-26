@@ -32,36 +32,42 @@ class _PlayerItemSurfaceState extends State<PlayerItemSurface> {
       }
 
       final aspectRatioMode = playerController.panel.aspectRatioMode;
-      final video = Video(
-        controller: playerController.playback.videoController!,
-        controls: NoVideoControls,
-        pauseUponEnteringBackgroundMode: false,
-        fit: aspectRatioMode.fit,
-        subtitleViewConfiguration: SubtitleViewConfiguration(
-          style: TextStyle(
-            fontFamily: AppleFont.display,
-            color: Colors.pink,
-            fontSize: 48.0,
-            background: Paint()..color = Colors.transparent,
-            decoration: TextDecoration.none,
-            fontWeight: FontWeight.bold,
-            shadows: const [
-              Shadow(
-                offset: Offset(1.0, 1.0),
-                blurRadius: 3.0,
-                color: Color.fromARGB(255, 255, 255, 255),
-              ),
-              Shadow(
-                offset: Offset(-1.0, -1.0),
-                blurRadius: 3.0,
-                color: Color.fromARGB(125, 255, 255, 255),
-              ),
-            ],
+      final video = LayoutBuilder(builder: (context, box) {
+        playerController.playback.showVideoIn(
+          box.biggest * MediaQuery.devicePixelRatioOf(context),
+          aspectRatioMode.fit,
+        );
+        return Video(
+          controller: playerController.playback.videoController!,
+          controls: NoVideoControls,
+          pauseUponEnteringBackgroundMode: false,
+          fit: aspectRatioMode.fit,
+          subtitleViewConfiguration: SubtitleViewConfiguration(
+            style: TextStyle(
+              fontFamily: AppleFont.display,
+              color: Colors.pink,
+              fontSize: 48.0,
+              background: Paint()..color = Colors.transparent,
+              decoration: TextDecoration.none,
+              fontWeight: FontWeight.bold,
+              shadows: const [
+                Shadow(
+                  offset: Offset(1.0, 1.0),
+                  blurRadius: 3.0,
+                  color: Color.fromARGB(255, 255, 255, 255),
+                ),
+                Shadow(
+                  offset: Offset(-1.0, -1.0),
+                  blurRadius: 3.0,
+                  color: Color.fromARGB(125, 255, 255, 255),
+                ),
+              ],
+            ),
+            textAlign: TextAlign.center,
+            padding: const EdgeInsets.all(24.0),
           ),
-          textAlign: TextAlign.center,
-          padding: const EdgeInsets.all(24.0),
-        ),
-      );
+        );
+      });
 
       final frameAspectRatio = aspectRatioMode.frameAspectRatio;
       if (frameAspectRatio == null) {

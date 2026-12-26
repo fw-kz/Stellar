@@ -10,6 +10,7 @@ import 'package:kazumi/bean/widget/content_section.dart';
 import 'package:kazumi/bean/widget/empty_state_widget.dart';
 import 'package:kazumi/bean/widget/tonal_card.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
+import 'package:kazumi/services/player/upscaled_size.dart';
 import 'package:kazumi/utils/theme.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
@@ -141,6 +142,8 @@ class _VideoDetailsSheetState extends State<_VideoDetailsSheet>
                 Expanded(
                     child: _metric(context, 'Audio bitrate', debug.playerAudioBitrate)),
               ]),
+              const SizedBox(height: 16),
+              _upscaling(context),
             ]),
           ),
           const SizedBox(height: 24),
@@ -175,6 +178,30 @@ class _VideoDetailsSheetState extends State<_VideoDetailsSheet>
         ],
       );
     });
+  }
+
+  /// The level that is on and the size the player really draws at, so that it
+  /// shows whether upscaling works.
+  Widget _upscaling(BuildContext context) {
+    final playback = playerController.playback;
+    final mode = playback.superResolutionMode;
+    final controller = playback.videoController;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: _metric(context, 'Upscaling', mode.label)),
+      const SizedBox(width: 16),
+      Expanded(
+        child: controller == null
+            ? _metric(context, 'Drawn at', '')
+            : ValueListenableBuilder(
+                valueListenable: controller.rect,
+                builder: (context, _, _) {
+                  final size = playback.drawnSize;
+                  return _metric(
+                      context, 'Drawn at', size == null ? '' : pixels(size));
+                },
+              ),
+      ),
+    ]);
   }
 
   Widget _metric(BuildContext context, String label, String value) {

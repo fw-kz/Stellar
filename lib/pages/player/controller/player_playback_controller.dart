@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/pages/player/controller/player_debug_controller.dart';
@@ -13,6 +14,7 @@ import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/network/proxy_utils.dart';
 import 'package:kazumi/services/player/playback_cache_policy.dart';
 import 'package:kazumi/services/player/player_error_mapper.dart';
+import 'package:kazumi/services/player/upscaled_size.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/video_source/video_source_format.dart';
 import 'package:media_kit/media_kit.dart';
@@ -72,6 +74,16 @@ abstract class _PlayerPlaybackController with Store {
   Player? get mediaPlayer => _ownedPlayer?.player;
   VideoController? videoController;
 
+  /// Where the video is shown, in pixels of the screen, and how it fills that.
+  Size _shown = Size.zero;
+  BoxFit _shownFit = BoxFit.contain;
+
+  /// What the video is drawn at while it is upscaled, and the size it had then.
+  Size? _upscaled;
+  Size _upscaledFrom = Size.zero;
+  bool _redrawn = false;
+  Timer? _drawTimer;
+  StreamSubscription<VideoParams>? _videoParams;
 
   bool hAenable = true;
   late String hardwareDecoder;
@@ -326,6 +338,17 @@ abstract class _PlayerPlaybackController with Store {
         return await _discardIfNotCurrent(candidate);
       }
 
+      // The frame always has the shape of the video, give or take a pixel.
+      await pp.setProperty('keepaspect', 'no');
+      if (!isCurrentPlayer(player)) {
+        return await _discardIfNotCurrent(candidate);
+      }
+      _forgetDrawnSize();
+      _videoParams = player.stream.videoParams.listen((_) {
+        // media_kit has answered with the video's own size by then.
+        _drawAsShownAfter(const Duration(milliseconds: 50));
+      });
+
       bool showPlayerError = GStorage.getSetting(SettingsKeys.showPlayerError);
       player.stream.error.listen((event) {
         if (isCurrentPlayer(player)) {
@@ -378,6 +401,7 @@ abstract class _PlayerPlaybackController with Store {
     } catch (error, stackTrace) {
       if (identical(_ownedPlayer, candidate)) {
         cachePolicy.stopWatching();
+        _forgetDrawnSize();
         _ownedPlayer = null;
         videoController = null;
       }
@@ -393,6 +417,11 @@ abstract class _PlayerPlaybackController with Store {
       var pp = currentPlayer.platform as NativePlayer;
       await pp.waitForPlayerInitialization;
       await pp.waitForVideoControllerInitializationIfAttached;
+      if (!identical(mediaPlayer, currentPlayer)) {
+        return;
+      }
+      // The size comes first: only a change of shaders redraws a paused picture.
+      await _drawAsShown(mode);
       if (!identical(mediaPlayer, currentPlayer)) {
         return;
       }
@@ -419,6 +448,129 @@ abstract class _PlayerPlaybackController with Store {
     } catch (e) {
       KazumiLogger().w('PlayerController: failed to set shader', error: e);
     }
+  }
+
+  /// The size each frame is drawn at, as the player reports it.
+  Size? get drawnSize {
+    final size = videoController?.rect.value?.size;
+    return size == null || size.isEmpty ? null : size;
+  }
+
+  /// The size of the video itself.
+  Size get videoSize {
+    final VideoParams? params;
+    try {
+      params = mediaPlayer?.state.videoParams;
+    } catch (_) {
+      return Size.zero;
+    }
+    final size = Size(
+      (params?.dw ?? 0).toDouble(),
+      (params?.dh ?? 0).toDouble(),
+    );
+    final turned = params?.rotate == 90 || params?.rotate == 270;
+    return turned ? size.flipped : size;
+  }
+
+  /// The view that shows the video calls this with every size it gets.
+  void showVideoIn(Size shown, BoxFit fit) {
+    if (shown == _shown && fit == _shownFit) {
+      return;
+    }
+    _shown = shown;
+    _shownFit = fit;
+    // Turning the phone passes through several sizes.
+    _drawAsShownAfter(const Duration(milliseconds: 300));
+  }
+
+  void _drawAsShownAfter(Duration delay) {
+    _drawTimer?.cancel();
+    _drawTimer = Timer(delay, () async {
+      try {
+        await _drawAsShown(superResolutionMode);
+      } catch (e) {
+        KazumiLogger()
+            .w('PlayerController: failed to resize the picture', error: e);
+      }
+    });
+  }
+
+  /// Draws the video as large as it is shown while [mode] enlarges it, and at
+  /// its own size otherwise.
+  Future<void> _drawAsShown(SuperResolutionMode mode) async {
+    final player = mediaPlayer;
+    final controller = videoController;
+    final video = videoSize;
+    if (player == null || controller == null || video.isEmpty) {
+      return;
+    }
+    // Without hardware decoding the frames never reach the graphics chip, and
+    // the shaders don't run.
+    final size = hAenable && mode.enlarges
+        ? upscaledSize(video: video, shown: _shown, fit: _shownFit)
+        : null;
+    if (size == _upscaled && (size == null || video == _upscaledFrom)) {
+      return;
+    }
+    // When the video changes size, media_kit goes back to that size but still
+    // believes in ours, and wouldn't pass the same one on again.
+    if (size == null || size == _upscaled) {
+      await controller.setSize();
+    }
+    _upscaled = size;
+    _upscaledFrom = video;
+    if (size != null) {
+      await controller.setSize(
+        width: size.width.toInt(),
+        height: size.height.toInt(),
+      );
+    }
+    if (isCurrentPlayer(player) && !player.state.playing) {
+      // A paused picture is only drawn again when a setting changes. The video
+      // fills the frame, so this one makes no difference to it.
+      _redrawn = !_redrawn;
+      await (player.platform as NativePlayer)
+          .setProperty('video-align-x', _redrawn ? '0.1' : '0');
+    }
+  }
+
+  /// What upscaling does to the video that is playing, in one line, or null
+  /// when there is nothing to tell. [screen] is the whole screen, in pixels.
+  Future<String?> describeUpscaling(Size screen) async {
+    final video = videoSize;
+    if (!superResolutionMode.enlarges || video.isEmpty) {
+      return null;
+    }
+    if (!hAenable) {
+      return 'Upscaling needs hardware decoding, which is off in Playback settings';
+    }
+    final wanted = _upscaled;
+    if (wanted == null) {
+      final fullScreen = upscaledSize(
+        video: video,
+        shown: Size(screen.longestSide, screen.shortestSide),
+        fit: _shownFit,
+      );
+      return fullScreen == null
+          ? 'This video is already as sharp as your screen'
+          : 'Upscaling starts when you go full screen';
+    }
+    // The player reports the new size with the next frame it draws.
+    for (var i = 0; i < 20 && drawnSize != wanted; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    return drawnSize == wanted
+        ? 'Upscaled from ${pixels(video)} to ${pixels(wanted)}'
+        : null;
+  }
+
+  void _forgetDrawnSize() {
+    _drawTimer?.cancel();
+    _drawTimer = null;
+    unawaited(_videoParams?.cancel());
+    _videoParams = null;
+    _upscaled = null;
+    _upscaledFrom = Size.zero;
   }
 
   Future<void> setPlaybackSpeed(double playerSpeed) async {
@@ -509,6 +661,7 @@ abstract class _PlayerPlaybackController with Store {
 
   Future<void> stop() async {
     cachePolicy.stopWatching();
+    _forgetDrawnSize();
     final ownedPlayer = _ownedPlayer;
     _ownedPlayer = null;
     videoController = null;

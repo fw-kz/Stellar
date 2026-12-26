@@ -468,6 +468,12 @@ class _PlayerItemState extends State<PlayerItem>
       mode.storageValue,
     );
     await playerController.setShader(mode);
+    if (!mounted) return;
+    final view = View.of(context);
+    final result =
+        await playerController.playback.describeUpscaling(view.physicalSize);
+    if (!mounted || result == null) return;
+    KazumiDialog.showToast(message: result);
   }
 
   void handleFullscreen() {

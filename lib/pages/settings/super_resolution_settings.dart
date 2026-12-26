@@ -33,7 +33,8 @@ class _SuperResolutionSettingsState extends State<SuperResolutionSettings> {
         sections: [
           SettingsRadioSection<SuperResolutionMode>(
             title: Text('Level'),
-            bottomInfo: const Text('Needs hardware decoding'),
+            bottomInfo: const Text(
+                'The difference shows best in full screen. Needs hardware decoding.'),
             groupValue: superResolutionMode,
             onChanged: (SuperResolutionMode? value) {
               if (value == null) return;

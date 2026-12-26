@@ -25,11 +25,6 @@ const SliderThemeData sliderTheme2024 = SliderThemeData(
   showValueIndicator: ShowValueIndicator.onDrag,
 );
 
-/// Pages slide in from the right and follow a swipe back, as iPhone apps do.
-const PageTransitionsTheme pageTransitionsTheme2024 = PageTransitionsTheme(
-  builders: {TargetPlatform.iOS: CupertinoPageTransitionsBuilder()},
-);
-
 /// Layout breakpoint according to google:
 /// https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes.
 ///
@@ -84,22 +79,25 @@ const Map<String, String> hardwareDecodersList = {
   'videotoolbox-copy': 'Apple VideoToolbox with copy',
 };
 
-/// 超分辨率滤镜
+/// The Anime4K models of each upscaling level, in the order they run. The ones
+/// that double the picture only work when it is drawn larger than the video,
+/// which `upscaledSize` takes care of. A 1080p video skips M and L.
 const List<String> mpvAnime4KShaders = [
   'Anime4K_Clamp_Highlights.glsl',
   'Anime4K_Restore_CNN_VL.glsl',
+  'Anime4K_Upscale_CNN_x2_L.glsl',
+  'Anime4K_Upscale_CNN_x2_S.glsl',
 ];
 
-/// 超分辨率滤镜 (仅锐化)
 const List<String> mpvAnime4KShadersSharpen = [
   'Anime4K_Restore_CNN_S.glsl',
 ];
 
-/// 超分辨率滤镜 (轻量)
 const List<String> mpvAnime4KShadersLite = [
   'Anime4K_Clamp_Highlights.glsl',
   'Anime4K_Restore_CNN_M.glsl',
-  'Anime4K_Restore_CNN_S.glsl',
+  'Anime4K_Upscale_CNN_x2_M.glsl',
+  'Anime4K_Upscale_CNN_x2_S.glsl',
 ];
 
 /// 可选播放倍速
