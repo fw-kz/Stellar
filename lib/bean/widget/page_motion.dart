@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
 /// Moves between pages as Apple's own apps do: in one piece, on a short
@@ -219,9 +220,12 @@ class _MotionRoute extends PageRoute<void> {
 
   Route<Object?>? _next;
 
-  /// A drag from the left edge: where it began and where it is.
-  ({Offset start, Offset at})? _finger;
-  bool _swiped = false;
+  /// A drag that takes the page along: from the left edge to the right, or
+  /// from the top of the page down. Where it began and where it is.
+  ({Offset start, Offset at, Axis axis})? _finger;
+
+  /// Which way the page was last dragged, if it was.
+  Axis? _swiped;
 
   /// Where the current movement set off, when that wasn't one of the ends.
   ({_Frame frame, double value})? _from;
@@ -260,7 +264,7 @@ class _MotionRoute extends PageRoute<void> {
     animation!.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
         _from = null;
-        _swiped = false;
+        _swiped = null;
       } else if (status == AnimationStatus.dismissed && _leaving) {
         _returnCard();
       }
@@ -321,17 +325,24 @@ class _MotionRoute extends PageRoute<void> {
 
   _Frame get _frame {
     final full = Offset.zero & _size;
-    if (_finger case (:final start, :final at)?) {
-      final along = math.max(0.0, at.dx - start.dx);
-      if (_origin == null) return _Frame(full.shift(Offset(along, 0)));
-      // Shrinks as it leaves the edge, and stays under the finger.
-      final scale = 1 -
-          0.4 *
-              Curves.easeOutSine
-                  .transform((along / _size.width).clamp(0.0, 1.0));
+    if (_finger case (:final start, :final at, :final axis)?) {
+      final along = _along;
+      if (_origin == null) {
+        return _Frame(full.shift(switch (axis) {
+          Axis.horizontal => Offset(along * _size.width, 0),
+          Axis.vertical => Offset(0, along * _size.height),
+        }));
+      }
+      // Shrinks as it is pulled away, and stays under the finger.
+      final scale =
+          1 - 0.4 * Curves.easeOutSine.transform(along.clamp(0.0, 1.0));
+      final (x, y) = switch (axis) {
+        Axis.horizontal => (start.dx + along * _size.width, at.dy),
+        Axis.vertical => (at.dx, start.dy + along * _size.height),
+      };
       return _Frame(Rect.fromLTWH(
-        start.dx + along - start.dx * scale,
-        at.dy - start.dy * scale,
+        x - start.dx * scale,
+        y - start.dy * scale,
         _size.width * scale,
         _size.height * scale,
       ));
@@ -341,7 +352,9 @@ class _MotionRoute extends PageRoute<void> {
     final open = _Frame(full);
     final closed = switch (_origin) {
       final origin? => _Frame(origin.placeOn(_screen!), flight: 0),
-      null when _motion == PageMotion.fade && !_swiped =>
+      null when _swiped == Axis.vertical =>
+        _Frame(full.shift(Offset(0, _size.height))),
+      null when _motion == PageMotion.fade && _swiped == null =>
         _Frame(full, opacity: 0),
       null => _Frame(full.shift(Offset(_size.width, 0))),
     };
@@ -376,7 +389,8 @@ class _MotionRoute extends PageRoute<void> {
     final next = _next;
     final slides = next is _MotionRoute &&
         next._origin == null &&
-        (next._motion == PageMotion.push || next._swiped);
+        next._swiped != Axis.vertical &&
+        (next._motion == PageMotion.push || next._swiped != null);
     return slides ? -0.3 * _size.width * secondaryAnimation!.value : 0;
   }
 
@@ -397,30 +411,46 @@ class _MotionRoute extends PageRoute<void> {
       !_leaving &&
       animation!.value > 0.9;
 
-  void _swipeStart(Offset at) {
+  /// How far the finger has taken the page, as a part of the screen.
+  double get _along => switch (_finger!) {
+        (:final start, :final at, axis: Axis.horizontal) =>
+          math.max(0.0, at.dx - start.dx) / _size.width,
+        (:final start, :final at, axis: Axis.vertical) =>
+          math.max(0.0, at.dy - start.dy) / _size.height,
+      };
+
+  /// Positions are the ones on the screen.
+  void _swipeStart(Offset at, Axis axis) {
     if (!_canSwipe) return;
     navigator!.didStartUserGesture();
-    _swiped = true;
-    _finger = (start: at, at: at);
+    _swiped = axis;
+    _finger = (start: at, at: at, axis: axis);
     _swipeTo(at);
   }
 
   void _swipeTo(Offset at) {
-    final start = _finger?.start;
-    if (start == null) return;
-    _finger = (start: start, at: at);
-    final along = math.max(0.0, at.dx - start.dx) / _size.width;
+    final finger = _finger;
+    if (finger == null) return;
+    _finger = (start: finger.start, at: at, axis: finger.axis);
     // Just short of open, so that the page below stays on show.
-    controller!.value = (1 - along).clamp(0.0001, 0.9999);
+    controller!.value = (1 - _along).clamp(0.0001, 0.9999);
   }
 
   /// [velocity] is in points per second.
-  void _swipeEnd(double velocity) {
-    if (_finger == null) return;
-    final speed = velocity / _size.width;
+  void _swipeEnd(Offset velocity) {
+    final finger = _finger;
+    if (finger == null) return;
+    final (speed, enough) = switch (finger.axis) {
+      Axis.horizontal => (
+          velocity.dx / _size.width,
+          _origin == null ? 0.5 : 0.3,
+        ),
+      // The screen is much longer than a thumb can pull.
+      Axis.vertical => (velocity.dy / _size.height, 0.18),
+    };
     final heading = 1 - animation!.value + speed * 0.35;
     _velocity = (-speed).clamp(-8.0, 8.0);
-    if (heading > (_origin == null ? 0.5 : 0.3)) navigator!.pop();
+    if (heading > enough) navigator!.pop();
     if (_finger == null) return;
     navigator!.didStopUserGesture();
     _setOff(leaving: false);
@@ -767,11 +797,12 @@ class _BackSwipe extends StatefulWidget {
 
 class _BackSwipeState extends State<_BackSwipe> {
   late final _drag = HorizontalDragGestureRecognizer(debugOwner: this)
-    ..onStart = ((details) => widget.route._swipeStart(details.localPosition))
+    ..onStart = ((details) =>
+        widget.route._swipeStart(details.localPosition, Axis.horizontal))
     ..onUpdate = ((details) => widget.route._swipeTo(details.localPosition))
     ..onEnd = ((details) =>
-        widget.route._swipeEnd(details.velocity.pixelsPerSecond.dx))
-    ..onCancel = (() => widget.route._swipeEnd(0));
+        widget.route._swipeEnd(details.velocity.pixelsPerSecond))
+    ..onCancel = (() => widget.route._swipeEnd(Offset.zero));
 
   @override
   void dispose() {
@@ -786,4 +817,112 @@ class _BackSwipeState extends State<_BackSwipe> {
           if (widget.route._canSwipe) _drag.addPointer(event);
         },
       );
+}
+
+/// Lets a finger pull the page down to go back, as the App Store does: from
+/// anywhere, as long as what is under the finger is scrolled to its top. The
+/// page shrinks back into the card it grew out of, or slides away downwards.
+class PullToClose extends StatefulWidget {
+  const PullToClose({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PullToClose> createState() => _PullToCloseState();
+}
+
+class _PullToCloseState extends State<PullToClose> {
+  late final _drag = _PullRecognizer(debugOwner: this)
+    ..onStart = ((details) => _route
+        ?._swipeStart(_onScreen(details.globalPosition), Axis.vertical))
+    ..onUpdate =
+        ((details) => _route?._swipeTo(_onScreen(details.globalPosition)))
+    ..onEnd =
+        ((details) => _route?._swipeEnd(details.velocity.pixelsPerSecond))
+    ..onCancel = (() => _route?._swipeEnd(Offset.zero));
+  _MotionRoute? _route;
+
+  Offset _onScreen(Offset global) =>
+      _route?._screen?.globalToLocal(global) ?? global;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = _Carrier.of(context);
+  }
+
+  @override
+  void dispose() {
+    _drag.dispose();
+    super.dispose();
+  }
+
+  /// Whether every list under the finger rests on its first row. One that is
+  /// still moving was sent there by the last flick, and the next one is often
+  /// already under way.
+  bool _atTop(Offset position) {
+    final result = BoxHitTestResult();
+    (context.findRenderObject()! as RenderBox)
+        .hitTest(result, position: position);
+    return result.path.every((entry) => switch (entry.target) {
+          RenderViewportBase(
+            axis: Axis.vertical,
+            offset: final ScrollPosition scroll,
+          ) =>
+            scroll.pixels <= scroll.minScrollExtent + 0.5 &&
+                !scroll.isScrollingNotifier.value,
+          _ => true,
+        });
+  }
+
+  void _onDown(PointerDownEvent event) {
+    final route = _route;
+    if (route == null || !route._canSwipe) return;
+    // The first pull only puts the keyboard away.
+    final insets =
+        context.getInheritedWidgetOfExactType<MediaQuery>()?.data.viewInsets;
+    if (insets != null && insets.bottom > 0) return;
+    if (_atTop(event.localPosition)) _drag.addPointer(event);
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+        fit: StackFit.passthrough,
+        children: [
+          widget.child,
+          // On top, so that it hears of a finger before the lists do. The
+          // first movement of a flick is often enough for them to take it.
+          Positioned.fill(
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: _onDown,
+            ),
+          ),
+        ],
+      );
+}
+
+/// Takes a drag that goes down before the list under it would, and leaves it
+/// every other one.
+class _PullRecognizer extends VerticalDragGestureRecognizer {
+  _PullRecognizer({super.debugOwner});
+
+  Offset _moved = Offset.zero;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _moved = Offset.zero;
+    super.addAllowedPointer(event);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent) _moved += event.delta;
+    super.handleEvent(event);
+  }
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+          PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) =>
+      _moved.dy > 10 && _moved.dy > 1.5 * _moved.dx.abs();
 }

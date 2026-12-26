@@ -49,6 +49,7 @@ ModalBottomSheetRoute<T> adaptiveBottomSheetRoute<T>({
   RouteSettings? routeSettings,
   Color? color,
   Color? barrierColor,
+  bool coversBottom = false,
 }) {
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final localizations = MaterialLocalizations.of(context);
@@ -56,6 +57,7 @@ ModalBottomSheetRoute<T> adaptiveBottomSheetRoute<T>({
     builder: (context) => _MaterialSheetSurface(
       showDragHandle: enableDrag,
       color: color,
+      coversBottom: coversBottom,
       child: Builder(builder: builder),
     ),
     capturedThemes: InheritedTheme.capture(
@@ -98,6 +100,7 @@ Future<T?> showAdaptiveBottomSheet<T>({
   RouteSettings? routeSettings,
   Color? color,
   Color? barrierColor,
+  bool coversBottom = false,
 }) {
   return Navigator.of(context, rootNavigator: useRootNavigator).push<T>(
     adaptiveBottomSheetRoute<T>(
@@ -110,6 +113,7 @@ Future<T?> showAdaptiveBottomSheet<T>({
       routeSettings: routeSettings,
       color: color,
       barrierColor: barrierColor,
+      coversBottom: coversBottom,
     ),
   );
 }
@@ -118,6 +122,7 @@ class _MaterialSheetSurface extends StatelessWidget {
   const _MaterialSheetSurface({
     required this.showDragHandle,
     required this.color,
+    required this.coversBottom,
     required this.child,
   });
 
@@ -125,6 +130,10 @@ class _MaterialSheetSurface extends StatelessWidget {
 
   /// The page's own background when null.
   final Color? color;
+
+  /// Whether the content goes on under the bar at the bottom of the screen. It
+  /// then leaves room for it at its end.
+  final bool coversBottom;
   final Widget child;
 
   @override
@@ -143,6 +152,7 @@ class _MaterialSheetSurface extends StatelessWidget {
         ),
         child: SafeArea(
           top: false,
+          bottom: !coversBottom,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -153,14 +163,15 @@ class _MaterialSheetSurface extends StatelessWidget {
                       .modalBarrierDismissLabel,
                   onDismiss: () => Navigator.of(context).maybePop(),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 22),
+                    padding: const EdgeInsets.only(top: 7, bottom: 14),
                     child: Center(
                       child: Container(
-                        width: 32,
-                        height: 4,
+                        width: 36,
+                        height: 5,
                         decoration: BoxDecoration(
-                          color: colors.onSurfaceVariant,
-                          borderRadius: BorderRadius.circular(2),
+                          color:
+                              colors.onSurfaceVariant.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(2.5),
                         ),
                       ),
                     ),

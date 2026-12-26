@@ -7,7 +7,7 @@ import 'package:kazumi/bean/widget/expressive_motion.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/pages/player/controller/player_models.dart';
 import 'package:kazumi/pages/player/controller/player_panel_controller.dart';
-import 'package:kazumi/pages/player/pane/pane.dart';
+import 'package:kazumi/bean/widget/pane.dart';
 import 'package:mobx/mobx.dart' show ReactionDisposer, reaction;
 
 /// Opens the panes over the picture, each out of the button it belongs to.

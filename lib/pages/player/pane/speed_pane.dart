@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:kazumi/pages/player/pane/pane.dart';
+import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:kazumi/pages/player/player_hud.dart';
 import 'package:kazumi/utils/constants.dart';

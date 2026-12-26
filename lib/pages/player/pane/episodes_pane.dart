@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/download/download_module.dart';
 import 'package:kazumi/modules/roads/road_module.dart';
-import 'package:kazumi/pages/player/pane/pane.dart';
+import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/video/episode_range_strip.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
@@ -199,7 +199,8 @@ class _EpisodesPaneState extends State<EpisodesPane> {
             ),
           if (_road case final road? when _count > 0)
             SliverPadding(
-              padding: PaneSection.margin,
+              padding: PaneSection.margin +
+                  EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
               sliver: _grid ? _tiles(road) : _rows(road),
             ),
         ],

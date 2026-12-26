@@ -438,7 +438,7 @@ class _InfoPageState extends State<InfoPage>
   Widget build(BuildContext context) {
     return Theme(
       data: showTheme(Theme.of(context), _palette),
-      child: Builder(builder: _page),
+      child: PullToClose(child: Builder(builder: _page)),
     );
   }
 

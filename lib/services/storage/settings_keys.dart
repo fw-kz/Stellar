@@ -262,6 +262,12 @@ class SettingsKeys {
     '',
     group: SettingGroup.player,
   );
+  /// The pictures of the genres on the Search page, as `BrowseArt` writes them.
+  static const browseArt = SettingKey<String>(
+    'browseArt',
+    '',
+    group: SettingGroup.misc,
+  );
   static const playerDisableAnimations = SettingKey<bool>(
     _SettingBoxKey.playerDisableAnimations,
     false,
@@ -417,6 +423,7 @@ class SettingsKeys {
     defaultSuperResolutionMode,
     videoColour,
     episodeGrid,
+    browseArt,
     playerDisableAnimations,
     playerLogLevel,
     forceAdBlocker,

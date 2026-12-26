@@ -13,6 +13,7 @@ import 'package:kazumi/pages/popular/discover_controller.dart';
 import 'package:kazumi/pages/popular/popular_module.dart';
 import 'package:kazumi/pages/route_error_page.dart';
 import 'package:kazumi/pages/router.dart';
+import 'package:kazumi/pages/search/browse_art.dart';
 import 'package:kazumi/pages/search/search_module.dart';
 import 'package:kazumi/pages/settings/settings_module.dart';
 import 'package:kazumi/pages/video/video_module.dart';
@@ -34,6 +35,7 @@ final tabModule = createModule(
     c
       // Tab state survives tab switches, but is released with the whole shell.
       ..addSingleton<DiscoverController>(DiscoverController.new)
+      ..addSingleton<BrowseArt>(BrowseArt.new)
       ..route(
         '/',
         child: (context, state) => IndexPage(location: state.uri.path),

@@ -128,14 +128,21 @@ class _PaneLevel extends InheritedWidget {
   bool updateShouldNotify(_PaneLevel old) => old.level != level;
 }
 
-/// Opens [page] in a sheet that leaves the picture above it as bright as it is.
-Future<void> showPaneSheet(BuildContext context, Widget page) {
+/// Opens [page] in a sheet, one shade lighter than the page as Apple's are.
+/// Without a [barrierColor] what is above it gets darker.
+Future<void> showPaneSheet(
+  BuildContext context,
+  Widget page, {
+  Color? barrierColor,
+  double maxHeightFactor = 0.75,
+}) {
   final theme = Theme.of(context);
   final dark = theme.brightness == Brightness.dark;
   return showAdaptiveBottomSheet<void>(
     context: context,
-    barrierColor: Colors.transparent,
-    // Without a shade over the page, the sheet itself has to stand out.
+    barrierColor: barrierColor,
+    maxHeightFactor: maxHeightFactor,
+    coversBottom: true,
     color: dark ? AppDesign.surface : null,
     builder: (context) => Theme(
       data: dark
@@ -175,7 +182,8 @@ ThemeData paneTheme(ThemeData base) {
   );
 }
 
-/// One page: a bold title with round buttons beside it, and what is below.
+/// One page: a bold title with round buttons beside it, and what is below. A
+/// body that scrolls leaves room at its end for the padding around it.
 class PanePage extends StatelessWidget {
   const PanePage({
     super.key,
@@ -245,7 +253,8 @@ class PanePage extends StatelessWidget {
         Flexible(
           child: body ??
               SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 2),
+                padding: EdgeInsets.only(
+                    bottom: 2 + MediaQuery.paddingOf(context).bottom),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: children,

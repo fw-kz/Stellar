@@ -77,6 +77,15 @@ class ShowQuery {
       };
 }
 
+/// A show's picture, and the colour AniList gives for it if it has one.
+class ShowCover {
+  const ShowCover(this.showId, this.url, this.color);
+
+  final int showId;
+  final String url;
+  final String color;
+}
+
 /// One episode's broadcast time.
 class EpisodeAiring {
   const EpisodeAiring({
@@ -198,10 +207,38 @@ stats { scoreDistribution { score amount } }
     ];
   }
 
+  /// The covers of the first shows of several lists, and nothing else about
+  /// them. AniList limits how much one request may ask for.
+  static Future<List<List<ShowCover>>> covers(
+    List<ShowQuery> queries, {
+    int perPage = 8,
+  }) async {
+    final (text, variables) =
+        buildPages(queries, fields: 'id coverImage { extraLarge color }');
+    final data =
+        await _query(text, {'page': 1, 'perPage': perPage, ...variables});
+    return [
+      for (var i = 0; i < queries.length; i++)
+        [
+          for (final media
+              in (data['p$i']?['media'] as List? ?? const []).whereType<Map>())
+            if (media
+                case {
+                  'id': final int id,
+                  'coverImage': {'extraLarge': final String url} && final cover,
+                })
+              ShowCover(id, url, '${cover['color'] ?? ''}'),
+        ],
+    ];
+  }
+
   /// Filters left out are not declared, because AniList treats an explicit
   /// null as "must be null".
   @visibleForTesting
-  static (String, Map<String, dynamic>) buildPages(List<ShowQuery> queries) {
+  static (String, Map<String, dynamic>) buildPages(
+    List<ShowQuery> queries, {
+    String fields = _card,
+  }) {
     final declared = StringBuffer(r'$page: Int, $perPage: Int');
     final body = StringBuffer();
     final variables = <String, dynamic>{};
@@ -214,7 +251,7 @@ stats { scoreDistribution { score amount } }
         variables['${name}_$i'] = value;
       }
       body.write(' p$i: Page(page: \$page, perPage: \$perPage) {'
-          ' media(type: ANIME, isAdult: false$used) { $_card } }');
+          ' media(type: ANIME, isAdult: false$used) { $fields } }');
     }
     return ('query ($declared) {$body }', variables);
   }

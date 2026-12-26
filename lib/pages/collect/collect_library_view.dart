@@ -8,6 +8,7 @@ import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/glass_menu_button.dart';
 import 'package:kazumi/bean/widget/large_title_page.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
+import 'package:kazumi/bean/widget/search_field.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/collect/collect_layout.dart';
@@ -161,7 +162,7 @@ class _CollectLibraryViewState extends State<CollectLibraryView>
         ),
         slivers: [
           SliverToBoxAdapter(
-            child: _SearchField(
+            child: _LibrarySearch(
               visible: _searching,
               controller: _search,
               focusNode: _searchFocus,

@@ -14,6 +14,7 @@ import 'package:kazumi/services/logging/logger.dart';
 abstract final class SF {
   static const check = CupertinoIcons.checkmark;
   static const close = CupertinoIcons.xmark;
+  static const clear = CupertinoIcons.xmark_circle_fill;
   static const sync = CupertinoIcons.arrow_2_circlepath;
   static const puzzle = CupertinoIcons.square_stack_3d_up;
   static const alert = CupertinoIcons.exclamationmark_circle;
@@ -184,6 +185,7 @@ abstract final class SF {
   static final Map<IconData, String> names = {
     check: 'checkmark',
     close: 'xmark',
+    clear: 'xmark.circle.fill',
     sync: 'arrow.triangle.2.circlepath',
     puzzle: 'puzzlepiece.extension',
     alert: 'exclamationmark.circle',

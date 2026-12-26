@@ -13,6 +13,7 @@ class LargeTitlePage extends StatefulWidget {
     this.trailing,
     this.storageKey,
     this.controller,
+    this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
   });
 
   final String title;
@@ -21,6 +22,7 @@ class LargeTitlePage extends StatefulWidget {
   final Widget? trailing;
   final String? storageKey;
   final ScrollController? controller;
+  final ScrollViewKeyboardDismissBehavior keyboardDismissBehavior;
 
   @override
   State<LargeTitlePage> createState() => _LargeTitlePageState();
@@ -76,6 +78,7 @@ class _LargeTitlePageState extends State<LargeTitlePage> {
                     ? null
                     : PageStorageKey(widget.storageKey!),
                 controller: _controller,
+                keyboardDismissBehavior: widget.keyboardDismissBehavior,
                 physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics()),
                 slivers: [

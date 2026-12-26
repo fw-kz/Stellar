@@ -16,7 +16,7 @@ import 'package:kazumi/pages/history/history_controller.dart';
 import 'package:kazumi/pages/player/episode_comments_sheet.dart';
 import 'package:kazumi/pages/player/pane/episodes_pane.dart';
 import 'package:kazumi/pages/player/pane/options_pane.dart';
-import 'package:kazumi/pages/player/pane/pane.dart';
+import 'package:kazumi/bean/widget/pane.dart';
 import 'package:kazumi/pages/player/pane/player_pane_host.dart';
 import 'package:kazumi/pages/player/pane/speed_pane.dart';
 import 'package:kazumi/pages/player/pane/upscaling_pane.dart';
@@ -251,7 +251,12 @@ class _VideoPageState extends State<VideoPage>
       playerController.panel.pane = pane;
       return;
     }
-    unawaited(showPaneSheet(context, _buildPane(pane, overPicture: false)));
+    unawaited(showPaneSheet(
+      context,
+      _buildPane(pane, overPicture: false),
+      // The picture stays as bright as it is.
+      barrierColor: Colors.transparent,
+    ));
   }
 
   Widget _buildPane(PlayerPane pane, {required bool overPicture}) =>

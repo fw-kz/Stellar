@@ -29,6 +29,8 @@ class _Home extends StatelessWidget {
               builder: (context) => GestureDetector(
                 onTap: () =>
                     ZoomCard.open(context, () => context.pushNamed('/show')),
+                onLongPress: () =>
+                    ZoomCard.open(context, () => context.pushNamed('/story')),
                 child: const ZoomCard(
                   key: _cardKey,
                   radius: 12,
@@ -44,10 +46,58 @@ class _Home extends StatelessWidget {
               child: const Text('plain'),
             ),
           ),
+          for (final (name, x) in [('story', -0.6), ('notes', 0.6)])
+            Align(
+              alignment: Alignment(x, 1),
+              child: TextButton(
+                onPressed: () => context.pushNamed('/$name'),
+                child: Text(name),
+              ),
+            ),
         ],
       ),
     );
   }
+}
+
+/// Can be pulled down to go back.
+class _Story extends StatelessWidget {
+  const _Story();
+
+  @override
+  Widget build(BuildContext context) => PullToClose(
+        child: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: ListView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.zero,
+            children: [
+              SizedBox(
+                height: 500,
+                child: ZoomPicture(
+                  builder: (_, size, _) => SizedBox.fromSize(
+                    key: _pictureKey,
+                    size: size,
+                    child: const ColoredBox(color: Colors.red),
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: 100,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (var i = 0; i < 20; i++)
+                      SizedBox(width: 100, child: Text('cell $i')),
+                  ],
+                ),
+              ),
+              for (var i = 0; i < 30; i++)
+                SizedBox(height: 60, child: Text('row $i')),
+            ],
+          ),
+        ),
+      );
 }
 
 class _Show extends StatelessWidget {
@@ -85,6 +135,9 @@ final _module = createModule(
     ..route('/',
         transition: PageMotion.fade, child: (_, _) => const _Home())
     ..route('/show', child: (_, _) => const _Show())
+    ..route('/story', child: (_, _) => const _Story())
+    ..route('/notes',
+        transition: PageMotion.fade, child: (_, _) => const _Story())
     ..route('/plain',
         child: (_, _) => const Scaffold(
               body: EdgeBlur(
@@ -241,6 +294,148 @@ void main() {
     await finger.up();
     await tester.pumpAndSettle();
     expect(find.text('plain page'), findsNothing);
+  });
+
+  group('pulled down', () {
+    const whole = Rect.fromLTWH(0, 0, 400, 500);
+    final picture = find.byKey(_pictureKey);
+
+    Future<void> open(WidgetTester tester) async {
+      await _start(tester);
+      await tester.longPress(find.byKey(_cardKey));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(picture), whole);
+    }
+
+    /// The list's own place, whatever the page is doing.
+    double scrolled(WidgetTester tester) => tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .pixels;
+
+    testWidgets('a page stays under the finger and goes back to its card',
+        (tester) async {
+      await open(tester);
+      // Let go early: it springs back.
+      var finger = await tester.startGesture(const Offset(200, 200));
+      await finger.moveBy(const Offset(0, 12));
+      await finger.moveBy(const Offset(10, 80));
+      await tester.pump();
+      final held = tester.getRect(picture);
+      expect(held.width, inExclusiveRange(330, 390));
+      expect(held.top, greaterThan(20));
+      // The point it was taken by is still the one under the finger.
+      final taken = Offset(
+          held.left + 200 / 400 * held.width, held.top + 212 / 500 * held.height);
+      expect(taken.dx, closeTo(210, 1));
+      expect(taken.dy, closeTo(292, 1));
+      expect(scrolled(tester), 0);
+      expect(find.byKey(_cardKey), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 300));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(picture), whole);
+
+      // Far enough: it goes back.
+      finger = await tester.startGesture(const Offset(200, 200));
+      await finger.moveBy(const Offset(0, 12));
+      await finger.moveBy(const Offset(0, 200));
+      await tester.pump(const Duration(milliseconds: 300));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(picture, findsNothing);
+      expect(_opacityOf(tester, find.byKey(_cardKey)), 1);
+    });
+
+    testWidgets('a quick flick is enough', (tester) async {
+      await open(tester);
+      // So quick that its first movement would do for the list as well.
+      await tester.flingFrom(
+          const Offset(200, 200), const Offset(0, 120), 1500);
+      await tester.pumpAndSettle();
+      expect(picture, findsNothing);
+    });
+
+    testWidgets('only from the top of what is under the finger',
+        (tester) async {
+      await open(tester);
+      await tester.dragFrom(const Offset(200, 400), const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(scrolled(tester), closeTo(100, 20));
+      final there = scrolled(tester);
+
+      final finger = await tester.startGesture(const Offset(200, 300));
+      await finger.moveBy(const Offset(0, 30));
+      await finger.moveBy(const Offset(0, 30));
+      await tester.pump();
+      expect(tester.getRect(picture).width, 400);
+      expect(scrolled(tester), lessThan(there));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(picture, findsOneWidget);
+    });
+
+    testWidgets('not while the list still moves towards its top',
+        (tester) async {
+      await open(tester);
+      await tester.dragFrom(const Offset(200, 700), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      await tester.flingFrom(
+          const Offset(200, 200), const Offset(0, 100), 3000);
+      for (var i = 0; i < 60 && scrolled(tester) > 0; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(scrolled(tester), lessThanOrEqualTo(0));
+      await tester.flingFrom(
+          const Offset(200, 200), const Offset(0, 120), 1500);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(picture), whole);
+    });
+
+    testWidgets('and leaves every other movement alone', (tester) async {
+      await open(tester);
+      await tester.dragFrom(const Offset(300, 550), const Offset(-150, 40));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(picture), whole);
+      expect(find.text('cell 0'), findsNothing);
+
+      await tester.dragFrom(const Offset(200, 400), const Offset(0, -200));
+      await tester.pumpAndSettle();
+      expect(scrolled(tester), greaterThan(150));
+    });
+
+    testWidgets('a page without a card slides down', (tester) async {
+      for (final name in ['story', 'notes']) {
+        await _start(tester);
+        await tester.tap(find.text(name));
+        await tester.pumpAndSettle();
+        final finger = await tester.startGesture(const Offset(200, 200));
+        await finger.moveBy(const Offset(0, 12));
+        await finger.moveBy(const Offset(0, 100));
+        await tester.pump();
+        expect(tester.getRect(picture), whole.shift(const Offset(0, 100)));
+        // What it lay on stays where it is.
+        expect(tester.getRect(find.byKey(_cardKey)), place);
+        await finger.moveBy(const Offset(0, 100));
+        await tester.pump(const Duration(milliseconds: 300));
+        await finger.up();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(tester.getRect(picture).left, 0);
+        expect(tester.getRect(picture).top, greaterThan(200));
+        await tester.pumpAndSettle();
+        expect(picture, findsNothing);
+        expect(tester.getRect(find.byKey(_cardKey)), place);
+      }
+    });
+
+    testWidgets('not while the keyboard is up', (tester) async {
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await open(tester);
+      await tester.dragFrom(const Offset(200, 200), const Offset(0, 250));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(picture), whole);
+    });
   });
 
   testWidgets('the soft edges of a page keep its corners while it moves',

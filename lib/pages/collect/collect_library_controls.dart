@@ -140,8 +140,8 @@ class _LibraryMenu extends StatelessWidget {
 }
 
 /// Opens under the title.
-class _SearchField extends StatelessWidget {
-  const _SearchField({
+class _LibrarySearch extends StatelessWidget {
+  const _LibrarySearch({
     required this.visible,
     required this.controller,
     required this.focusNode,
@@ -154,55 +154,22 @@ class _SearchField extends StatelessWidget {
   final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final grey = theme.colorScheme.onSurfaceVariant;
-    return AnimatedSize(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: !visible
-          ? const SizedBox(width: double.infinity)
-          : Padding(
-              padding: AppDesign.rowInsets(context, bottom: 16),
-              child: TextField(
-                controller: controller,
-                focusNode: focusNode,
-                textInputAction: TextInputAction.search,
-                autocorrect: false,
-                style: theme.textTheme.bodyLarge,
-                decoration: InputDecoration(
-                  hintText: 'Search your library',
-                  hintStyle: theme.textTheme.bodyLarge?.copyWith(color: grey),
-                  isDense: true,
-                  filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHigh,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                  prefixIcon: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                        start: 14, end: 8),
-                    child: SFIcon(SF.search, size: 19, color: grey),
-                  ),
-                  prefixIconConstraints: const BoxConstraints(),
-                  border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(22)),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(22)),
-                    borderSide: BorderSide.none,
-                  ),
-                  focusedBorder: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(22)),
-                    borderSide: BorderSide.none,
-                  ),
+  Widget build(BuildContext context) => AnimatedSize(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: !visible
+            ? const SizedBox(width: double.infinity)
+            : Padding(
+                padding: AppDesign.rowInsets(context, bottom: 16),
+                child: SearchField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  hint: 'Search your library',
+                  onChanged: onChanged,
                 ),
-                onChanged: onChanged,
-                onTapOutside: (_) => focusNode.unfocus(),
               ),
-            ),
-    );
-  }
+      );
 }
