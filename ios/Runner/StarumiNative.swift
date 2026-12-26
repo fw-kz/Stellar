@@ -229,37 +229,28 @@ private final class FloatingTabBar: NSObject, UITabBarControllerDelegate {
         layer.layer.removeAllAnimations()
         let away = CGAffineTransform(translationX: 0, y: 130)
         if value {
-            expand(animated: false)
+            // A split bar jumps back whole here, which nobody sees yet.
+            tabs.tabBarMinimizeBehavior = .never
+            DispatchQueue.main.async { self.tabs.tabBarMinimizeBehavior = .onScrollDown }
             layer.isHidden = false
             tabs.view.transform = away
         }
-        move {
-            self.tabs.view.transform = value ? .identity : away
-        } completion: {
+        let move = { self.tabs.view.transform = value ? .identity : away }
+        let done = { (_: Bool) in
             if !self.visible { self.layer.isHidden = true }
         }
-    }
-
-    /// Makes a split bar whole again.
-    func expand(animated: Bool = true) {
-        pages.forEach { $0.settle() }
-        let open = {
-            self.tabs.tabBarMinimizeBehavior = .never
-            self.tabs.view.setNeedsLayout()
-            self.tabs.view.layoutIfNeeded()
-        }
-        if animated { move(open) } else { UIView.performWithoutAnimation(open) }
-        DispatchQueue.main.async { self.tabs.tabBarMinimizeBehavior = .onScrollDown }
-    }
-
-    /// The movement the app's own pages have, unless motion is reduced.
-    private func move(_ changes: @escaping () -> Void, completion: @escaping () -> Void = {}) {
         if UIAccessibility.isReduceMotionEnabled {
-            UIView.performWithoutAnimation(changes)
-            return completion()
+            move()
+            done(true)
+        } else {
+            UIView.animate(springDuration: 0.36, bounce: 0, options: .beginFromCurrentState,
+                           animations: move, completion: done)
         }
-        UIView.animate(springDuration: 0.36, bounce: 0, options: [.beginFromCurrentState, .allowUserInteraction],
-                       animations: changes) { _ in completion() }
+    }
+
+    /// Makes a split bar whole again, in Apple's own movement.
+    func expand() {
+        (tabs.selectedViewController as? FollowingPage)?.visitTop()
     }
 
     func tabBarController(_ controller: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
@@ -295,9 +286,7 @@ private final class FollowingPage: UIViewController, UIScrollViewDelegate {
     private var last = FollowingPage.middle
     private var climbed: CGFloat = 0
     private var wentDown = false
-
-    /// The bar is whole, so there is nothing to bring back.
-    func settle() { wentDown = false }
+    private var visiting = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -325,6 +314,7 @@ private final class FollowingPage: UIViewController, UIScrollViewDelegate {
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard !visiting else { return }
         let y = scrollView.contentOffset.y
         defer { last = y }
         if y > last {
@@ -337,10 +327,26 @@ private final class FollowingPage: UIViewController, UIScrollViewDelegate {
     }
 
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
-        if abs(scrollView.contentOffset.y - Self.middle) > Self.middle * 0.7 {
-            last = Self.middle
-            scrollView.contentOffset.y = Self.middle
+        if abs(scrollView.contentOffset.y - Self.middle) > Self.middle * 0.7 { recentre() }
+    }
+
+    /// iOS only brings a split bar back at the top of a page, so this one goes
+    /// there for a moment. Changing the bar's behaviour instead makes it jump.
+    func visitTop() {
+        guard isViewLoaded, !visiting else { return }
+        visiting = true
+        scroll.contentOffset.y = 0
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            self.visiting = false
+            self.recentre()
         }
+    }
+
+    private func recentre() {
+        last = Self.middle
+        climbed = 0
+        wentDown = false
+        scroll.contentOffset.y = Self.middle
     }
 }
 
