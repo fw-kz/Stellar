@@ -161,47 +161,38 @@ class _Edge extends StatefulWidget {
 }
 
 class _EdgeState extends State<_Edge> {
-  ui.FragmentShader? _across;
-  ui.FragmentShader? _down;
+  ui.FragmentShader? _shader;
 
   @override
   void initState() {
     super.initState();
-    _across = EdgeBlur._program?.fragmentShader();
-    _down = EdgeBlur._program?.fragmentShader();
+    _shader = EdgeBlur._program?.fragmentShader();
   }
 
   @override
   void dispose() {
-    _across?.dispose();
-    _down?.dispose();
+    _shader?.dispose();
     super.dispose();
   }
 
-  (ui.ImageFilter, ui.ImageFilter)? _filters(BuildContext context) {
-    final across = _across, down = _down;
-    if (across == null || down == null) return null;
+  ui.ImageFilter? _filter(BuildContext context) {
+    final shader = _shader;
+    if (shader == null) return null;
     final ratio = MediaQuery.devicePixelRatioOf(context);
     final screen = View.of(context).physicalSize.height;
     final length = widget.height * ratio;
     // Where the blur is strongest and where it has faded away.
     final start = widget.inset * ratio;
-    final full = widget.atTop ? start : screen;
-    final clear = widget.atTop ? start + length : screen - length;
-    for (final (shader, dx, dy) in [(across, 1.0, 0.0), (down, 0.0, 1.0)]) {
-      shader
-        ..setFloat(2, dx)
-        ..setFloat(3, dy)
-        ..setFloat(4, full)
-        ..setFloat(5, clear)
-        ..setFloat(6, 13 * ratio * widget.strength);
-    }
-    return (ui.ImageFilter.shader(across), ui.ImageFilter.shader(down));
+    shader
+      ..setFloat(2, widget.atTop ? start : screen)
+      ..setFloat(3, widget.atTop ? start + length : screen - length)
+      ..setFloat(4, 13 * ratio * widget.strength);
+    return ui.ImageFilter.shader(shader);
   }
 
   @override
   Widget build(BuildContext context) {
-    final filters = _filters(context);
+    final filter = _filter(context);
     final fade = DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -222,15 +213,10 @@ class _EdgeState extends State<_Edge> {
       child: const SizedBox.expand(),
     );
     return IgnorePointer(
-      child: filters == null
+      child: filter == null
           ? fade
           : ClipRect(
-              child: BackdropFilter(
-                filter: filters.$1,
-                child: ClipRect(
-                  child: BackdropFilter(filter: filters.$2, child: fade),
-                ),
-              ),
+              child: BackdropFilter(filter: filter, child: fade),
             ),
     );
   }
