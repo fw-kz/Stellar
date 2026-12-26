@@ -151,6 +151,9 @@ private final class FloatingTabBar: NSObject, UITabBarControllerDelegate {
         layer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         layer.bar = tabs
         layer.isHidden = true
+        // Flutter puts its own views on top again whenever a page with system
+        // buttons comes or goes, which would cover the bar for a moment.
+        layer.layer.zPosition = 1
         tabs.delegate = self
         tabs.tabBarMinimizeBehavior = .onScrollDown
         tabs.view.backgroundColor = .clear
