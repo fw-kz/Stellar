@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kazumi/bean/card/poster_tile.dart';
 import 'package:kazumi/bean/widget/genre_pill.dart';
@@ -157,6 +159,27 @@ void main() {
     await pick('Watched');
     await pick('Remove from library');
     expect(changes, [(2, CollectType.watched), (2, CollectType.none)]);
+  });
+
+  testWidgets('A tap on the clock goes back to the top', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    tester.view.padding = const FakeViewPadding(top: 59);
+    await pump(tester, [
+      for (var i = 1; i < 30; i++) _show(i, 'Show $i', CollectType.watching),
+    ]);
+    await tester.drag(find.text('Show 4'), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(find.text('Show 1'), findsNothing);
+
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.statusBar.name,
+      SystemChannels.statusBar.codec
+          .encodeMethodCall(const MethodCall('handleScrollToTop')),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Show 1'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('Says why there is nothing to see', (tester) async {

@@ -144,7 +144,7 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final safeTop = media.viewPadding.top;
-    return Scaffold(
+    final page = Scaffold(
       body: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
@@ -153,7 +153,7 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
           final cardWidth = AppDesign.featuredWidth(media.size.width);
           final cardHeight =
               math.min(cardWidth * 1.3, math.max(300.0, media.size.height * 0.62));
-          final page = CustomScrollView(
+          final scroll = CustomScrollView(
             controller: _scroll,
             physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics()),
@@ -280,13 +280,19 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
                     ),
                     child: child!,
                   ),
-                  child: page,
+                  child: scroll,
                 ),
               ),
             ],
           );
         },
       ),
+    );
+    // Lets a tap on the clock scroll back to the top.
+    return PrimaryScrollController(
+      controller: _scroll,
+      automaticallyInheritForPlatforms: const {},
+      child: page,
     );
   }
 }
