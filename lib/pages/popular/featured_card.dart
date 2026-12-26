@@ -35,6 +35,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
   final _pages = PageController();
   Timer? _timer;
   int _index = 0;
+  bool _menuOpen = false;
 
   @override
   void initState() {
@@ -57,9 +58,13 @@ class _FeaturedCardState extends State<FeaturedCard> {
     widget.onColour(palette.glow);
   }
 
+  void _pause() => _timer?.cancel();
+
   void _restart() {
-    _timer?.cancel();
-    if (MediaQuery.disableAnimationsOf(context) ||
+    _pause();
+    if (!mounted) return;
+    if (_menuOpen ||
+        MediaQuery.disableAnimationsOf(context) ||
         RouteVisibility.isCoveredOf(context)) {
       return;
     }
@@ -75,7 +80,7 @@ class _FeaturedCardState extends State<FeaturedCard> {
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _pause();
     _pages.dispose();
     super.dispose();
   }
@@ -99,17 +104,27 @@ class _FeaturedCardState extends State<FeaturedCard> {
         borderRadius: corners,
         child: Stack(
           children: [
-            PageView.builder(
-              controller: _pages,
-              itemCount: widget.items.length,
-              onPageChanged: (index) {
-                setState(() => _index = index);
-                _tellColour();
-                _restart();
-              },
-              itemBuilder: (_, index) => _FeaturedShow(
-                item: widget.items[index],
-                onPlay: () => widget.onPlay(widget.items[index]),
+            // Holds still under a finger and while the library menu is open.
+            Listener(
+              onPointerDown: (_) => _pause(),
+              onPointerUp: (_) => _restart(),
+              onPointerCancel: (_) => _restart(),
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: widget.items.length,
+                onPageChanged: (index) {
+                  setState(() => _index = index);
+                  _tellColour();
+                  _restart();
+                },
+                itemBuilder: (_, index) => _FeaturedShow(
+                  item: widget.items[index],
+                  onPlay: () => widget.onPlay(widget.items[index]),
+                  onMenu: (open) {
+                    _menuOpen = open;
+                    _restart();
+                  },
+                ),
               ),
             ),
             Positioned(
@@ -181,10 +196,17 @@ class _Chip extends StatelessWidget {
 }
 
 class _FeaturedShow extends StatelessWidget {
-  const _FeaturedShow({required this.item, required this.onPlay});
+  const _FeaturedShow({
+    required this.item,
+    required this.onPlay,
+    required this.onMenu,
+  });
 
   final BangumiItem item;
   final VoidCallback onPlay;
+
+  /// The library menu opened or closed.
+  final ValueChanged<bool> onMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -249,7 +271,12 @@ class _FeaturedShow extends StatelessWidget {
                     children: [
                       Expanded(child: PlayPill(onPressed: onPlay)),
                       const SizedBox(width: 12),
-                      CollectButton.glass(bangumiItem: item, size: 50),
+                      CollectButton.glass(
+                        bangumiItem: item,
+                        size: 50,
+                        onOpen: () => onMenu(true),
+                        onClose: () => onMenu(false),
+                      ),
                     ],
                   ),
                 ],
