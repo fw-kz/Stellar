@@ -24,6 +24,7 @@ class NetworkImgLayer extends StatefulWidget {
     this.colorBlendMode,
     this.borderRadius,
     this.preview,
+    this.placeholder,
   });
 
   final String? src;
@@ -42,6 +43,9 @@ class NetworkImgLayer extends StatefulWidget {
   /// The size this picture was already shown at. That copy is ready at once,
   /// so it stands in until the one for this size is too.
   final Size? preview;
+
+  /// Shown until the picture is there, in place of the usual grey.
+  final Widget? placeholder;
 
   @override
   State<NetworkImgLayer> createState() => _NetworkImgLayerState();
@@ -176,6 +180,7 @@ class _NetworkImgLayerState extends State<NetworkImgLayer> {
       });
 
   Widget _placeholder(BuildContext context) {
+    if (widget.placeholder case final placeholder?) return placeholder;
     final width = widget.width;
     final height = widget.height;
     final type = widget.type;

@@ -237,7 +237,8 @@ class _GenreTileState extends State<_GenreTile> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                DecoratedBox(
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
@@ -260,6 +261,7 @@ class _GenreTileState extends State<_GenreTile> {
                       width: width,
                       height: height,
                       borderRadius: BorderRadius.zero,
+                      placeholder: const SizedBox.shrink(),
                     ),
                   ),
                 const DecoratedBox(

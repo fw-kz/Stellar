@@ -93,7 +93,7 @@ class _SyncPlayChatOverlayState extends State<SyncPlayChatOverlay> {
                   ? 16
                   : compact
                       ? 56
-                      : 120,
+                      : 128,
             ),
             child: Align(
               alignment: Alignment.bottomLeft,

@@ -864,15 +864,23 @@ class _PullToCloseState extends State<PullToClose> {
     final result = BoxHitTestResult();
     (context.findRenderObject()! as RenderBox)
         .hitTest(result, position: position);
-    return result.path.every((entry) => switch (entry.target) {
-          RenderViewportBase(
-            axis: Axis.vertical,
-            offset: final ScrollPosition scroll,
-          ) =>
-            scroll.pixels <= scroll.minScrollExtent + 0.5 &&
-                !scroll.isScrollingNotifier.value,
-          _ => true,
-        });
+    final touched = {for (final entry in result.path) entry.target};
+    var atTop = true;
+    void look(Element element) {
+      if (!atTop) return;
+      // A list also takes the fingers that land between its rows.
+      if (element case StatefulElement(state: final ScrollableState list)
+          when axisDirectionToAxis(list.axisDirection) == Axis.vertical &&
+              touched.contains(list.notificationContext?.findRenderObject())) {
+        final scroll = list.position;
+        atTop = scroll.pixels <= scroll.minScrollExtent + 0.5 &&
+            !scroll.isScrollingNotifier.value;
+      }
+      element.visitChildren(look);
+    }
+
+    context.visitChildElements(look);
+    return atTop;
   }
 
   void _onDown(PointerDownEvent event) {

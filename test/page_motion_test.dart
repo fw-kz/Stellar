@@ -95,7 +95,10 @@ class _Story extends StatelessWidget {
                 ),
               ),
               for (var i = 0; i < 30; i++)
-                SizedBox(height: 60, child: Text('row $i')),
+                Padding(
+                  padding: const EdgeInsets.only(right: 20),
+                  child: SizedBox(height: 60, child: Text('row $i')),
+                ),
             ],
           ),
         ),
@@ -425,6 +428,20 @@ void main() {
       await finger.up();
       await tester.pumpAndSettle();
       expect(picture, findsOneWidget);
+    });
+
+    testWidgets('not between the rows of a list further down either',
+        (tester) async {
+      await open(tester);
+      await tester.dragFrom(const Offset(200, 700), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      final before = scrolled(tester);
+      expect(before, greaterThan(300));
+      // The rows end before this.
+      await tester.dragFrom(const Offset(390, 300), const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(picture, findsOneWidget);
+      expect(scrolled(tester), lessThan(before - 200));
     });
 
     testWidgets('not while the list still moves towards its top',
