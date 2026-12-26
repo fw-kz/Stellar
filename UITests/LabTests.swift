@@ -124,4 +124,24 @@ final class LabTests: XCTestCase {
         at(0.5, 0.35).tap(); sleep(3); shot("result-show")
         at(0.09, 0.09).tap(); sleep(2); shot("result-back")
     }
+
+    /// The last look before a version goes out.
+    func test5Last() {
+        open(); shot("discover")
+        at(0.5, 0.35).tap(); sleep(3); shot("show")
+        at(0.005, 0.5).press(forDuration: 0.05, thenDragTo: at(0.35, 0.51), withVelocity: 160, thenHoldForDuration: 1)
+        sleep(2); shot("after-slow-swipe")
+        at(0.09, 0.09).tap(); sleep(2); shot("back")
+        tap("Library: Not in library"); sleep(1)
+        tap("Watching", wait: 3, exact: true, last: true); sleep(2)
+        bar(0.38); shot("library")
+        tap("Manage"); sleep(1); shot("row-menu")
+        at(0.2, 0.7).tap(); sleep(1); shot("menu-closed")
+        settings(); drag(0.7, 0.3); sleep(1)
+        tap("All settings"); sleep(2); shot("all-settings")
+        tap("Interface"); sleep(2); shot("interface")
+        at(0.005, 0.5).press(forDuration: 0.05, thenDragTo: at(0.7, 0.52)); sleep(2); shot("all-settings-again")
+        drag(0.35, 0.7); sleep(1); shot("bar-whole")
+        at(0.09, 0.09).tap(); sleep(2); shot("settings")
+    }
 }

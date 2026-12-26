@@ -76,7 +76,7 @@ jobs:
         run: |
           xcodegen
           xcrun simctl io $ID recordVideo --codec h264 out/tour.mp4 & REC=$!
-          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
+          xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -only-testing:LabUITests/LabTests/test5Last -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
           kill -INT $REC; wait $REC || true
       - name: Collect
         if: always()
