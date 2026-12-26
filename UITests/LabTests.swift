@@ -54,41 +54,63 @@ final class LabTests: XCTestCase {
         }
     }
 
-    func test1Start() {
-        open(); settings()
-        at(0.92, 0.1).tap(); sleep(2)
-        tap("Interface"); sleep(2); tap("Start screen"); sleep(1); shot("start-menu")
-        tap("Library", wait: 3, exact: true, last: true); sleep(1); shot("start-chosen"); tree("tree-interface")
-        app.terminate(); app.launch(); sleep(8); shot("starts-on-library")
-        at(0.13, 0.944).tap(); sleep(4); shot("then-discover")
-        at(0.38, 0.944).tap(); sleep(2); shot("then-library")
-        at(0.38, 0.944).tap(); sleep(2); shot("library-again")
+    private func bar(_ x: CGFloat) { at(x, 0.944).tap(); sleep(2) }
+
+    /// Into a show and back, from the big card and from a poster, and the
+    /// bar on the way down and up.
+    func test1Moves() {
+        open(); shot("discover")
+        at(0.5, 0.35).tap(); sleep(3); shot("show"); tree("tree-show")
+        at(0.005, 0.5).press(forDuration: 0.05, thenDragTo: at(0.9, 0.52)); sleep(2); shot("swiped-back")
+        at(0.5, 0.35).tap(); sleep(3)
+        at(0.09, 0.09).tap(); sleep(2); shot("button-back")
+        drag(0.75, 0.35); sleep(2); shot("split")
+        drag(0.4, 0.5); sleep(1); shot("whole")
+        drag(0.75, 0.35); sleep(1); shot("split-again")
+        at(0.5, 0.4).press(forDuration: 0.05, thenDragTo: at(0.5, 0.7), withVelocity: 1800, thenHoldForDuration: 0)
+        sleep(1); shot("whole-again")
+        at(0.3, 0.55).tap(); sleep(3); shot("poster-show")
+        at(0.09, 0.09).tap(); sleep(2); shot("poster-back")
     }
 
-    func test2Light() {
-        n = 10; open(); settings()
-        tap("Appearance"); sleep(2)
-        tap("Theme", wait: 3); sleep(1); tap("Light", wait: 3, exact: true); sleep(3); shot("light")
-        tap("Theme", wait: 3); sleep(1); tap("Dark", wait: 3, exact: true); sleep(3); shot("dark")
+    func test2Library() {
+        n = 20; open()
+        bar(0.38); shot("library-empty")
+        bar(0.13)
+        tap("Library: Not in library"); sleep(1); shot("plus-menu")
+        tap("Watching", wait: 3, exact: true, last: true); sleep(2)
+        at(0.8, 0.35).press(forDuration: 0.05, thenDragTo: at(0.2, 0.35)); sleep(2)
+        tap("Library: Not in library"); sleep(1)
+        tap("Plan to watch", wait: 3, exact: true, last: true); sleep(2); shot("added")
+        bar(0.38); shot("library-grid"); tree("tree-library")
+        tap("Watching,"); sleep(1); shot("library-watching")
+        tap("Library options"); sleep(1); shot("library-menu")
+        tap("List", wait: 3, exact: true, last: true); sleep(2); shot("library-list")
+        tap("Manage"); sleep(1); shot("row-menu")
+        tap("Watched", wait: 3, exact: true, last: true); sleep(2); shot("moved")
+        bar(0.13); bar(0.38); shot("kept")
+        tap("All,"); sleep(1)
+        tap("Library options"); sleep(1)
+        tap("Title", wait: 3, exact: true, last: true); sleep(1); shot("by-title")
+        tap("Search library"); sleep(2); shot("library-search")
+        app.typeText("zzz"); sleep(1); shot("library-none")
+        tap("Close search"); sleep(1); shot("library-closed")
     }
 
-    func test3Typing() {
-        n = 20; open(); settings()
-        tap("Sync and backup"); sleep(2)
-        tap("WebDAV", wait: 3); sleep(2); shot("webdav"); tree("tree-webdav")
-        tap("Connect your cloud storage"); sleep(2); shot("server")
-        tap("Server address"); sleep(3); shot("keyboard")
-        app.typeText("https://example.com/dav"); sleep(1); shot("typed")
+    func test3Settings() {
+        n = 50; open(); settings(); shot("settings")
+        tap("All settings"); sleep(2); shot("all-settings")
+        tap("Interface"); sleep(2); shot("interface"); tree("tree-interface")
+        at(0.09, 0.09).tap(); sleep(1); at(0.09, 0.09).tap(); sleep(2); shot("settings-back")
+        tap("Playback"); sleep(2); tap("Upscaling", wait: 3); sleep(2); shot("upscaling")
     }
 
-    func test4Code() {
-        n = 30; open(); settings()
-        tap("Appearance"); sleep(2); tap("Custom"); sleep(3)
-        tap("Colour code"); sleep(3); shot("picker-typing")
-        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8) + "30D5C8")
-        sleep(1); shot("picker-typed")
-        tap("Use colour"); sleep(3); shot("picked-by-code")
+    func test4Search() {
+        n = 70; open()
         at(0.879, 0.944).tap(); sleep(2); shot("search")
-        app.typeText("frieren\n"); sleep(5); shot("search-results")
+        tap("Search titles"); sleep(2)
+        app.typeText("frieren\n"); sleep(6); shot("search-results"); tree("tree-search")
+        at(0.5, 0.35).tap(); sleep(3); shot("result-show")
+        at(0.09, 0.09).tap(); sleep(2); shot("result-back")
     }
 }
