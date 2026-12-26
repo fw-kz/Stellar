@@ -42,12 +42,14 @@ jobs:
       - name: Test
         run: |
           xcodegen
+          xcrun simctl io $ID recordVideo --codec h264 out/tour.mp4 & REC=$!
           xcodebuild test -project Lab.xcodeproj -scheme Lab -destination "id=$ID" -resultBundlePath out/r.xcresult 2>&1 | grep -vE "^(    |$)" | tail -120
+          kill -INT $REC; wait $REC || true
       - name: Collect
         if: always()
         run: |
           xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/shots || true
-          xcrun simctl spawn $ID log show --last 10m --predicate 'process == "Runner"' --style compact | tail -400 > out/app.log || true
+          xcrun simctl spawn $ID log show --last 10m --predicate 'process == "Runner" AND NOT subsystem BEGINSWITH "com.apple.dt"' --style compact | tail -3000 > out/app.log || true
           rm -rf out/r.xcresult
       - uses: actions/upload-artifact@v4
         if: always()
