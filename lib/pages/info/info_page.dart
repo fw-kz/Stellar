@@ -19,7 +19,7 @@ import 'package:kazumi/pages/info/source_sheet.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/storage/storage.dart';
-import 'package:kazumi/pages/popular/popular_page.dart' show ArtworkFade;
+import 'package:kazumi/bean/widget/artwork_fade.dart';
 import 'package:kazumi/utils/theme.dart';
 
 class InfoPage extends StatefulWidget {

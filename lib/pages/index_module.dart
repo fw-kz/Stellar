@@ -8,7 +8,7 @@ import 'package:kazumi/pages/info/info_module.dart';
 import 'package:kazumi/pages/init_page.dart';
 import 'package:kazumi/pages/my/my_module.dart';
 import 'package:kazumi/pages/onboarding/onboarding_page.dart';
-import 'package:kazumi/pages/popular/popular_controller.dart';
+import 'package:kazumi/pages/popular/discover_controller.dart';
 import 'package:kazumi/pages/popular/popular_module.dart';
 import 'package:kazumi/pages/route_error_page.dart';
 import 'package:kazumi/pages/router.dart';
@@ -39,7 +39,7 @@ final tabModule = createModule(
   register: (c) {
     c
       // Tab state survives tab switches, but is released with the whole shell.
-      ..addSingleton<PopularController>(PopularController.new)
+      ..addSingleton<DiscoverController>(DiscoverController.new)
       ..route(
         '/',
         child: (context, state) => IndexPage(location: state.uri.path),
@@ -110,6 +110,7 @@ final indexModule = createModule(
       )
       ..module(infoModule)
       ..module(settingsModule)
-      ..module(searchModule);
+      ..module(searchModule)
+      ..module(discoverModule);
   },
 );
