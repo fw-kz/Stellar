@@ -70,8 +70,11 @@ final class LabTests: XCTestCase {
         at(0.5, 0.4).press(forDuration: 0.05, thenDragTo: at(0.5, 0.7), withVelocity: 1800, thenHoldForDuration: 0)
         sleep(1); shot("whole-again")
         drag(0.75, 0.35); sleep(1); at(0.12, 0.944).tap(); sleep(1); shot("tapped-circle")
-        at(0.3, 0.55).tap(); sleep(3); shot("poster-show")
+        drag(0.75, 0.35); sleep(2); shot("posters")
+        at(0.2, 0.66).tap(); sleep(3); shot("poster-show")
         at(0.09, 0.09).tap(); sleep(2); shot("poster-back")
+        at(0.6, 0.66).tap(); sleep(3)
+        at(0.005, 0.5).press(forDuration: 0.05, thenDragTo: at(0.7, 0.55)); sleep(2); shot("poster-swiped")
     }
 
     func test2Library() {
@@ -86,6 +89,10 @@ final class LabTests: XCTestCase {
         bar(0.38); shot("library-grid"); tree("tree-library")
         tap("Watching,"); sleep(1); shot("library-watching")
         tap("Library options"); sleep(1); shot("library-menu")
+        tap("Grid", wait: 3, exact: true, last: true); sleep(2); shot("library-as-grid")
+        tap("Manage"); sleep(1); shot("grid-row-menu")
+        at(0.5, 0.75).tap(); sleep(1); shot("menu-closed")
+        tap("Library options"); sleep(1)
         tap("List", wait: 3, exact: true, last: true); sleep(2); shot("library-list")
         tap("Manage"); sleep(1); shot("row-menu")
         tap("Watched", wait: 3, exact: true, last: true); sleep(2); shot("moved")
@@ -100,6 +107,7 @@ final class LabTests: XCTestCase {
 
     func test3Settings() {
         n = 50; open(); settings(); shot("settings")
+        drag(0.7, 0.3); sleep(1); shot("settings-end")
         tap("All settings"); sleep(2); shot("all-settings")
         tap("Interface"); sleep(2); shot("interface"); tree("tree-interface")
         at(0.09, 0.09).tap(); sleep(1); at(0.09, 0.09).tap(); sleep(2); shot("settings-back")
