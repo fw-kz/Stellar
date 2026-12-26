@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:kazumi/bean/widget/coloured.dart';
 import 'package:kazumi/pages/player/player_item_panel.dart';
 import 'package:kazumi/pages/player/player_keyboard_shortcuts.dart';
 import 'package:kazumi/pages/player/player_panel_hold.dart';
@@ -427,7 +428,8 @@ class _PlayerItemState extends State<PlayerItem>
         return;
       }
       final result = await SaverGallery.saveImage(
-        screenshot,
+        // As it is on the screen.
+        await Coloured.paint(screenshot, playerController.panel.colour),
         fileName: DateTime.timestamp().millisecondsSinceEpoch.toString(),
         extension: 'png',
         skipIfExists: false,

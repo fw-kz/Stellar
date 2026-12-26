@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -23,6 +24,36 @@ class Coloured extends StatefulWidget {
       _program = await ui.FragmentProgram.fromAsset('shaders/colour.frag');
     } catch (e) {
       KazumiLogger().w('Coloured: shader unavailable', error: e);
+    }
+  }
+
+  /// The same colours for a [png] that is to be kept.
+  static Future<Uint8List> paint(Uint8List png, ColourLook look) async {
+    final program = _program;
+    if (program == null || look.isOriginal) return png;
+    final codec = await ui.instantiateImageCodec(png);
+    final image = (await codec.getNextFrame()).image;
+    codec.dispose();
+    final size = Size(image.width.toDouble(), image.height.toDouble());
+    final shader = program.fragmentShader()
+      ..setFloat(0, size.width)
+      ..setFloat(1, size.height)
+      ..setImageSampler(0, image);
+    for (final (i, value) in look.uniforms.indexed) {
+      shader.setFloat(i + 2, value);
+    }
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawRect(Offset.zero & size, Paint()..shader = shader);
+    final picture = recorder.endRecording();
+    final painted = await picture.toImage(image.width, image.height);
+    try {
+      final data = await painted.toByteData(format: ui.ImageByteFormat.png);
+      return data == null ? png : Uint8List.sublistView(data);
+    } finally {
+      painted.dispose();
+      picture.dispose();
+      shader.dispose();
+      image.dispose();
     }
   }
 
