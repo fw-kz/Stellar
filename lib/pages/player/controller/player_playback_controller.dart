@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
@@ -676,5 +677,23 @@ abstract class _PlayerPlaybackController with Store {
     }
     // Encode the captured frame natively; PlayerState dimensions may be stale.
     return player.safeScreenshot(format: 'image/png');
+  }
+
+  /// The frame on the screen at [height] pixels, or null when there is none.
+  Future<ui.Image?> smallPicture({required int height}) async {
+    try {
+      final picture = await mediaPlayer?.safeScreenshot(format: 'image/jpeg');
+      if (picture == null || picture.isEmpty) return null;
+      final codec =
+          await ui.instantiateImageCodec(picture, targetHeight: height);
+      try {
+        return (await codec.getNextFrame()).image;
+      } finally {
+        codec.dispose();
+      }
+    } catch (e) {
+      KazumiLogger().w('PlayerController: no small picture', error: e);
+      return null;
+    }
   }
 }

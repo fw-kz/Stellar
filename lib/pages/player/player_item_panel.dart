@@ -1,26 +1,22 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:kazumi/bean/widget/glass.dart';
-import 'package:kazumi/bean/widget/kazumi_menu.dart';
-import 'package:kazumi/bean/widget/play_pause_icon.dart';
-import 'package:kazumi/pages/player/player_adjustment_hud.dart';
-import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
-import 'package:kazumi/pages/player/player_panel_hold.dart';
-import 'package:kazumi/pages/video/video_controller.dart';
-import 'package:kazumi/bean/dialog/dialog_helper.dart';
-import 'package:kazumi/pages/player/player_controller.dart';
 import 'package:flutter/services.dart';
-import 'package:kazumi/services/player/remote.dart';
-import 'package:kazumi/utils/constants.dart';
-import 'package:kazumi/services/player/timed_shutdown_service.dart';
-import 'package:kazumi/utils/format.dart';
-import 'package:kazumi/pages/player/player_transport_bar.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:kazumi/bean/dialog/dialog_helper.dart';
+import 'package:kazumi/bean/widget/collect_button.dart';
+import 'package:kazumi/bean/widget/glass.dart';
+import 'package:kazumi/bean/widget/glass_menu_button.dart';
+import 'package:kazumi/bean/widget/play_pause_icon.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
+import 'package:kazumi/pages/player/player_controller.dart';
+import 'package:kazumi/pages/player/player_glass.dart';
+import 'package:kazumi/pages/player/player_hud.dart';
+import 'package:kazumi/pages/player/player_panel_hold.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
-import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/pages/video/video_controller.dart';
 
+/// The controls on the picture, all of them clear glass.
 class PlayerItemPanel extends StatefulWidget {
   const PlayerItemPanel({
     super.key,
@@ -28,22 +24,17 @@ class PlayerItemPanel extends StatefulWidget {
     required this.videoPageController,
     required this.fillsWindow,
     required this.onBackPressed,
-    required this.setPlaybackSpeed,
+    required this.openPane,
     required this.handleFullscreen,
     required this.handleScreenShot,
     required this.onNextEpisode,
     required this.handleProgressBarDragStart,
     required this.handleProgressBarDragEnd,
-    required this.showSuperResolutionDialog,
     required this.panelVisibilityController,
-    this.onToggleSidePanel,
     required this.keyboardFocus,
     required this.acquirePlayerPanelHold,
     required this.onMenuVisibilityChanged,
     required this.skipOP,
-    required this.showVideoInfo,
-    required this.showSyncPlayPanel,
-    required this.pauseForTimedShutdown,
     this.disableAnimations = false,
   });
 
@@ -51,22 +42,17 @@ class PlayerItemPanel extends StatefulWidget {
   final VideoPageController videoPageController;
   final bool fillsWindow;
   final VoidCallback onBackPressed;
-  final Future<void> Function(double) setPlaybackSpeed;
-  final VoidCallback? onToggleSidePanel;
+  final ValueChanged<PlayerPane> openPane;
   final VoidCallback handleFullscreen;
   final VoidCallback handleScreenShot;
   final VoidCallback handleProgressBarDragStart;
   final void Function(bool cancelled) handleProgressBarDragEnd;
-  final VoidCallback showSuperResolutionDialog;
   final AnimationController panelVisibilityController;
   final FocusNode keyboardFocus;
   final PlayerPanelHold Function() acquirePlayerPanelHold;
   final ValueChanged<bool> onMenuVisibilityChanged;
   final VoidCallback onNextEpisode;
   final VoidCallback skipOP;
-  final VoidCallback showVideoInfo;
-  final VoidCallback showSyncPlayPanel;
-  final VoidCallback pauseForTimedShutdown;
   final bool disableAnimations;
 
   @override
@@ -74,12 +60,39 @@ class PlayerItemPanel extends StatefulWidget {
 }
 
 class _PlayerItemPanelState extends State<PlayerItemPanel> {
-  late final Animation<Offset> _topOffsetAnimation;
-  late final Animation<Offset> _bottomOffsetAnimation;
-  late final Animation<Offset> _rightOffsetAnimation;
+  static const _edge = 12.0;
+  static const _shade = [Shadow(color: Color(0x99000000), blurRadius: 10)];
+
+  late final PlayerController playerController = widget.playerController;
   late final VideoPageController videoPageController =
       widget.videoPageController;
-  late final PlayerController playerController;
+  late final Animation<double> _visibility = CurvedAnimation(
+    parent: widget.panelVisibilityController,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
+  PlayerPanelHold? _menuHold;
+
+  @override
+  void dispose() {
+    _menuClosed();
+    super.dispose();
+  }
+
+  /// The controls stay for as long as a menu is open.
+  void _menuOpened() {
+    if (_menuHold != null) return;
+    widget.onMenuVisibilityChanged(true);
+    _menuHold = widget.acquirePlayerPanelHold();
+  }
+
+  void _menuClosed() {
+    final hold = _menuHold;
+    if (hold == null) return;
+    _menuHold = null;
+    widget.onMenuVisibilityChanged(false);
+    hold.release();
+  }
 
   void _showForwardChange() {
     KazumiDialog.show(
@@ -89,6 +102,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
           title: const Text('Skip length (seconds)'),
           content: TextField(
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            keyboardType: TextInputType.number,
             decoration: InputDecoration(
               floatingLabelBehavior: FloatingLabelBehavior.never,
               labelText: playerController.playback.buttonSkipTime.toString(),
@@ -121,285 +135,427 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    playerController = widget.playerController;
-    final visibility = widget.panelVisibilityController.drive(
-      CurveTween(curve: Curves.easeInOut),
-    );
-    _topOffsetAnimation = visibility.drive(
-      Tween<Offset>(begin: const Offset(0, -1), end: Offset.zero),
-    );
-    _bottomOffsetAnimation = visibility.drive(
-      Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero),
-    );
-    _rightOffsetAnimation = visibility.drive(
-      Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero),
-    );
-  }
-
-  Widget _forwardButton() {
-    return Tooltip(
-      message:
-          'Skip ${playerController.playback.buttonSkipTime} seconds. Hold to change',
-      child: GestureDetector(
-        onLongPress: _showForwardChange,
-        child: IconButton(
-          icon: Image.asset(
-            'assets/images/forward_80.png',
-            color: Colors.white,
-            height: 24,
-          ),
-          onPressed: widget.skipOP,
-        ),
-      ),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => _buildPanel(
-      constraints.maxWidth < MediaQuery.textScalerOf(context).scale(600),
-    ),
-  );
+        builder: (context, constraints) => _build(
+          constraints.maxWidth < MediaQuery.textScalerOf(context).scale(600),
+        ),
+      );
 
-  Widget _buildPanel(bool compact) {
-    return Stack(
-      alignment: Alignment.center,
+  Widget _build(bool compact) {
+    // Upright, the page around the video already keeps clear of the edges.
+    final beside = !compact && widget.fillsWindow;
+    final home = beside ? MediaQuery.paddingOf(context).bottom : 0.0;
+    Widget inset(Widget child) => SafeArea(
+          top: false,
+          bottom: false,
+          left: beside,
+          right: beside,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _edge),
+            child: child,
+          ),
+        );
+    return Observer(
+      builder: (context) {
+        final locked = playerController.panel.lockPanel;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            if (!locked) ...[
+              _scrim(top: true, height: compact ? 60 : 90),
+              _scrim(top: false, height: compact ? 80 : 170),
+              Positioned.fill(
+                child: _Grown(
+                  shown: _visibility,
+                  child: _centre(compact),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: _Slid(
+                  shown: _visibility,
+                  from: 1,
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                        bottom: compact ? 8 : home.clamp(14, 40)),
+                    child: inset(_bottomBar(compact)),
+                  ),
+                ),
+              ),
+            ],
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: _Slid(
+                shown: _visibility,
+                from: -1,
+                child: Padding(
+                  padding: EdgeInsets.only(top: compact ? 8 : 14),
+                  child: inset(locked ? _unlockButton() : _topBar(compact)),
+                ),
+              ),
+            ),
+            _hud(compact),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _scrim({required bool top, required double height}) => Positioned(
+        top: top ? 0 : null,
+        bottom: top ? null : 0,
+        left: 0,
+        right: 0,
+        height: height,
+        child: IgnorePointer(
+          child: FadeTransition(
+            opacity: _visibility,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+                  end: top ? Alignment.bottomCenter : Alignment.topCenter,
+                  colors: [
+                    top ? const Color(0x66000000) : const Color(0x99000000),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _hud(bool compact) => Observer(
+        builder: (context) {
+          final panel = playerController.panel;
+          final playback = playerController.playback;
+          // Only what is on the glass may follow the seconds.
+          final child = panel.showSeekTime
+              ? HudSeek(
+                  from: playback.playerPosition,
+                  to: playback.currentPosition,
+                  total: playback.duration,
+                  direction: panel.seekDirection,
+                  cancelling: panel.seekCancelPending,
+                )
+              : panel.showPlaySpeed
+                  ? HudSpeed(playback.playerSpeed)
+                  : panel.showVolume
+                      ? HudLevel.volume(playback.volume / 100)
+                      : panel.showBrightness
+                          ? HudLevel.brightness(panel.brightness)
+                          : null;
+          return Positioned(
+            // Clear of the buttons in the corners of a small player.
+            top: compact && panel.showVideoController ? 52 : 17,
+            child: PlayerHud(
+              disableAnimations: widget.disableAnimations,
+              child: child,
+            ),
+          );
+        },
+      );
+
+  /// Back, play and forward.
+  Widget _centre(bool compact) {
+    final play = compact ? 62.0 : 88.0;
+    final skip = compact ? 46.0 : 62.0;
+    final gap = SizedBox(width: compact ? 28 : 52);
+    void skipBy(int seconds) {
+      HapticFeedback.lightImpact();
+      playerController.seekBy(Duration(seconds: seconds));
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: _buildScrim(
-            height: 50,
-            colors: const [Colors.black45, Colors.transparent],
-            offset: _topOffsetAnimation,
-          ),
+        PlayerGlassCircle(
+          label: 'Back 10 seconds',
+          size: skip,
+          onPressed: () => skipBy(-10),
+          child: SFIcon(SF.back10, color: Colors.white, size: skip * 0.54),
         ),
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: _buildScrim(
-            height: 100,
-            colors: const [Colors.transparent, Colors.black45],
-            offset: _bottomOffsetAnimation,
-          ),
-        ),
-        Positioned(
-          top: 25,
-          child: Observer(
-            builder: (context) {
-              // Hidden HUDs must not observe playback ticks.
-              final visible = playerController.panel.showSeekTime;
-              return PlayerSeekHud(
-                visible: visible,
-                currentPosition: visible
-                    ? playerController.playback.currentPosition
-                    : Duration.zero,
-                playerPosition: visible
-                    ? playerController.playback.playerPosition
-                    : Duration.zero,
-                duration: visible
-                    ? playerController.playback.duration
-                    : Duration.zero,
-                direction: playerController.panel.seekDirection,
-                cancelPending: playerController.panel.seekCancelPending,
-                disableAnimations: widget.disableAnimations,
-              );
-            },
-          ),
-        ),
-        Positioned(
-          top: 25,
-          child: Observer(
-            builder: (context) {
-              return PlayerSpeedHud(
-                visible: playerController.panel.showPlaySpeed,
-                speed: playerController.playback.playerSpeed,
-                disableAnimations: widget.disableAnimations,
-              );
-            },
-          ),
-        ),
-        Positioned(
-          top: 25,
-          child: Observer(
-            builder: (context) {
-              final showVolume = playerController.panel.showVolume;
-              final showBrightness = playerController.panel.showBrightness;
-              return PlayerAdjustmentHud(
-                visible: showVolume || showBrightness,
-                type: showVolume
-                    ? PlayerAdjustmentHudType.volume
-                    : PlayerAdjustmentHudType.brightness,
-                value: showVolume
-                    ? playerController.playback.volume
-                    : playerController.panel.brightness,
-                disableAnimations: widget.disableAnimations,
-              );
-            },
-          ),
-        ),
-        Positioned(
-          right: 0,
-          top: 0,
-          bottom: 0,
-          child: Observer(
-            builder: (context) {
-              if ((compact || !widget.fillsWindow) &&
-                  !playerController.panel.lockPanel) {
-                return const SizedBox.shrink();
-              }
-              return Visibility(
-                visible: widget.disableAnimations
-                    ? playerController.panel.showVideoController
-                    : true,
-                child: widget.disableAnimations
-                    ? _rightControls
-                    : SlideTransition(
-                        position: _rightOffsetAnimation,
-                        child: _rightControls,
+        gap,
+        Observer(
+          builder: (context) {
+            final playback = playerController.playback;
+            final playing = playback.playing;
+            return PlayerGlassCircle(
+              label: playing ? 'Pause' : 'Play',
+              size: play,
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                playerController.playOrPause();
+              },
+              child: playback.isBuffering || videoPageController.loading
+                  ? SizedBox.square(
+                      dimension: play * 0.4,
+                      child: const CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 3,
                       ),
-              );
-            },
-          ),
+                    )
+                  : PlayPauseIcon(
+                      iconColor: Colors.white,
+                      iconSize: play * 0.52,
+                      playing: playing,
+                    ),
+            );
+          },
         ),
-        Positioned.fill(child: _buildCentreControls(compact)),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: Observer(
-            builder: (context) {
-              return Visibility(
-                visible:
-                    !playerController.panel.lockPanel &&
-                    (widget.disableAnimations
-                        ? playerController.panel.showVideoController
-                        : true),
-                child: widget.disableAnimations
-                    ? _buildTopControls(compact)
-                    : SlideTransition(
-                        position: _topOffsetAnimation,
-                        child: _buildTopControls(compact),
-                      ),
-              );
-            },
-          ),
-        ),
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: Observer(
-            builder: (context) {
-              return Visibility(
-                visible:
-                    !playerController.panel.lockPanel &&
-                    (widget.disableAnimations
-                        ? playerController.panel.showVideoController
-                        : true),
-                child: widget.disableAnimations
-                    ? _buildBottomControls(compact)
-                    : SlideTransition(
-                        position: _bottomOffsetAnimation,
-                        child: _buildBottomControls(compact),
-                      ),
-              );
-            },
-          ),
+        gap,
+        PlayerGlassCircle(
+          label: 'Forward 10 seconds',
+          size: skip,
+          onPressed: () => skipBy(10),
+          child: SFIcon(SF.forward10, color: Colors.white, size: skip * 0.54),
         ),
       ],
     );
   }
 
-  Widget _buildScrim({
-    required double height,
-    required List<Color> colors,
-    required Animation<Offset> offset,
-  }) => Observer(
-    builder: (context) {
-      final scrim = Container(
-        height: height,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: colors,
-          ),
+  Widget _action(
+    IconData icon,
+    String label,
+    VoidCallback? onPressed, {
+    double width = 46,
+  }) =>
+      PlayerGlassAction(
+        label: label,
+        width: width,
+        onPressed: onPressed,
+        child: SFIcon(icon, size: 22, color: Colors.white),
+      );
+
+  Widget _topBar(bool compact) {
+    final size = compact ? 40.0 : 46.0;
+    final width = compact ? 42.0 : 46.0;
+    final seconds = playerController.playback.buttonSkipTime;
+    return Row(
+      children: [
+        PlayerGlassCircle(
+          label: 'Back',
+          size: size,
+          onPressed: widget.onBackPressed,
+          child: const SFIcon(SF.back, color: Colors.white, size: 22),
         ),
-      );
-      return Visibility(
-        visible:
-            !playerController.panel.lockPanel &&
-            (!widget.disableAnimations ||
-                playerController.panel.showVideoController),
-        child: widget.disableAnimations
-            ? scrim
-            : SlideTransition(position: offset, child: scrim),
-      );
-    },
-  );
+        if (!compact) ...[
+          const SizedBox(width: 10),
+          PlayerGlassCapsule(
+            height: size,
+            children: [
+              _action(SF.camera, 'Screenshot', widget.handleScreenShot),
+              _action(
+                SF.unlock,
+                'Lock controls',
+                () => playerController.panel.lockPanel = true,
+              ),
+            ],
+          ),
+        ],
+        const Spacer(),
+        PlayerGlassCapsule(
+          height: size,
+          children: [
+            PlayerGlassAction(
+              label: 'Skip $seconds seconds. Hold to change',
+              width: width,
+              onPressed: widget.skipOP,
+              onLongPress: _showForwardChange,
+              child: Image.asset(
+                'assets/images/forward_80.png',
+                color: Colors.white,
+                height: 24,
+              ),
+            ),
+            CollectButton.custom(
+              bangumiItem: videoPageController.bangumiItem,
+              onOpen: _menuOpened,
+              onClose: _menuClosed,
+              builder: (context, type, toggle) => _action(
+                type.icon,
+                'Library: ${type.label}',
+                toggle,
+                width: width,
+              ),
+            ),
+            _action(
+              SF.more,
+              'More options',
+              () => widget.openPane(PlayerPane.options),
+              width: width,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
-  List<Widget> _choiceItems<T>(
-    Iterable<T> values, {
-    required String Function(T) label,
-    required bool Function(T) selected,
-    required void Function(T) onSelected,
-  }) => [
-    for (final value in values)
-      KazumiMenuItem(
-        onPressed: () => onSelected(value),
-        label: label(value),
-        selected: selected(value),
+  /// Exactly where the lock was, so that the same tap undoes it.
+  Widget _unlockButton() => Row(
+        children: [
+          const SizedBox(width: 46 + 10 + 4 + 46),
+          PlayerGlassCircle(
+            label: 'Unlock controls',
+            size: 46,
+            onPressed: () => playerController.panel.lockPanel = false,
+            child: const SFIcon(SF.lock, color: Colors.white, size: 22),
+          ),
+        ],
+      );
+
+  Widget _bottomBar(bool compact) {
+    final timeline = Glass(
+      style: GlassStyle.clear,
+      // The seconds only redraw the timeline.
+      child: Observer(
+        builder: (context) => PlayerProgressBar(
+          height: compact ? 34 : 38,
+          progress: playerController.playback.currentPosition,
+          buffered: playerController.playback.buffer,
+          total: playerController.playback.duration,
+          onDragStart: widget.handleProgressBarDragStart,
+          onDragUpdate: (position) =>
+              playerController.seeking.updateInteractiveSeek(position),
+          onDragEnd: widget.handleProgressBarDragEnd,
+          onSeek: playerController.seek,
+        ),
       ),
-  ];
+    );
+    if (compact) {
+      return Row(
+        children: [
+          Expanded(child: timeline),
+          const SizedBox(width: 8),
+          PlayerGlassCircle(
+            label: videoPageController.isFullscreen
+                ? 'Exit full screen'
+                : 'Full screen',
+            size: 34,
+            onPressed: widget.handleFullscreen,
+            child: SFIcon(
+              videoPageController.isFullscreen
+                  ? SF.fullscreenExit
+                  : SF.fullscreen,
+              color: Colors.white,
+              size: 18,
+            ),
+          ),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Observer(
+                builder: (context) =>
+                    playerController.syncplay.syncplayRoom.isEmpty
+                        ? _title()
+                        : _roomChat(),
+              ),
+            ),
+            const SizedBox(width: 16),
+            PlayerGlassCapsule(
+              height: 46,
+              children: [
+                _action(
+                  SF.sparkles,
+                  'Upscaling',
+                  () => widget.openPane(PlayerPane.upscaling),
+                ),
+                Observer(builder: (context) => _speedButton()),
+                GlassMenu(
+                  onOpen: _menuOpened,
+                  onClose: _menuClosed,
+                  entries: aspectRatioEntries(playerController),
+                  builder: (context, toggle) =>
+                      _action(SF.aspect, 'Aspect ratio', toggle),
+                ),
+              ],
+            ),
+            const SizedBox(width: 10),
+            PlayerGlassCapsule(
+              height: 46,
+              children: [
+                _action(
+                  SF.playlist,
+                  'Episodes',
+                  () => widget.openPane(PlayerPane.episodes),
+                ),
+                _action(SF.next, 'Next episode', widget.onNextEpisode),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        timeline,
+      ],
+    );
+  }
 
-  List<Widget> get _aspectRatioItems => _choiceItems(
-    PlayerAspectRatio.values,
-    label: (value) => value.label,
-    selected: (value) => value == playerController.panel.aspectRatioMode,
-    onSelected: (value) => playerController.panel.aspectRatioMode = value,
-  );
+  Widget _speedButton() {
+    final speed = playerController.playback.playerSpeed;
+    void open() => widget.openPane(PlayerPane.speed);
+    if (speed == 1) return _action(SF.speed, 'Speed', open);
+    return PlayerGlassAction(
+      label: 'Speed, ${speedLabel(speed)}',
+      width: 56,
+      onPressed: open,
+      child: Text(
+        speedLabel(speed),
+        style: Theme.of(context)
+            .textTheme
+            .titleMedium
+            ?.copyWith(color: Colors.white),
+      ),
+    );
+  }
 
-  List<Widget> get _speedItems => _choiceItems(
-    defaultPlaySpeedList,
-    label: (value) => '${value}x',
-    selected: (value) => value == playerController.playback.playerSpeed,
-    onSelected: widget.setPlaybackSpeed,
-  );
+  Widget _title() {
+    final text = Theme.of(context).textTheme;
+    final selected = videoPageController.selectedEpisode;
+    final episode =
+        videoPageController.resolveEpisode(selected)?.displayTitle ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(left: 6, bottom: 1),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (episode.isNotEmpty)
+            Text(
+              episode,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.titleSmall
+                  ?.copyWith(color: const Color(0xB3FFFFFF), shadows: _shade),
+            ),
+          Text(
+            videoPageController.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style:
+                text.headlineSmall?.copyWith(color: Colors.white, shadows: _shade),
+          ),
+        ],
+      ),
+    );
+  }
 
-  Widget _menuButton({
-    required Widget child,
-    required List<Widget> items,
-    String? tooltip,
-  }) => PlayerPanelHoldMenuAnchor(
-    acquirePlayerPanelHold: widget.acquirePlayerPanelHold,
-    onVisibilityChanged: widget.onMenuVisibilityChanged,
-    builder: (context, toggle) => tooltip == null
-        ? TextButton(onPressed: toggle, child: child)
-        : IconButton(onPressed: toggle, icon: child, tooltip: tooltip),
-    menuChildren: items,
-  );
-
-  Widget get _syncPlayMenuItem => KazumiMenuItem(
-    onPressed: widget.showSyncPlayPanel,
-    label: 'Watch Together',
-  );
-
-  /// Only there in a Watch Together room.
-  Widget get _roomChat => Observer(
-    builder: (context) {
-      if (playerController.syncplay.syncplayRoom.isEmpty) {
-        return const SizedBox.shrink();
-      }
-      return Align(
+  /// Takes the place of the title in a Watch Together room.
+  Widget _roomChat() => Align(
         alignment: Alignment.centerLeft,
-        child: Container(
+        child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
           child: PlayerPanelHoldFocusRegion(
             acquirePlayerPanelHold: widget.acquirePlayerPanelHold,
             child: SyncPlayChatField(
@@ -410,440 +566,61 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
           ),
         ),
       );
-    },
-  );
+}
 
-  Widget get _wideControls => Row(
-    children: [
-      Expanded(child: _roomChat),
-      TextButton(
-        onPressed: widget.showSuperResolutionDialog,
-        child: const Text('Upscaling', style: TextStyle(color: Colors.white)),
-      ),
-      _menuButton(
-        child: Text(
-          playerController.playback.playerSpeed == 1
-              ? 'Speed'
-              : '${playerController.playback.playerSpeed}x',
-          style: const TextStyle(color: Colors.white),
+/// The ways a video can fill the screen, for a menu.
+List<GlassMenuEntry> aspectRatioEntries(PlayerController playerController) => [
+      for (final ratio in PlayerAspectRatio.values)
+        GlassMenuEntry(
+          label: ratio.label,
+          symbol: ratio.symbol,
+          selected: ratio == playerController.panel.aspectRatioMode,
+          onPressed: () => playerController.panel.aspectRatioMode = ratio,
         ),
-        items: _speedItems,
-      ),
-      _menuButton(
-        child: const SFIcon(SF.aspect, color: Colors.white),
-        tooltip: 'Aspect ratio',
-        items: _aspectRatioItems,
-      ),
-      if (widget.onToggleSidePanel != null)
-        IconButton(
-          color: Colors.white,
-          icon: const SFIcon(SF.playlist),
-          tooltip: 'Episodes',
-          onPressed: widget.onToggleSidePanel,
-        ),
-    ],
-  );
+    ];
 
-  /// Back, play and forward as clear glass over the picture.
-  Widget _buildCentreControls(bool compact) {
-    final play = compact ? 64.0 : 88.0;
-    final skip = compact ? 48.0 : 62.0;
-    void skipBy(int seconds) {
-      HapticFeedback.lightImpact();
-      playerController.seekBy(Duration(seconds: seconds));
-    }
+/// Slides a bar in from outside the picture. Glass can't fade, and a bar that
+/// is away leaves nothing for the phone to draw.
+class _Slid extends StatelessWidget {
+  const _Slid({required this.shown, required this.from, required this.child});
 
-    Widget button(
-      String label,
-      double size,
-      Widget child,
-      VoidCallback onTap,
-    ) => GlassPress(
-      label: label,
-      onPressed: onTap,
-      child: Glass(
-        style: GlassStyle.clear,
-        child: SizedBox.square(
-          dimension: size,
-          child: Center(child: child),
-        ),
-      ),
-    );
+  final Animation<double> shown;
 
-    return AnimatedBuilder(
-      animation: widget.panelVisibilityController,
-      builder: (context, child) {
-        // Glass can't fade, so it grows in, and is gone when hidden.
-        final shown = widget.disableAnimations
-            ? (playerController.panel.showVideoController ? 1.0 : 0.0)
-            : widget.panelVisibilityController.value;
-        if (shown <= 0.02) return const SizedBox.shrink();
-        return Transform.scale(
-          scale: Curves.easeOutCubic.transform(shown),
-          child: child,
-        );
-      },
-      child: Observer(
-        builder: (context) {
-          if (playerController.panel.lockPanel) return const SizedBox.shrink();
-          final playing = playerController.playback.playing;
-          final waiting =
-              playerController.playback.isBuffering ||
-              videoPageController.loading;
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              button(
-                'Back 10 seconds',
-                skip,
-                SFIcon(
-                  SF.back10,
-                  color: Colors.white,
-                  size: skip * 0.54,
-                ),
-                () => skipBy(-10),
-              ),
-              SizedBox(width: compact ? 28 : 56),
-              button(
-                playing ? 'Pause' : 'Play',
-                play,
-                waiting
-                    ? SizedBox.square(
-                        dimension: play * 0.4,
-                        child: const CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 3,
-                        ),
-                      )
-                    : PlayPauseIcon(
-                        iconColor: Colors.white,
-                        iconSize: play * 0.52,
-                        playing: playing,
-                      ),
-                () {
-                  HapticFeedback.lightImpact();
-                  playerController.playOrPause();
-                },
-              ),
-              SizedBox(width: compact ? 28 : 56),
-              button(
-                'Forward 10 seconds',
-                skip,
-                SFIcon(
-                  SF.forward10,
-                  color: Colors.white,
-                  size: skip * 0.54,
-                ),
-                () => skipBy(10),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
+  /// How many of its own heights away the bar starts.
+  final double from;
+  final Widget child;
 
-  Widget _buildBottomControls(bool compact) => SafeArea(
-    top: false,
-    bottom: !compact && widget.fillsWindow,
-    left: !compact && widget.fillsWindow,
-    right: !compact && widget.fillsWindow,
-    child: PlayerPanelHoldMouseRegion(
-      acquirePlayerPanelHold: widget.acquirePlayerPanelHold,
-      cursor:
-          (videoPageController.isFullscreen &&
-              !playerController.panel.showVideoController)
-          ? SystemMouseCursors.none
-          : SystemMouseCursors.basic,
-      child: PlayerTransportBar(
-        compact: compact,
-        // Play and pause live in the glass buttons in the middle.
-        playPause: SizedBox(width: compact ? 14 : 0),
-        nextEpisode: IconButton(
-          color: Colors.white,
-          icon: const SFIcon(SF.next),
-          tooltip: 'Next episode',
-          onPressed: widget.onNextEpisode,
-        ),
-        // Playback ticks only rebuild the progress bar and its time labels.
-        progressBuilder: ({required sideLabels}) => Observer(
-          builder: (context) => PlayerProgressBar(
-            sideLabels: sideLabels,
-            progress: playerController.playback.currentPosition,
-            buffered: playerController.playback.buffer,
-            total: playerController.playback.duration,
-            onDragStart: widget.handleProgressBarDragStart,
-            onDragUpdate: (position) =>
-                playerController.seeking.updateInteractiveSeek(position),
-            onDragEnd: widget.handleProgressBarDragEnd,
-            onSeek: playerController.seek,
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: shown,
+        builder: (context, child) => Offstage(
+          offstage: shown.isDismissed,
+          child: FractionalTranslation(
+            translation: Offset(0, from * (1 - shown.value)),
+            child: child,
           ),
         ),
-        timeLabel: Observer(
-          builder: (context) => Text(
-            '${compact ? '    ' : ''}${durationToString(playerController.playback.currentPosition)} / ${durationToString(playerController.playback.duration)}',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
+        child: child,
+      );
+}
+
+/// Lets the buttons in the middle grow out of nothing.
+class _Grown extends StatelessWidget {
+  const _Grown({required this.shown, required this.child});
+
+  final Animation<double> shown;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: shown,
+        builder: (context, child) => Offstage(
+          offstage: shown.value <= 0.02,
+          child: Transform.scale(
+            scale: shown.value.clamp(0.02, 1),
+            child: child,
           ),
         ),
-        controls: compact ? const SizedBox.shrink() : _wideControls,
-        fullscreen: _buildFullscreenButton(compact),
-      ),
-    ),
-  );
-
-  Widget _buildFullscreenButton(bool compact) {
-    if (widget.fillsWindow && !videoPageController.isFullscreen) {
-      return const SizedBox.shrink();
-    }
-    return IconButton(
-      color: Colors.white,
-      icon: SFIcon(
-        videoPageController.isFullscreen
-            ? SF.fullscreenExit
-            : SF.fullscreen,
-      ),
-      tooltip: videoPageController.isFullscreen
-          ? 'Exit full screen'
-          : 'Full screen',
-      onPressed: widget.handleFullscreen,
-    );
-  }
-
-  Widget _buildTopControls(bool compact) {
-    return SafeArea(
-      top: false,
-      bottom: false,
-      left: !compact && widget.fillsWindow,
-      right: !compact && widget.fillsWindow,
-      child: PlayerPanelHoldMouseRegion(
-        acquirePlayerPanelHold: widget.acquirePlayerPanelHold,
-        cursor:
-            (videoPageController.isFullscreen &&
-                !playerController.panel.showVideoController)
-            ? SystemMouseCursors.none
-            : SystemMouseCursors.basic,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-          child: Row(
-            children: [
-              GlassPress(
-                label: 'Back',
-                onPressed: widget.onBackPressed,
-                child: const Glass(
-                  style: GlassStyle.clear,
-                  child: SizedBox.square(
-                    dimension: 44,
-                    child: SFIcon(
-                      SF.back,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: compact
-                    ? const SizedBox(height: 40)
-                    : Text(
-                          '${videoPageController.title}  ·  ${videoPageController.roadList[videoPageController.selectedEpisode.road].identifier[videoPageController.selectedEpisode.episode - 1]}',
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                color: Colors.white,
-                                shadows: const [
-                                  Shadow(
-                                    color: Color(0x99000000),
-                                    blurRadius: 8,
-                                  ),
-                                ],
-                              ),
-                        ),
-              ),
-              Glass(
-                style: GlassStyle.clear,
-                child: SizedBox(
-                  height: 44,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _forwardButton(),
-                      PlayerPanelHoldCollectButton(
-                        acquirePlayerPanelHold: widget.acquirePlayerPanelHold,
-                        bangumiItem: videoPageController.bangumiItem,
-                      ),
-                      PlayerPanelHoldMenuAnchor(
-                        acquirePlayerPanelHold: widget.acquirePlayerPanelHold,
-                        onVisibilityChanged: widget.onMenuVisibilityChanged,
-                        builder: (context, toggle) {
-                          return IconButton(
-                            onPressed: toggle,
-                            tooltip: 'More options',
-                            icon: const SFIcon(
-                              SF.more,
-                              color: Colors.white,
-                            ),
-                          );
-                        },
-                        menuChildren: [
-                          if (compact) ...[
-                            SubmenuButton(
-                              menuChildren: _aspectRatioItems,
-                              child: const Text('Aspect ratio'),
-                            ),
-                            SubmenuButton(
-                              menuChildren: _speedItems,
-                              child: const Text('Speed'),
-                            ),
-                            KazumiMenuItem(
-                              onPressed: widget.showSuperResolutionDialog,
-                              label: 'Upscaling',
-                            ),
-                            _syncPlayMenuItem,
-                          ],
-                          KazumiMenuItem(
-                            onPressed: widget.showVideoInfo,
-                            label: 'Video details',
-                          ),
-                          KazumiMenuItem(
-                            onPressed: () {
-                              // Renderers fetch the URL themselves: they cannot reach
-                              // a file on this device or send the rule's Referer.
-                              if (playerController.isLocalPlayback) {
-                                KazumiDialog.showToast(
-                                  message:
-                                      'Not available for downloaded videos',
-                                );
-                                return;
-                              }
-                              if (playerController.referer.isNotEmpty) {
-                                KazumiDialog.showToast(
-                                  message: 'Not available for this source',
-                                );
-                                return;
-                              }
-                              final needRestart =
-                                  playerController.playback.playing;
-                              playerController.pause();
-                              RemotePlay()
-                                  .castVideo(
-                                    playerController.videoUrl,
-                                    title: playerController.mediaTitle,
-                                  )
-                                  .whenComplete(() {
-                                    if (mounted && needRestart) {
-                                      playerController.play();
-                                    }
-                                  });
-                            },
-                            label: 'Cast',
-                          ),
-                          KazumiMenuItem(
-                            onPressed: playerController.launchExternalPlayer,
-                            label: 'Apple player and AirPlay',
-                          ),
-                          SubmenuButton(
-                            menuChildren: [
-                              KazumiMenuItem(
-                                onPressed: TimedShutdownService().cancel,
-                                label: 'Off',
-                                selected: !TimedShutdownService().isActive,
-                              ),
-                              for (final int minutes in [15, 30, 60])
-                                KazumiMenuItem(
-                                  onPressed: () {
-                                    TimedShutdownService().start(
-                                      minutes,
-                                      onExpired: widget.pauseForTimedShutdown,
-                                    );
-                                    KazumiDialog.showToast(
-                                      message:
-                                          'Stopping in ${TimedShutdownService().formatMinutesToDisplay(minutes)}',
-                                    );
-                                  },
-                                  label: '$minutes minutes',
-                                  selected:
-                                      TimedShutdownService().setMinutes ==
-                                      minutes,
-                                ),
-                              KazumiMenuItem(
-                                onPressed: () {
-                                  TimedShutdownService.showCustomTimerDialog(
-                                    onExpired: widget.pauseForTimedShutdown,
-                                  );
-                                },
-                                label: 'Custom',
-                              ),
-                            ],
-                            child: ValueListenableBuilder<int>(
-                              valueListenable: TimedShutdownService()
-                                  .remainingSecondsNotifier,
-                              builder: (context, remainingSeconds, _) => Text(
-                                remainingSeconds > 0
-                                    ? "Sleep timer (${TimedShutdownService().formatRemainingTime()})"
-                                    : "Sleep timer",
-                              ),
-                            ),
-                          ),
-                          if (!compact) _syncPlayMenuItem,
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget get _rightControls {
-    return SafeArea(
-      top: false,
-      bottom: false,
-      left: widget.fillsWindow,
-      right: widget.fillsWindow,
-      child: PlayerPanelHoldMouseRegion(
-        acquirePlayerPanelHold: widget.acquirePlayerPanelHold,
-        cursor: SystemMouseCursors.basic,
-        child: Column(
-          children: [
-            const Spacer(),
-            if (!playerController.panel.lockPanel)
-              IconButton(
-                icon: const SFIcon(
-                  SF.camera,
-                  color: Colors.white,
-                ),
-                tooltip: 'Screenshot',
-                onPressed: widget.handleScreenShot,
-              ),
-            IconButton(
-              icon: SFIcon(
-                playerController.panel.lockPanel
-                    ? SF.lock
-                    : SF.unlock,
-                color: Colors.white,
-              ),
-              tooltip: playerController.panel.lockPanel
-                  ? 'Unlock controls'
-                  : 'Lock controls',
-              onPressed: () {
-                playerController.panel.lockPanel =
-                    !playerController.panel.lockPanel;
-              },
-            ),
-            const Spacer(),
-          ],
-        ),
-      ),
-    );
-  }
+        child: child,
+      );
 }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/glass_menu_button.dart';
-import 'package:kazumi/bean/widget/kazumi_menu.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/collect/collect_type.dart';
 import 'package:kazumi/pages/collect/collect_controller.dart';
@@ -23,43 +22,36 @@ extension CollectTypeSymbol on CollectType {
   String get symbol => SF.names[icon]!;
 }
 
+typedef CollectButtonBuilder = Widget Function(
+    BuildContext context, CollectType type, VoidCallback? toggle);
+
+/// Opens a menu that puts a show into one of the Library's categories.
 class CollectButton extends StatefulWidget {
-  const CollectButton({
-    super.key,
-    required this.bangumiItem,
-    this.color = Colors.white,
-    this.onOpen,
-    this.onClose,
-  })  : _isExtended = false,
-        still = false,
-        glassSize = null;
-
-  const CollectButton.extend({
-    super.key,
-    required this.bangumiItem,
-    this.color = Colors.white,
-    this.onOpen,
-    this.onClose,
-  })  : _isExtended = true,
-        still = false,
-        glassSize = null;
-
   /// A round glass button.
   const CollectButton.glass({
     super.key,
     required this.bangumiItem,
-    double size = 44,
+    this.size = 44,
     this.still = false,
     this.onOpen,
     this.onClose,
-  })  : _isExtended = false,
-        color = Colors.white,
-        glassSize = size;
+  }) : builder = null;
+
+  /// A button of any other kind, which gets the show's category to display.
+  const CollectButton.custom({
+    super.key,
+    required this.bangumiItem,
+    required CollectButtonBuilder this.builder,
+    this.onOpen,
+    this.onClose,
+  })  : still = false,
+        size = 0;
 
   final BangumiItem bangumiItem;
-  final Color color;
-  final bool _isExtended;
-  final double? glassSize;
+
+  /// Of the glass button.
+  final double size;
+  final CollectButtonBuilder? builder;
 
   /// Only a picture of the button, to go along with a moving card.
   final bool still;
@@ -87,51 +79,34 @@ class _CollectButtonState extends State<CollectButton> {
     final collectType = CollectType.fromValue(
       _collectController.getCollectType(widget.bangumiItem),
     );
-    if (widget.glassSize case final size?) {
-      if (widget.still) {
-        return GlassStill(icon: collectType.icon, size: size);
-      }
-      return GlassMenuButton(
-        icon: collectType.icon,
-        symbol: collectType.symbol,
-        label: 'Library: ${collectType.label}',
-        size: size,
+    if (widget.still) {
+      return GlassStill(icon: collectType.icon, size: widget.size);
+    }
+    final entries = [
+      for (final type in CollectType.values)
+        GlassMenuEntry(
+          label: type.label,
+          symbol: type == CollectType.none ? 'minus.circle' : type.symbol,
+          selected: type == collectType,
+          onPressed: () => _selectType(type),
+        ),
+    ];
+    if (widget.builder case final builder?) {
+      return GlassMenu(
+        entries: entries,
         onOpen: widget.onOpen,
         onClose: widget.onClose,
-        entries: [
-          for (final type in CollectType.values)
-            GlassMenuEntry(
-              label: type.label,
-              symbol: type == CollectType.none ? 'minus.circle' : type.symbol,
-              selected: type == collectType,
-              onPressed: () => _selectType(type),
-            ),
-        ],
+        builder: (context, toggle) => builder(context, collectType, toggle),
       );
     }
-    return KazumiMenuButton(
-      onClose: widget.onClose,
+    return GlassMenuButton(
+      icon: collectType.icon,
+      symbol: collectType.symbol,
+      label: 'Library: ${collectType.label}',
+      size: widget.size,
       onOpen: widget.onOpen,
-      crossAxisUnconstrained: false,
-      builder: (context, toggle) => widget._isExtended
-          ? FilledButton.icon(
-              onPressed: toggle,
-              icon: SFIcon(collectType.icon),
-              label: Text(collectType.label),
-            )
-          : IconButton(
-              onPressed: toggle,
-              tooltip: collectType.label,
-              icon: SFIcon(collectType.icon, color: widget.color),
-            ),
-      menuChildren: [
-        for (final type in CollectType.values)
-          KazumiMenuItem(
-            label: type.label,
-            selected: type == collectType,
-            onPressed: () => _selectType(type),
-          ),
-      ],
+      onClose: widget.onClose,
+      entries: entries,
     );
   }
 }

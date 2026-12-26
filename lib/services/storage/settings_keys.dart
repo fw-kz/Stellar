@@ -251,6 +251,17 @@ class SettingsKeys {
     1,
     group: SettingGroup.player,
   );
+  static const episodeGrid = SettingKey<bool>(
+    'episodeGrid',
+    false,
+    group: SettingGroup.player,
+  );
+  /// A preset and its sliders, as `ColourLook` writes them.
+  static const videoColour = SettingKey<String>(
+    'videoColour',
+    '',
+    group: SettingGroup.player,
+  );
   static const playerDisableAnimations = SettingKey<bool>(
     _SettingBoxKey.playerDisableAnimations,
     false,
@@ -404,6 +415,8 @@ class SettingsKeys {
     syncPlayEndPoint,
     syncPlayUserName,
     defaultSuperResolutionMode,
+    videoColour,
+    episodeGrid,
     playerDisableAnimations,
     playerLogLevel,
     forceAdBlocker,

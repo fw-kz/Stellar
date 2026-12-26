@@ -1,24 +1,23 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:kazumi/utils/format.dart';
-import 'package:kazumi/utils/theme.dart';
 
-// Metrics follow the defaults of the former audio_video_progress_bar.
-const double _thumbRadius = 8;
-const double _thumbGlowRadius = 18;
-const double _barHeight = 5;
-const double _labelGap = _thumbRadius + 5;
 const double _semanticStep = 0.05;
-const _labelStyle = TextStyle(
-  fontFamily: AppleFont.text,
-  color: Colors.white,
-  fontSize: 12,
-  fontFeatures: [FontFeature.tabularFigures()],
-);
 
+/// The time as Apple writes it: 6:21 or 1:39:25.
+String clock(Duration time) {
+  String pad(int n) => n.toString().padLeft(2, '0');
+  final minutes = time.inMinutes % 60;
+  final seconds = pad(time.inSeconds % 60);
+  return time.inHours > 0
+      ? '${time.inHours}:${pad(minutes)}:$seconds'
+      : '$minutes:$seconds';
+}
+
+/// The timeline: the time that has passed, a white track that grows under the
+/// finger, and the time that is left.
+///
 /// Every [onDragStart] is followed by exactly one [onDragEnd], also when the
 /// bar is removed mid-drag.
 class PlayerProgressBar extends StatefulWidget {
@@ -27,17 +26,17 @@ class PlayerProgressBar extends StatefulWidget {
     required this.progress,
     required this.buffered,
     required this.total,
-    required this.sideLabels,
     required this.onDragStart,
     required this.onDragUpdate,
     required this.onDragEnd,
     required this.onSeek,
+    this.height = 38,
   });
 
   final Duration progress;
   final Duration buffered;
   final Duration total;
-  final bool sideLabels;
+  final double height;
   final VoidCallback onDragStart;
   final ValueChanged<Duration> onDragUpdate;
   final void Function(bool cancelled) onDragEnd;
@@ -50,17 +49,12 @@ class PlayerProgressBar extends StatefulWidget {
 }
 
 class _PlayerProgressBarState extends State<PlayerProgressBar> {
-  final _preview = OverlayPortalController();
+  /// Between the track and the times. The finger may land here too.
+  static const _gap = 14.0;
+
   double? _dragFraction;
-  bool _mouseDrag = false;
-  double? _hoverFraction;
 
   bool get _seekable => widget.total > Duration.zero;
-
-  double? get _previewFraction {
-    if (_dragFraction == null) return _hoverFraction;
-    return _mouseDrag ? _dragFraction : null;
-  }
 
   double _fractionOf(Duration value) => _seekable
       ? (value.inMilliseconds / widget.total.inMilliseconds).clamp(0.0, 1.0)
@@ -81,52 +75,22 @@ class _PlayerProgressBarState extends State<PlayerProgressBar> {
     super.dispose();
   }
 
-  void _syncPreview() {
-    final visible = _previewFraction != null;
-    if (visible == _preview.isShowing) return;
-    if (visible) {
-      _preview.show();
-    } else {
-      _preview.hide();
-    }
-  }
-
-  void _handleHover(PointerEvent event, _Track track) {
-    if (event.kind != PointerDeviceKind.mouse || _dragFraction != null) return;
-    final dx = event.localPosition.dx;
-    _setHover(_seekable && track.covers(dx) ? track.fractionAt(dx) : null);
-  }
-
-  void _setHover(double? fraction) {
-    if (fraction == _hoverFraction) return;
-    setState(() => _hoverFraction = fraction);
-    _syncPreview();
-  }
-
-  void _handleDragStart(DragStartDetails details, _Track track) {
-    if (!_seekable || track.isEmpty) return;
-    final fraction = track.fractionAt(details.localPosition.dx);
-    setState(() {
-      _dragFraction = fraction;
-      _mouseDrag = details.kind == PointerDeviceKind.mouse;
-      _hoverFraction = null;
-    });
-    _syncPreview();
+  void _start(double fraction) {
+    if (!_seekable) return;
+    setState(() => _dragFraction = fraction);
     widget.onDragStart();
     widget.onDragUpdate(_timeAt(fraction));
   }
 
-  void _handleDragUpdate(DragUpdateDetails details, _Track track) {
+  void _move(double fraction) {
     if (_dragFraction == null) return;
-    final fraction = track.fractionAt(details.localPosition.dx);
     setState(() => _dragFraction = fraction);
     widget.onDragUpdate(_timeAt(fraction));
   }
 
-  void _handleDragEnd({required bool cancelled}) {
+  void _end({required bool cancelled}) {
     if (_dragFraction == null) return;
     setState(() => _dragFraction = null);
-    _syncPreview();
     widget.onDragEnd(cancelled || !_seekable);
   }
 
@@ -135,113 +99,99 @@ class _PlayerProgressBarState extends State<PlayerProgressBar> {
 
   @override
   Widget build(BuildContext context) {
-    final textScaler = MediaQuery.textScalerOf(context);
-    final color = Theme.of(context).colorScheme.primary;
-    // Both labels take the width of the total time, the longest one, so the
-    // track stays put while the position label changes.
-    final labelSize = widget.sideLabels
-        ? _measureLabel(durationToString(widget.total), textScaler)
-        : null;
-    final inset = labelSize == null ? 0.0 : labelSize.width + _labelGap;
-    final height = math.max(2 * _thumbRadius, labelSize?.height ?? 0);
-    final dragFraction = _dragFraction;
-    final current = dragFraction ?? _fractionOf(widget.progress);
-    final position =
-        dragFraction == null ? widget.progress : _timeAt(dragFraction);
-    return LayoutBuilder(builder: (context, constraints) {
-      final track = _Track(width: constraints.maxWidth, inset: inset);
-      return OverlayPortal.overlayChildLayoutBuilder(
-        controller: _preview,
-        overlayChildBuilder: (context, info) =>
-            _buildPreview(context, info, track),
-        child: Semantics(
-          slider: true,
-          label: 'Playback position',
-          value: _percent(current),
-          increasedValue: _percent(current + _semanticStep),
-          decreasedValue: _percent(current - _semanticStep),
-          onIncrease: _seekable
-              ? () => widget.onSeek(_timeAt(current + _semanticStep))
-              : null,
-          onDecrease: _seekable
-              ? () => widget.onSeek(_timeAt(current - _semanticStep))
-              : null,
-          child: MouseRegion(
-            onEnter: (event) => _handleHover(event, track),
-            onHover: (event) => _handleHover(event, track),
-            onExit: (_) => _setHover(null),
-            child: RawGestureDetector(
-              behavior: HitTestBehavior.opaque,
-              gestures: {
-                _ProgressDragRecognizer: GestureRecognizerFactoryWithHandlers<
-                        _ProgressDragRecognizer>(_ProgressDragRecognizer.new,
-                    (recognizer) {
-                  recognizer.onStart =
-                      (details) => _handleDragStart(details, track);
-                  recognizer.onUpdate =
-                      (details) => _handleDragUpdate(details, track);
-                  recognizer.onEnd =
-                      (_) => _handleDragEnd(cancelled: recognizer.cancelled);
-                }),
-              },
-              child: SizedBox(
-                width: track.width,
-                height: height,
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: _ProgressPainter(
-                      inset: inset,
-                      current: current,
-                      buffered: _fractionOf(widget.buffered),
-                      dragging: dragFraction != null,
-                      color: color,
-                      textScaler: textScaler,
-                      labels: labelSize == null
-                          ? null
-                          : (
-                              position: durationToString(position),
-                              total: durationToString(widget.total),
-                            ),
-                    ),
-                  ),
+    final style = Theme.of(context).textTheme.labelMedium!.copyWith(
+      color: Colors.white,
+      fontWeight: FontWeight.w600,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final dragged = _dragFraction;
+    final current = dragged ?? _fractionOf(widget.progress);
+    final position = dragged == null ? widget.progress : _timeAt(dragged);
+    final left = widget.total > position ? widget.total - position : Duration.zero;
+    return Semantics(
+      slider: true,
+      label: 'Playback position',
+      value: _percent(current),
+      increasedValue: _percent(current + _semanticStep),
+      decreasedValue: _percent(current - _semanticStep),
+      onIncrease: _seekable
+          ? () => widget.onSeek(_timeAt(current + _semanticStep))
+          : null,
+      onDecrease: _seekable
+          ? () => widget.onSeek(_timeAt(current - _semanticStep))
+          : null,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: widget.height,
+        child: Row(
+          children: [
+            const SizedBox(width: 18),
+            _Time(
+              clock(position),
+              widest: clock(widget.total),
+              style: style,
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) =>
+                    _track(constraints.maxWidth, current),
+              ),
+            ),
+            _Time(
+              '-${clock(left)}',
+              widest: '-${clock(widget.total)}',
+              style: style.copyWith(color: const Color(0xB3FFFFFF)),
+            ),
+            const SizedBox(width: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _track(double width, double current) {
+    double fractionAt(Offset position) {
+      final length = width - 2 * _gap;
+      return length <= 0
+          ? 0
+          : ((position.dx - _gap) / length).clamp(0.0, 1.0);
+    }
+
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      gestures: {
+        _ProgressDragRecognizer:
+            GestureRecognizerFactoryWithHandlers<_ProgressDragRecognizer>(
+          _ProgressDragRecognizer.new,
+          (recognizer) {
+            recognizer.onStart =
+                (details) => _start(fractionAt(details.localPosition));
+            recognizer.onUpdate =
+                (details) => _move(fractionAt(details.localPosition));
+            recognizer.onEnd = (_) => _end(cancelled: recognizer.cancelled);
+          },
+        ),
+      },
+      child: SizedBox(
+        height: widget.height,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _gap),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: _dragFraction == null ? 7 : 12),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            builder: (context, thickness, _) => RepaintBoundary(
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: _TrackPainter(
+                  current: current,
+                  buffered: _fractionOf(widget.buffered),
+                  thickness: thickness,
                 ),
               ),
             ),
-          ),
-        ),
-      );
-    });
-  }
-
-  Widget _buildPreview(
-      BuildContext context, OverlayChildLayoutInfo info, _Track track) {
-    final fraction = _previewFraction;
-    if (fraction == null || !_seekable || track.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final text = durationToString(_timeAt(fraction));
-    final textSize = _measureLabel(text, MediaQuery.textScalerOf(context));
-    final width = textSize.width + 20;
-    final height = textSize.height + 12;
-    Offset toOverlay(double x) =>
-        MatrixUtils.transformPoint(info.childPaintTransform, Offset(x, 0));
-    final anchor = toOverlay(track.xAt(fraction));
-    final minLeft = toOverlay(0).dx;
-    final maxLeft = math.max(minLeft, toOverlay(track.width).dx - width);
-    return Positioned(
-      left: (anchor.dx - width / 2).clamp(minLeft, maxLeft),
-      top: math.max(4.0, anchor.dy - height - 8),
-      child: IgnorePointer(
-        child: ExcludeSemantics(
-          child: Container(
-            width: width,
-            height: height,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.85),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(text, style: _labelStyle),
           ),
         ),
       ),
@@ -249,36 +199,27 @@ class _PlayerProgressBarState extends State<PlayerProgressBar> {
   }
 }
 
-TextPainter _layoutLabel(String text, TextScaler textScaler) => TextPainter(
-      text: TextSpan(text: text, style: _labelStyle),
-      textDirection: TextDirection.ltr,
-      textScaler: textScaler,
-    )..layout();
+/// A time that keeps the room of the [widest] one, so that the track doesn't
+/// move while the seconds go by.
+class _Time extends StatelessWidget {
+  const _Time(this.time, {required this.widest, required this.style});
 
-Size _measureLabel(String text, TextScaler textScaler) {
-  final painter = _layoutLabel(text, textScaler);
-  final size = painter.size;
-  painter.dispose();
-  return size;
-}
+  final String time;
+  final String widest;
+  final TextStyle style;
 
-class _Track {
-  const _Track({required this.width, required this.inset});
-
-  final double width;
-  final double inset;
-
-  // A round cap reaches half the bar height past each end of the line.
-  double get start => inset + _barHeight / 2;
-  double get end => width - inset - _barHeight / 2;
-  bool get isEmpty => end <= start;
-
-  double xAt(double fraction) => start + (end - start) * fraction;
-
-  double fractionAt(double dx) =>
-      isEmpty ? 0 : ((dx - start) / (end - start)).clamp(0.0, 1.0);
-
-  bool covers(double dx) => !isEmpty && dx >= inset && dx <= width - inset;
+  @override
+  Widget build(BuildContext context) => Stack(
+        alignment: Alignment.center,
+        children: [
+          Text(
+            widest,
+            maxLines: 1,
+            style: style.copyWith(color: Colors.transparent),
+          ),
+          Text(time, maxLines: 1, style: style),
+        ],
+      );
 }
 
 // Accepts on contact so a press seeks at once. A cancelled pointer still ends
@@ -303,70 +244,40 @@ class _ProgressDragRecognizer extends HorizontalDragGestureRecognizer {
   String get debugDescription => 'progress drag';
 }
 
-class _ProgressPainter extends CustomPainter {
-  const _ProgressPainter({
-    required this.inset,
+class _TrackPainter extends CustomPainter {
+  const _TrackPainter({
     required this.current,
     required this.buffered,
-    required this.dragging,
-    required this.color,
-    required this.textScaler,
-    required this.labels,
+    required this.thickness,
   });
 
-  final double inset;
   final double current;
   final double buffered;
-  final bool dragging;
-  final Color color;
-  final TextScaler textScaler;
-  final ({String position, String total})? labels;
+  final double thickness;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final track = _Track(width: size.width, inset: inset);
-    final centerY = size.height / 2;
-    if (!track.isEmpty) {
-      final bar = Paint()
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = _barHeight;
-      void drawBar(double fraction, Color barColor) => canvas.drawLine(
-          Offset(track.start, centerY),
-          Offset(track.xAt(fraction), centerY),
-          bar..color = barColor);
-      final faded = color.withValues(alpha: 0.24);
-      drawBar(1, faded);
-      drawBar(buffered, faded);
-      drawBar(current, color);
-      final thumb = Offset(track.xAt(current), centerY);
-      if (dragging) {
-        canvas.drawCircle(thumb, _thumbGlowRadius,
-            Paint()..color = color.withValues(alpha: 80 / 255));
-      }
-      canvas.drawCircle(thumb, _thumbRadius, Paint()..color = color);
-    }
-    final labels = this.labels;
-    if (labels != null) {
-      _paintLabel(canvas, labels.position, 0, centerY);
-      _paintLabel(canvas, labels.total, size.width, centerY, alignEnd: true);
-    }
-  }
-
-  void _paintLabel(Canvas canvas, String text, double x, double centerY,
-      {bool alignEnd = false}) {
-    final painter = _layoutLabel(text, textScaler);
-    painter.paint(canvas,
-        Offset(alignEnd ? x - painter.width : x, centerY - painter.height / 2));
-    painter.dispose();
+    final track = Rect.fromCenter(
+      center: size.center(Offset.zero),
+      width: size.width,
+      height: thickness,
+    );
+    canvas.clipRRect(
+      RRect.fromRectAndRadius(track, Radius.circular(thickness / 2)),
+    );
+    void fill(double fraction, Color color) => canvas.drawRect(
+          Rect.fromLTWH(
+              track.left, track.top, track.width * fraction, track.height),
+          Paint()..color = color,
+        );
+    fill(1, const Color(0x40FFFFFF));
+    fill(buffered, const Color(0x4DFFFFFF));
+    fill(current, Colors.white);
   }
 
   @override
-  bool shouldRepaint(_ProgressPainter oldDelegate) =>
-      oldDelegate.inset != inset ||
-      oldDelegate.current != current ||
-      oldDelegate.buffered != buffered ||
-      oldDelegate.dragging != dragging ||
-      oldDelegate.color != color ||
-      oldDelegate.textScaler != textScaler ||
-      oldDelegate.labels != labels;
+  bool shouldRepaint(_TrackPainter old) =>
+      old.current != current ||
+      old.buffered != buffered ||
+      old.thickness != thickness;
 }

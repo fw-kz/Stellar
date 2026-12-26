@@ -111,3 +111,4 @@ flutter:
   shaders:
     - shaders/liquid_glass.frag
     - shaders/edge_blur.frag
+    - shaders/colour.frag

@@ -53,3 +53,6 @@ class SyncPlayChatMessage {
     DateTime? time,
   }) : time = time ?? DateTime.now();
 }
+
+/// What can open over the picture in place of the controls.
+enum PlayerPane { upscaling, speed, episodes, options }

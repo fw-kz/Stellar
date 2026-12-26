@@ -7,9 +7,18 @@ import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/utils/theme.dart';
 
-/// Regular glass stays readable over anything, clear glass suits video, and a
-/// lens leaves what is under it sharp.
-enum GlassStyle { regular, clear, lens }
+/// Regular glass stays readable over anything, clear glass suits the controls
+/// on a video, a pane is darker for the rows of text on it, and a lens leaves
+/// what is under it sharp.
+enum GlassStyle {
+  regular,
+  clear,
+  pane,
+  lens;
+
+  /// White symbols and text on a video need dark glass in a light app too.
+  bool get _alwaysDark => this == clear || this == pane;
+}
 
 /// Which glass this device gets:
 ///
@@ -59,22 +68,29 @@ class Glass extends StatelessWidget {
       return LiquidGlassContainer(
         autoHideOnModal: false,
         config: LiquidGlassConfig(
-          effect: style == GlassStyle.regular
-              ? CNGlassEffect.regular
-              : CNGlassEffect.clear,
+          effect: switch (style) {
+            GlassStyle.regular || GlassStyle.pane => CNGlassEffect.regular,
+            GlassStyle.clear || GlassStyle.lens => CNGlassEffect.clear,
+          },
           shape: radius == null
               ? CNGlassEffectShape.capsule
               : CNGlassEffectShape.rect,
           cornerRadius: radius,
+          appearance: style._alwaysDark
+              ? CNGlassAppearance.dark
+              : CNGlassAppearance.adaptive,
           // Keeps white symbols readable over a bright picture.
-          tint: style == GlassStyle.clear
-              ? const Color(0x40000000)
-              : chosenAccent()?.withValues(alpha: 0.14),
+          tint: switch (style) {
+            GlassStyle.clear => const Color(0x40000000),
+            GlassStyle.pane => const Color(0x66000000),
+            _ => chosenAccent()?.withValues(alpha: 0.14),
+          },
         ),
         child: content,
       );
     }
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark =
+        style._alwaysDark || Theme.of(context).brightness == Brightness.dark;
     final program = GlassSupport._program;
     // Increase Contrast asks for solid surfaces.
     if (program == null || MediaQuery.highContrastOf(context)) {
@@ -436,8 +452,11 @@ class _GlassLayer extends ContainerLayer {
       addChildrenToScene(builder);
       return;
     }
-    final clear = style != GlassStyle.regular;
-    final tint = dark ? 0.09 : 0.96;
+    final clear = style == GlassStyle.clear || style == GlassStyle.lens;
+    final tint = switch (style) {
+      GlassStyle.pane => 0.04,
+      _ => dark ? 0.09 : 0.96,
+    };
     final values = [
       screen.center.dx,
       screen.center.dy,
@@ -453,6 +472,7 @@ class _GlassLayer extends ContainerLayer {
       switch (style) {
         GlassStyle.regular => dark ? 0.42 : 0.55,
         GlassStyle.clear => 0.26,
+        GlassStyle.pane => 0.62,
         GlassStyle.lens => 0.0,
       },
       clear ? 1.1 : 1.5,

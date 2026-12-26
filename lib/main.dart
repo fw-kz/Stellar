@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/app_tab_bar.dart';
+import 'package:kazumi/bean/widget/coloured.dart';
 import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/page_motion.dart';
@@ -56,6 +57,7 @@ void main() async {
     GlassSupport.load(),
     SymbolStore.load(),
     EdgeBlur.load(),
+    Coloured.load(),
   ]);
   runApp(
     ModularApp(

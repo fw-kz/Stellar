@@ -16,6 +16,7 @@ import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
 import 'package:kazumi/services/player/audio_controller.dart';
+import 'package:kazumi/services/player/colour_look.dart';
 import 'package:kazumi/utils/async_session.dart';
 
 export 'package:kazumi/pages/player/controller/player_models.dart';
@@ -152,6 +153,8 @@ class PlayerController implements Disposable {
     panel.aspectRatioMode = PlayerAspectRatio.fromStorageValue(
       GStorage.getSetting(SettingsKeys.defaultAspectRatioType),
     );
+    panel.colour =
+        ColourLook.decode(GStorage.getSetting(SettingsKeys.videoColour));
 
     playback.buttonSkipTime = GStorage.getSetting(SettingsKeys.buttonSkipTime);
     playback.arrowKeySkipTime =

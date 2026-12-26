@@ -10,6 +10,7 @@ import 'package:kazumi/bean/widget/split_list_selector.dart';
 import 'package:kazumi/bean/widget/tonal_card.dart';
 import 'package:kazumi/modules/download/download_module.dart';
 import 'package:kazumi/modules/roads/road_module.dart';
+import 'package:kazumi/pages/video/episode_labels.dart';
 import 'package:kazumi/pages/video/episode_range_strip.dart';
 import 'package:kazumi/pages/video/episode_road_picker.dart';
 import 'package:kazumi/pages/video/player_panel_layout.dart';
@@ -75,21 +76,6 @@ class EpisodeSelectionPanelState extends State<EpisodeSelectionPanel>
       widget.selectedEpisode > 0 &&
       widget.selectedEpisode <= widget.roads[widget.selectedRoad].data.length;
 
-  String _roadName(int index) {
-    if (index < 0 || index >= widget.roads.length) return 'No servers';
-    final trimmed = widget.roads[index].name.trim();
-    return trimmed.isEmpty ? 'Server ${index + 1}' : trimmed;
-  }
-
-  String _episodeLabel(Road road, int episode) {
-    final index = episode - 1;
-    if (index >= 0 && index < road.identifier.length) {
-      final trimmed = road.identifier[index].trim();
-      if (trimmed.isNotEmpty) return trimmed;
-    }
-    return 'Episode $episode';
-  }
-
   double _visualTextUnits(String text) {
     var units = 0.0;
     for (final rune in text.runes) {
@@ -103,7 +89,7 @@ class EpisodeSelectionPanelState extends State<EpisodeSelectionPanel>
     final sampleCount = road.data.length.clamp(0, 60);
     final lengths = <double>[
       for (var i = 0; i < sampleCount; i++)
-        _visualTextUnits(_episodeLabel(road, i + 1)),
+        _visualTextUnits(episodeLabel(road, i + 1)),
     ]..sort();
     return lengths[(lengths.length * 0.75).floor().clamp(0, lengths.length - 1)];
   }
@@ -183,7 +169,7 @@ class EpisodeSelectionPanelState extends State<EpisodeSelectionPanel>
         maxHeightFactor: 0.72,
         builder: (context) => EpisodeRoadPickerSheet(
           roads: widget.roads,
-          roadName: _roadName,
+          roadName: (index) => serverName(widget.roads, index),
           visibleRoad: _visibleRoad,
         ),
       );
@@ -332,11 +318,11 @@ class EpisodeSelectionPanelState extends State<EpisodeSelectionPanel>
                             const SizedBox(height: 12),
                             SplitListSelectorCard(
                               leading: const SFIcon(SF.branch),
-                              title: _roadName(_visibleRoad),
+                              title: serverName(widget.roads, _visibleRoad),
                               titleMaxLines: 1,
                               subtitle: 'Servers · ${widget.roads.length}',
                               semanticsLabel:
-                                  'Change server, now ${_roadName(_visibleRoad)}, ${widget.roads.length} servers',
+                                  'Change server, now ${serverName(widget.roads, _visibleRoad)}, ${widget.roads.length} servers',
                               onTap: _showRoadPicker,
                             ),
                           ],
@@ -455,7 +441,7 @@ class EpisodeSelectionPanelState extends State<EpisodeSelectionPanel>
         (context, index) {
           _episodeSliverContext = context;
           final episode = bounds.start + index;
-          final name = _episodeLabel(road, episode);
+          final name = episodeLabel(road, episode);
           final selected = _visibleRoad == widget.selectedRoad &&
               episode == widget.selectedEpisode;
           return _EpisodeGridTile(
@@ -484,14 +470,14 @@ class EpisodeSelectionPanelState extends State<EpisodeSelectionPanel>
       itemBuilder: (context, index) {
         _episodeSliverContext = context;
         final episode = bounds.start + index;
-        final name = _episodeLabel(road, episode);
+        final name = episodeLabel(road, episode);
         final selected = _visibleRoad == widget.selectedRoad &&
             episode == widget.selectedEpisode;
         final download = widget.isOffline
             ? null
             : widget.downloads[episodeUrlKey(road.data[episode - 1])];
         final status = download?.status;
-        final downloadLabel = _downloadStatusLabel(status, download);
+        final downloadLabel = downloadStatusLabel(status, download);
 
         final last = index == itemCount - 1;
         return Padding(
@@ -688,7 +674,7 @@ class _EpisodeGridTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final status = isOffline ? null : download?.status;
-    final downloadLabel = _downloadStatusLabel(status, download);
+    final downloadLabel = downloadStatusLabel(status, download);
     final bg = selected ? colors.primary : colors.surfaceContainerLow;
     final fg = selected ? colors.onPrimary : colors.onSurface;
 
@@ -798,7 +784,7 @@ class _EpisodeGridTile extends StatelessWidget {
   }
 
   Widget _buildCornerIcon(int status, ColorScheme colors) {
-    final (icon, color) = _downloadStatusIcon(status, colors);
+    final (icon, color) = downloadStatusIcon(status, colors);
     return SFIcon(icon, size: 12, color: selected ? colors.onPrimary : color);
   }
 }
@@ -823,7 +809,7 @@ class _EpisodeDownloadTrailing extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
-          '${_downloadPercent(download)}%',
+          '${downloadPercent(download)}%',
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: colors.onPrimaryContainer,
             fontWeight: FontWeight.w700,
@@ -832,43 +818,7 @@ class _EpisodeDownloadTrailing extends StatelessWidget {
         ),
       );
     }
-    final (icon, color) = _downloadStatusIcon(status, colors);
+    final (icon, color) = downloadStatusIcon(status, colors);
     return SFIcon(icon, size: 18, color: SplitListRow.contentColorOf(context, color));
   }
-}
-
-int _downloadPercent(DownloadEpisode? download) =>
-    ((download?.progressPercent ?? 0).clamp(0, 1) * 100).round();
-
-(IconData, Color) _downloadStatusIcon(int status, ColorScheme colors) {
-  return switch (status) {
-    DownloadStatus.completed => (
-        SF.checkFill,
-        colors.primary,
-      ),
-    DownloadStatus.failed => (
-        SF.alert,
-        colors.error,
-      ),
-    DownloadStatus.paused => (
-        SF.pauseCircle,
-        colors.onSurfaceVariant,
-      ),
-    _ => (
-        SF.clock,
-        colors.onSurfaceVariant,
-      ),
-  };
-}
-
-String? _downloadStatusLabel(int? status, DownloadEpisode? download) {
-  return switch (status) {
-    DownloadStatus.completed => 'Downloaded',
-    DownloadStatus.downloading => 'Downloading ${_downloadPercent(download)}%',
-    DownloadStatus.failed => 'Download failed',
-    DownloadStatus.paused => 'Download paused',
-    DownloadStatus.pending => 'Waiting to download',
-    DownloadStatus.resolving => 'Finding video',
-    _ => null,
-  };
 }

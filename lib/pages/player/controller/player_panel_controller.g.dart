@@ -27,6 +27,42 @@ mixin _$PlayerPanelController on _PlayerPanelController, Store {
     });
   }
 
+  late final _$colourAtom = Atom(
+    name: '_PlayerPanelController.colour',
+    context: context,
+  );
+
+  @override
+  ColourLook get colour {
+    _$colourAtom.reportRead();
+    return super.colour;
+  }
+
+  @override
+  set colour(ColourLook value) {
+    _$colourAtom.reportWrite(value, super.colour, () {
+      super.colour = value;
+    });
+  }
+
+  late final _$paneAtom = Atom(
+    name: '_PlayerPanelController.pane',
+    context: context,
+  );
+
+  @override
+  PlayerPane? get pane {
+    _$paneAtom.reportRead();
+    return super.pane;
+  }
+
+  @override
+  set pane(PlayerPane? value) {
+    _$paneAtom.reportWrite(value, super.pane, () {
+      super.pane = value;
+    });
+  }
+
   late final _$brightnessAtom = Atom(
     name: '_PlayerPanelController.brightness',
     context: context,
@@ -246,6 +282,8 @@ mixin _$PlayerPanelController on _PlayerPanelController, Store {
   String toString() {
     return '''
 aspectRatioMode: ${aspectRatioMode},
+colour: ${colour},
+pane: ${pane},
 brightness: ${brightness},
 lockPanel: ${lockPanel},
 showVideoController: ${showVideoController},

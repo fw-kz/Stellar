@@ -48,6 +48,7 @@ ModalBottomSheetRoute<T> adaptiveBottomSheetRoute<T>({
   bool useRootNavigator = false,
   RouteSettings? routeSettings,
   Color? color,
+  Color? barrierColor,
 }) {
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final localizations = MaterialLocalizations.of(context);
@@ -75,7 +76,8 @@ ModalBottomSheetRoute<T> adaptiveBottomSheetRoute<T>({
       maxHeightFactor: maxHeightFactor,
       compactLandscapeMaxHeightFactor: compactLandscapeMaxHeightFactor,
     ),
-    modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
+    modalBarrierColor: barrierColor ??
+        Theme.of(context).bottomSheetTheme.modalBarrierColor,
     enableDrag: enableDrag,
     showDragHandle: false,
     useSafeArea: true,
@@ -95,6 +97,7 @@ Future<T?> showAdaptiveBottomSheet<T>({
   bool useRootNavigator = false,
   RouteSettings? routeSettings,
   Color? color,
+  Color? barrierColor,
 }) {
   return Navigator.of(context, rootNavigator: useRootNavigator).push<T>(
     adaptiveBottomSheetRoute<T>(
@@ -106,6 +109,7 @@ Future<T?> showAdaptiveBottomSheet<T>({
       useRootNavigator: useRootNavigator,
       routeSettings: routeSettings,
       color: color,
+      barrierColor: barrierColor,
     ),
   );
 }
