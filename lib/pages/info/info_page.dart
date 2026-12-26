@@ -566,6 +566,14 @@ class _TitleHeader extends StatelessWidget {
       if (showRating && item.ratingScore > 0)
         '★ ${item.ratingScore.toStringAsFixed(1)}',
     ];
+    // How far the header has collapsed: the logo is gone before it reaches the
+    // buttons at the top.
+    final settings =
+        context.dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
+    final shown = settings == null
+        ? 1.0
+        : ((settings.currentExtent - settings.minExtent - 190) / 70)
+            .clamp(0.0, 1.0);
     return LayoutBuilder(
       builder: (context, box) => Stack(
         fit: StackFit.expand,
@@ -589,7 +597,7 @@ class _TitleHeader extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TitleLogo(item: item),
+                Opacity(opacity: shown, child: TitleLogo(item: item)),
                 const SizedBox(height: 10),
                 Text(facts.join('  ·  '),
                     style: const TextStyle(

@@ -162,6 +162,7 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
           return PopScope(
             canPop: !_busy,
             child: SettingsDetailScaffold(
+              large: true,
               title: const Text('Status sync'),
               body: SyncPageBody(
                 maxWidth: 720,

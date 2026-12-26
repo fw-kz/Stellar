@@ -15,9 +15,8 @@ class LowMemoryModeSettingsTile extends StatelessWidget {
       return SettingsTile(
         leading: SF.dataSaver,
         title: const Text('Low memory mode'),
-        description: Text(mode.statusDescription(isMetered)),
         value: Text(mode.label),
-        trailing: const SFIcon(SF.chevronRight),
+        trailing: const SettingsChevron(),
         onPressed: (_) => KazumiDialog.show<void>(
           builder: (_) => const _LowMemoryModeDialog(),
         ),

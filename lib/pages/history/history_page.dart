@@ -139,7 +139,7 @@ class _HistoryPageState extends State<HistoryPage> {
           body: SafeArea(
             top: false,
             bottom: false,
-            child: EdgeBlur(
+            child: ScrollEdgeBlur(
               top: 20,
               topInset:
                   kToolbarHeight + MediaQuery.viewPaddingOf(context).top,

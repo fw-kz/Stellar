@@ -46,6 +46,7 @@ abstract final class SF {
   static const eye = CupertinoIcons.eye;
   static const globeSearch = CupertinoIcons.globe;
   static const network = CupertinoIcons.antenna_radiowaves_left_right;
+  static const star = CupertinoIcons.star;
   static const starFill = CupertinoIcons.star_fill;
   static const sort = CupertinoIcons.sort_down;
   static const clock = CupertinoIcons.clock;
@@ -113,7 +114,6 @@ abstract final class SF {
   static const volumeLow = CupertinoIcons.speaker_1_fill;
   static const volumeOff = CupertinoIcons.speaker_slash_fill;
   static const videoOff = CupertinoIcons.video_camera;
-  static const video = CupertinoIcons.play_rectangle_fill;
   static const update = CupertinoIcons.arrow_clockwise_circle;
   static const title = CupertinoIcons.textformat;
   static const timer = CupertinoIcons.timer;
@@ -204,6 +204,7 @@ abstract final class SF {
     eye: 'eye',
     globeSearch: 'globe',
     network: 'network',
+    star: 'star',
     starFill: 'star.fill',
     sort: 'arrow.up.arrow.down',
     clock: 'clock',
@@ -271,7 +272,6 @@ abstract final class SF {
     volumeLow: 'speaker.wave.1.fill',
     volumeOff: 'speaker.slash.fill',
     videoOff: 'video.slash',
-    video: 'play.rectangle',
     update: 'arrow.clockwise.circle',
     title: 'textformat',
     timer: 'timer',

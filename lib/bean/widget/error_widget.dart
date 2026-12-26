@@ -46,13 +46,7 @@ class GeneralErrorWidget extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              StateIconBadge(
-                icon: icon,
-                size: compact ? 48 : 80,
-                iconSize: compact ? 24 : 36,
-                backgroundColor: colors.errorContainer,
-                foregroundColor: colors.onErrorContainer,
-              ),
+              StateIcon(icon, size: compact ? 34 : 54),
               SizedBox(height: compact ? 16 : 24),
               Semantics(
                 liveRegion: true,

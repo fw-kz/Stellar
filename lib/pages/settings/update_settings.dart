@@ -18,6 +18,7 @@ class _UpdateSettingsPageState extends State<UpdateSettingsPage> {
 
   @override
   Widget build(BuildContext context) => SettingsDetailScaffold(
+        large: true,
         title: const Text('Updates'),
         body: SettingsList(
           sections: [

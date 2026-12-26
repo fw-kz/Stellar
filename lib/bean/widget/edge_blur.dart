@@ -1,5 +1,7 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:kazumi/services/logging/logger.dart';
 
@@ -29,7 +31,7 @@ class EdgeBlur extends StatelessWidget {
   final Color? color;
 
   /// Lets the top edge appear only once something is scrolled under it.
-  final Animation<double>? topOpacity;
+  final ValueListenable<double>? topOpacity;
 
   static ui.FragmentProgram? _program;
 
@@ -83,6 +85,60 @@ class EdgeBlur extends StatelessWidget {
       ],
     );
   }
+}
+
+/// An [EdgeBlur] whose top edge appears once the list inside has scrolled.
+class ScrollEdgeBlur extends StatefulWidget {
+  const ScrollEdgeBlur({
+    super.key,
+    required this.top,
+    required this.child,
+    this.topInset = 0,
+    this.onScroll,
+  });
+
+  final double top;
+  final double topInset;
+  final ValueChanged<double>? onScroll;
+  final Widget child;
+
+  @override
+  State<ScrollEdgeBlur> createState() => _ScrollEdgeBlurState();
+}
+
+class _ScrollEdgeBlurState extends State<ScrollEdgeBlur> {
+  final _strength = ValueNotifier<double>(0);
+  final _offsets = <int, double>{};
+
+  @override
+  void dispose() {
+    _strength.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    final metrics = notification.metrics;
+    if (metrics.axis == Axis.vertical) {
+      // A page can hold one scroll view in another; either may have moved.
+      _offsets[notification.depth] = metrics.pixels;
+      final offset = _offsets.values.reduce(math.max);
+      _strength.value = (offset / 24).clamp(0.0, 1.0);
+      widget.onScroll?.call(offset);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: EdgeBlur(
+          top: widget.top,
+          topInset: widget.topInset,
+          topOpacity: _strength,
+          child: widget.child,
+        ),
+      );
 }
 
 class _Edge extends StatefulWidget {
@@ -152,10 +208,15 @@ class _EdgeState extends State<_Edge> {
           begin: widget.atTop ? Alignment.topCenter : Alignment.bottomCenter,
           end: widget.atTop ? Alignment.bottomCenter : Alignment.topCenter,
           colors: [
-            for (final alpha in const [1.0, 0.8, 0.45, 0.15, 0.0])
+            // The top stays dark for longer, since a title sits on it.
+            for (final alpha in widget.atTop
+                ? const [1.0, 0.95, 0.82, 0.35, 0.0]
+                : const [1.0, 0.8, 0.45, 0.15, 0.0])
               widget.color.withValues(alpha: alpha * widget.strength),
           ],
-          stops: const [0, 0.35, 0.65, 0.86, 1],
+          stops: widget.atTop
+              ? const [0, 0.4, 0.68, 0.87, 1]
+              : const [0, 0.35, 0.65, 0.86, 1],
         ),
       ),
       child: const SizedBox.expand(),

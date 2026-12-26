@@ -80,6 +80,7 @@ class _WebDavSyncPageState extends State<WebDavSyncPage> {
     return PopScope(
       canPop: !_busy,
       child: SettingsDetailScaffold(
+        large: true,
         title: const Text('Sync devices'),
         body: SyncPageBody(
           maxWidth: 720,

@@ -248,6 +248,7 @@ class _PopularPageState extends State<PopularPage> with KazumiDialogOwner {
             ],
           );
           return Stack(
+            fit: StackFit.expand,
             children: [
               // The card's colour, stretching with the page when pulled down.
               ValueListenableBuilder(

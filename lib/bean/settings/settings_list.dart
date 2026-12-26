@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart'
     show CupertinoColors, CupertinoSlider, CupertinoSwitch;
 import 'package:flutter/material.dart';
 
+import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/widget/content_section.dart';
 import 'package:kazumi/bean/widget/split_list_row.dart';
 import 'package:kazumi/utils/theme.dart';
@@ -24,12 +25,12 @@ class SettingsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final safe = MediaQuery.paddingOf(context);
     return ListView.builder(
-      padding: EdgeInsets.only(top: 12 + safe.top, bottom: 24 + safe.bottom),
-      itemCount: sections.length,
+      padding: EdgeInsets.only(top: 8 + safe.top, bottom: 24 + safe.bottom),
+      itemCount: sections.length + 1,
       itemBuilder: (context, index) => Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
-          child: sections[index],
+          child: index == 0 ? const LargeTitleHeading() : sections[index - 1],
         ),
       ),
     );

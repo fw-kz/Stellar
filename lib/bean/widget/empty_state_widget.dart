@@ -33,13 +33,7 @@ class GeneralEmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              StateIconBadge(
-                icon: icon,
-                size: compact ? 56 : 88,
-                iconSize: compact ? 28 : 36,
-                backgroundColor: colorScheme.secondaryContainer,
-                foregroundColor: colorScheme.onSecondaryContainer,
-              ),
+              StateIcon(icon, size: compact ? 36 : 54),
               SizedBox(height: compact ? 16 : 24),
               Semantics(
                 header: true,

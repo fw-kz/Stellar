@@ -11,6 +11,7 @@ class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SettingsDetailScaffold(
+        large: true,
         title: const Text('About'),
         body: AboutContent(
           children: [
@@ -102,7 +103,7 @@ class _ProjectHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -110,10 +111,7 @@ class _ProjectHeader extends StatelessWidget {
             header: true,
             child: Text(
               'Starumi',
-              style: theme.textTheme.displayMedium?.copyWith(
-                color: colors.primary,
-                fontWeight: FontWeight.w600,
-              ),
+              style: theme.textTheme.headlineSmall,
             ),
           ),
           const SizedBox(height: 4),
@@ -128,14 +126,16 @@ class _ProjectHeader extends StatelessWidget {
             'A modified version of Kazumi, with a look inspired by Vesper',
             style: theme.textTheme.bodyLarge,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 4),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               TextButton(
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    padding: EdgeInsets.zero),
                 onPressed: () => openAboutLink(
                   context,
                   '${ApiEndpoints.sourceUrl}/releases',

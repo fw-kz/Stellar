@@ -11,6 +11,7 @@ class CreditsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SettingsDetailScaffold(
+        large: true,
         title: const Text('Credits'),
         body: AboutContent(
           children: [
@@ -95,7 +96,7 @@ class CreditsPage extends StatelessWidget {
                   url: 'https://github.com/simonkimi/xpath_selector',
                 ),
                 AboutLinkTile(
-                  icon: SF.video,
+                  icon: SF.playCircle,
                   title: 'avbuild',
                   subtitle: 'Non-standard stream support',
                   url: 'https://github.com/wang-bin/avbuild',

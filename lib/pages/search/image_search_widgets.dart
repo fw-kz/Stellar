@@ -33,14 +33,7 @@ class _ImageSearchEmblem extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return StateIconBadge(
-      icon: SF.imageSearch,
-      size: size,
-      iconSize: size * .44,
-      backgroundColor: colors.primaryContainer,
-      foregroundColor: colors.onPrimaryContainer,
-    );
+    return StateIcon(SF.imageSearch, size: size * .6);
   }
 }
 

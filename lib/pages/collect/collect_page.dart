@@ -133,7 +133,7 @@ class _CollectPageState extends State<CollectPage> with KazumiDialogOwner {
       body: SafeArea(
         top: false,
         bottom: false,
-        child: EdgeBlur(
+        child: ScrollEdgeBlur(
           top: 18,
           topInset: 72 + MediaQuery.viewPaddingOf(context).top,
           child: Observer(

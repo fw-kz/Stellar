@@ -50,7 +50,7 @@ class _DownloadPageState extends State<DownloadPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const SysAppBar(title: Text('Downloads')),
-      body: EdgeBlur(
+      body: ScrollEdgeBlur(
         top: 20,
         topInset: kToolbarHeight + MediaQuery.viewPaddingOf(context).top,
         child: Observer(builder: (context) {

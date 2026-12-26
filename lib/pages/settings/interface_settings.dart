@@ -59,6 +59,7 @@ class _InterfaceSettingsPageState extends State<InterfaceSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return SettingsDetailScaffold(
+      large: true,
       title: Text('Interface'),
       body: SettingsList(
         sections: [
@@ -66,7 +67,6 @@ class _InterfaceSettingsPageState extends State<InterfaceSettingsPage> {
             SettingsDropdownTile<String>(
               leading: SF.home,
               title: const Text('Start screen'),
-              description: const Text('The page the app opens on'),
               value: defaultPage,
               options: defaultPageMap,
               fallbackLabel: 'Discover',
@@ -76,8 +76,7 @@ class _InterfaceSettingsPageState extends State<InterfaceSettingsPage> {
           SettingsSection(title: Text('What to show'), tiles: [
             SettingsDropdownTile<CollectLayout>(
               leading: SF.grid,
-              title: const Text('Library default layout'),
-              description: const Text('Used next time you open the Library'),
+              title: const Text('Library layout'),
               enabled: !_savingCollectLayout,
               value: _defaultCollectLayout,
               options: {
@@ -86,14 +85,13 @@ class _InterfaceSettingsPageState extends State<InterfaceSettingsPage> {
               onChanged: _updateDefaultCollectLayout,
             ),
             SettingsTile.switchTile(
-              leading: SF.starFill,
+              leading: SF.star,
               onToggle: (value) async {
                 showRating = value ?? !showRating;
                 await GStorage.putSetting(SettingsKeys.showRating, showRating);
                 setState(() {});
               },
               title: Text('Show ratings'),
-              description: Text('Hides ratings in lists and details when off'),
               initialValue: showRating,
             ),
           ]),

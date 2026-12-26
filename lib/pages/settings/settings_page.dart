@@ -38,7 +38,7 @@ const List<_SettingsGroup> _settingsGroups = [
     categories: [
       _SettingsCategory(
         label: 'Playback',
-        icon: SF.video,
+        icon: SF.playCircle,
         path: '/settings/player',
       ),
     ],

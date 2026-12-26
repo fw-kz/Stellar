@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
@@ -14,7 +15,8 @@ class SyncPageBody extends StatelessWidget {
         top: false,
         bottom: false,
         child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(20, 12, 20,
+          padding: EdgeInsets.fromLTRB(20,
+              8 + MediaQuery.paddingOf(context).top, 20,
               32 + MediaQuery.paddingOf(context).bottom),
           child: Center(
             child: ConstrainedBox(
@@ -22,7 +24,7 @@ class SyncPageBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 20,
-                children: children,
+                children: [const LargeTitleHeading(inset: 0), ...children],
               ),
             ),
           ),
@@ -50,13 +52,7 @@ class SyncPageIntro extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          StateIconBadge(
-            icon: icon,
-            size: 64,
-            iconSize: 28,
-            backgroundColor: theme.colorScheme.primaryContainer,
-            foregroundColor: theme.colorScheme.onPrimaryContainer,
-          ),
+          StateIcon(icon, size: 34, color: theme.colorScheme.onSurface),
           const SizedBox(width: 16),
           Expanded(
             child: Column(

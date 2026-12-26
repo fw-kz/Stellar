@@ -18,7 +18,6 @@ class PluginShopStep extends StatelessWidget {
         builder: (context, slivers) => OnboardingStepLayout.slivers(
           leading: const OnboardingStepIcon(
             icon: SF.puzzle,
-            shape: OnboardingIconShape.flower,
           ),
           title: 'Add community sources',
           subtitle: 'Starumi comes with no sources. Add ones you trust, for content you have the right to watch.',

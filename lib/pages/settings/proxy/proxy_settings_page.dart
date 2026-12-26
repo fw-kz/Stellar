@@ -33,6 +33,7 @@ class _ProxySettingsPageState extends State<ProxySettingsPage> {
   Widget build(BuildContext context) {
     final proxyEnabled = GStorage.getSetting(SettingsKeys.proxyEnable);
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Network'),
       body: SettingsList(
         sections: [
@@ -43,7 +44,6 @@ class _ProxySettingsPageState extends State<ProxySettingsPage> {
                 leading: SF.key,
                 onToggle: (value) => _setProxyEnabled(value ?? !proxyEnabled),
                 title: const Text('Use a proxy'),
-                description: const Text('Send network traffic through a proxy server'),
                 initialValue: proxyEnabled,
               ),
               SettingsTile(
@@ -53,7 +53,7 @@ class _ProxySettingsPageState extends State<ProxySettingsPage> {
                   if (mounted) setState(() {});
                 },
                 title: const Text('Proxy setup'),
-                description: const Text('Set the proxy address and sign-in'),
+                trailing: const SettingsChevron(),
               ),
             ],
           ),

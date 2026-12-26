@@ -41,11 +41,14 @@ All text is San Francisco, Apple's own font and the one Vesper uses. The app ask
 
 ## Title artwork
 
-Titles show their logo where one exists, English first. [ani.zip](https://api.ani.zip) matches each AniList title to its artwork on Metahub or TheTVDB. Titles without a logo show their name.
+Titles show their logo where one exists, English first. [ani.zip](https://api.ani.zip) matches each AniList title to its artwork on Metahub or TheTVDB, and Cinemeta finds the ones it misses by name. Titles without a logo show their name in large type. Episode names also come from ani.zip.
 
 ## What changed from Kazumi
 
 - New Discover and title pages, glass tab bar and player controls, black theme and a new icon
+- Discover with a featured card, rows by genre, full category pages and a bell for new episodes
+- Title pages coloured from their cover, with the episode list under Play
+- A tab bar that splits into two glass circles while scrolling, SF Symbols and an accent colour of your choice
 - English text throughout
 - Show info from AniList instead of Bangumi, with title artwork
 - No built-in source list, schedule, live comments, app updater, Bangumi sync or Bangumi discussions

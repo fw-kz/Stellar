@@ -1,54 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 
-class StateIconBadge extends StatelessWidget {
-  const StateIconBadge({
-    super.key,
-    required this.icon,
-    required this.size,
-    required this.iconSize,
-    required this.backgroundColor,
-    required this.foregroundColor,
-    this.shape,
-  });
+/// A large plain icon above a message.
+class StateIcon extends StatelessWidget {
+  const StateIcon(this.icon, {super.key, required this.size, this.color});
 
   final IconData icon;
   final double size;
-  final double iconSize;
-  final Color backgroundColor;
-  final Color foregroundColor;
-
-  /// Defaults to [MaterialShapes.cookie4Sided].
-  final RoundedPolygon? shape;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: ClipPath(
-          clipper: _StateShapeClipper(shape ?? MaterialShapes.cookie4Sided),
-          child: ColoredBox(
-            color: backgroundColor,
-            child: SizedBox.square(
-              dimension: size,
-              child: SFIcon(icon, size: iconSize, color: foregroundColor),
-            ),
-          ),
+        child: SFIcon(
+          icon,
+          size: size,
+          color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       );
-}
-
-class _StateShapeClipper extends CustomClipper<Path> {
-  const _StateShapeClipper(this.shape);
-
-  final RoundedPolygon shape;
-  static final _paths = Expando<Path>();
-
-  @override
-  Path getClip(Size size) => (_paths[shape] ??= shape.toPath())
-      .transform(Matrix4.diagonal3Values(size.width, size.height, 1).storage);
-
-  @override
-  bool shouldReclip(_StateShapeClipper oldClipper) => oldClipper.shape != shape;
 }
 
 class StateActionButton extends StatelessWidget {

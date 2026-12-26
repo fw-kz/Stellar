@@ -27,6 +27,7 @@ class _SuperResolutionSettingsState extends State<SuperResolutionSettings> {
   @override
   Widget build(BuildContext context) {
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Upscaling'),
       body: SettingsList(
         sections: [

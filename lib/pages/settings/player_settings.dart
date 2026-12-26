@@ -228,6 +228,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Playback'),
       body: SettingsList(
         sections: [
@@ -251,7 +252,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                   await context.pushNamed('/settings/player/decoder');
                 },
                 title: Text('Hardware decoder'),
-                description: Text('Only used when hardware decoding is on'),
+                trailing: const SettingsChevron(),
               ),
               const LowMemoryModeSettingsTile(),
               SettingsTile(
@@ -260,6 +261,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                   context.pushNamed('/settings/player/super');
                 },
                 title: Text('Upscaling'),
+                trailing: const SettingsChevron(),
               ),
             ],
           ),
@@ -275,7 +277,6 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                   setState(() {});
                 },
                 title: Text('Background playback'),
-                description: Text('Keep playing audio when the app is in the background'),
                 initialValue: backgroundPlayback,
               ),
               SettingsTile.switchTile(
@@ -287,7 +288,6 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                   setState(() {});
                 },
                 title: Text('Resume automatically'),
-                description: Text('Continue from where you left off'),
                 initialValue: playResume,
               ),
               SettingsTile.switchTile(
@@ -298,8 +298,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                       SettingsKeys.autoPlayNext, autoPlayNext);
                   setState(() {});
                 },
-                title: Text('Autoplay'),
-                description: Text('Play the next episode when one ends'),
+                title: Text('Autoplay next episode'),
                 initialValue: autoPlayNext,
               ),
               SettingsTile.switchTile(
@@ -310,8 +309,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                       SettingsKeys.forceAdBlocker, forceAdBlocker);
                   setState(() {});
                 },
-                title: Text('Ad filter'),
-                description: Text('Filter HLS ads for every source'),
+                title: Text('Skip adverts in streams'),
                 initialValue: forceAdBlocker,
               ),
               SettingsTile.switchTile(
@@ -323,8 +321,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                       playerDisableAnimations);
                   setState(() {});
                 },
-                title: Text('Turn off animations'),
-                description: Text('Turn off transitions in the player'),
+                title: Text('Turn off player animations'),
                 initialValue: playerDisableAnimations,
               ),
               SettingsTile.switchTile(
@@ -336,8 +333,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                       brightnessVolumeGesture);
                   setState(() {});
                 },
-                title: Text('Swipe gestures'),
-                description: Text('Swipe up and down for volume and brightness'),
+                title: Text('Swipe for volume and brightness'),
                 initialValue: brightnessVolumeGesture,
               ),
               SettingsTile.switchTile(
@@ -348,8 +344,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                       SettingsKeys.privateMode, privateMode);
                   setState(() {});
                 },
-                title: Text('Private mode'),
-                description: Text('Don\'t save watch history'),
+                title: Text('Don\'t save watch history'),
                 initialValue: privateMode,
               ),
             ],
@@ -365,8 +360,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                       SettingsKeys.showPlayerError, showPlayerError);
                   setState(() {});
                 },
-                title: Text('Error messages'),
-                description: Text('Show player errors'),
+                title: Text('Show player errors'),
                 initialValue: showPlayerError,
               ),
               SettingsTile.switchTile(
@@ -377,14 +371,12 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                       SettingsKeys.playerDebugMode, playerDebugMode);
                   setState(() {});
                 },
-                title: Text('Debug mode'),
-                description: Text('Record player logs'),
+                title: Text('Record player logs'),
                 initialValue: playerDebugMode,
               ),
               SettingsDropdownTile<int>(
                 leading: SF.logs,
                 title: const Text('Log level'),
-                description: const Text('How much the player logs'),
                 value: playerLogLevel,
                 options: playerLogLevelMap,
                 fallbackLabel: '???',
@@ -408,8 +400,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
               ),
               SettingsSliderTile(
                 leading: SF.forward,
-                title: Text('Hold speed'),
-                description: Text('Speed while holding the screen'),
+                title: Text('Speed while holding'),
                 value: defaultShortcutForwardPlaySpeed,
                 min: 1.25,
                 max: 3,
@@ -423,14 +414,12 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 onPressed: (_) async {
                   await updateButtonSkipTime();
                 },
-                title: Text('Skip length'),
-                description: Text('Seconds skipped by the top skip button'),
+                title: Text('Skip button length'),
                 value: Text('$playerButtonSkipTime s'),
               ),
               SettingsSliderTile(
                 leading: SF.timer,
                 title: Text('Hide controls after'),
-                description: Text('How long the controls stay on screen'),
                 value: playerControllerLayerDisappearSeconds,
                 min: _minPlayerControllerLayerDisappearSeconds,
                 max: _maxPlayerControllerLayerDisappearSeconds,
@@ -455,8 +444,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
               SettingsTile(
                 leading: SF.reset,
                 onPressed: (_) => resetPlayerSettings(),
-                title: Text('Reset settings'),
-                description: Text('Set all playback settings back to default'),
+                title: Text('Reset playback settings'),
               ),
             ],
           ),

@@ -17,6 +17,7 @@ class _DecoderSettingsState extends State<DecoderSettings> {
   @override
   Widget build(BuildContext context) {
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Hardware decoder'),
       body: SettingsList(
         sections: [

@@ -191,21 +191,15 @@ class _CollectSyncDialogState extends State<CollectSyncDialog> {
                     color: colors.primary,
                     semanticsLabel: 'Syncing library',
                   )
-                : StateIconBadge(
-                    key: ValueKey((_finished, failed)),
-                    icon: failed
+                : StateIcon(
+                    failed
                         ? SF.syncProblem
                         : _finished
                             ? SF.checkCircle
                             : SF.sync,
-                    size: 64,
-                    iconSize: 32,
-                    backgroundColor: failed
-                        ? colors.errorContainer
-                        : colors.primaryContainer,
-                    foregroundColor: failed
-                        ? colors.onErrorContainer
-                        : colors.onPrimaryContainer,
+                    key: ValueKey((_finished, failed)),
+                    size: 40,
+                    color: failed ? colors.error : colors.onSurface,
                   ),
           ),
         ),

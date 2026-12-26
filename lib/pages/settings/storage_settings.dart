@@ -68,6 +68,7 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
 
   @override
   Widget build(BuildContext context) => SettingsDetailScaffold(
+        large: true,
         title: const Text('Storage and logs'),
         body: FutureBuilder<int>(
           future: _cacheSize,
@@ -79,7 +80,7 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
                   SettingsTile(
                     leading: SF.photo,
                     title: const Text('Clear image cache'),
-                    description: Text(_cacheDescription(snapshot)),
+                    value: Text(_cacheDescription(snapshot)),
                     enabled: snapshot.connectionState == ConnectionState.done &&
                         !_clearing,
                     onPressed: (_) => _confirmClear(),
@@ -92,7 +93,7 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
                                 onPressed: _refreshSize,
                                 icon: const SFIcon(SF.refresh),
                               )
-                            : const SFIcon(SF.storage),
+                            : null,
                   ),
                 ],
               ),
@@ -102,7 +103,7 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
                   SettingsTile(
                     leading: SF.logs,
                     title: const Text('Error logs'),
-                    trailing: const SFIcon(SF.chevronRight),
+                    trailing: const SettingsChevron(),
                     onPressed: (_) =>
                         context.pushNamed('/settings/storage/logs'),
                   ),

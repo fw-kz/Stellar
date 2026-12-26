@@ -68,6 +68,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
   Widget build(BuildContext context) {
     final trueBlack = GStorage.getSetting(SettingsKeys.oledEnhance);
     return SettingsDetailScaffold(
+      large: true,
       title: const Text('Appearance'),
       body: SettingsList(
         sections: [

@@ -72,6 +72,7 @@ class _WebDavServerPageState extends State<WebDavServerPage> {
   Widget build(BuildContext context) => PopScope(
         canPop: !_busy,
         child: SettingsDetailScaffold(
+          large: true,
           title: const Text('Sync server'),
           body: SyncPageBody(
             maxWidth: 640,

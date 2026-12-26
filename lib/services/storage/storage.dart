@@ -336,7 +336,8 @@ class GStorage {
   }) {
     final defaultValue = key.resolveDefault(context);
     final storedValue = _setting.get(key.name);
-    if (storedValue is T) {
+    // T can be inferred as nullable, which an unset value would match.
+    if (storedValue != null && storedValue is T) {
       return storedValue;
     }
     return defaultValue;
