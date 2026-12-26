@@ -178,39 +178,62 @@ final class LabTests: XCTestCase {
     func test7Player() {
         n = 200; open()
         at(0.5, 0.35).tap(); sleep(5)
-        tap("Play"); sleep(5); shot("sources"); tree("tree-sources")
-        tap("Lab Show"); sleep(5); shot("loading")
-        sleep(12); wake(); shot("upright"); tree("tree-upright")
-        wake(); tap("Options"); sleep(2); shot("upright-options")
+        tap("Play"); sleep(5); shot("sources")
+        tap("Play Lab Show"); sleep(3); shot("loading")
+        for _ in 0..<8 where !named("Options").exists { sleep(4); wake() }
+        shot("upright"); tree("tree-upright")
+        control("Options"); shot("upright-options")
         tap("Upscaling", last: true); sleep(2); shot("upright-upscaling")
-        tap("Close", last: true); sleep(2)
-        wake(); tap("Full screen"); sleep(5); wake(); shot("wide"); tree("tree-wide")
-        wake(); tap("Upscaling"); sleep(2); shot("upscaling"); tree("tree-upscaling")
+        tap("Close", exact: true, last: true); sleep(2)
+        for _ in 0..<3 where !wide { wake(); tap("Full screen", wait: 2, exact: true); sleep(4) }
+        shot("turned"); wake(); shot("wide"); tree("tree-wide")
+        // The same picture for every look.
+        wake(); tap("Pause", wait: 2, exact: true); sleep(1); shot("paused")
+        control("Upscaling"); shot("upscaling"); tree("tree-upscaling")
         for look in ["Natural", "Vivid", "Cinema", "Cool", "Retro"] { tap(look, wait: 2); sleep(1); shot("look-\(look)") }
         tap("Sharpen", wait: 3); sleep(3); shot("sharpen")
-        at(0.2, 0.3).tap(); sleep(2); shot("pane-closed")
-        wake(); tap("Speed"); sleep(2); shot("speed")
+        beside(); shot("pane-closed")
+        control("Speed"); shot("speed"); tree("tree-speed")
         tap("1.5", wait: 3); sleep(2); shot("speed-15")
-        at(0.2, 0.3).tap(); sleep(2)
-        wake(); shot("speed-in-bar"); tap("Episodes"); sleep(2); shot("episodes")
+        beside(); wake(); shot("speed-in-bar")
+        tap("Play", wait: 2, exact: true); sleep(3)
+        control("Episodes"); shot("episodes")
         tap("Show as a grid", wait: 3); sleep(1); shot("episodes-grid")
-        at(0.2, 0.3).tap(); sleep(2)
-        wake(); tap("Options"); sleep(2); shot("options")
-        at(0.2, 0.3).tap(); sleep(2)
+        beside(); control("Options"); shot("options"); tree("tree-options")
+        beside(); sleep(4); shot("bare")
         at(0.8, 0.7).press(forDuration: 0.05, thenDragTo: at(0.8, 0.45), withVelocity: 200, thenHoldForDuration: 1); shot("volume")
         at(0.2, 0.7).press(forDuration: 0.05, thenDragTo: at(0.2, 0.5), withVelocity: 200, thenHoldForDuration: 1); shot("brightness")
         at(0.4, 0.45).press(forDuration: 0.05, thenDragTo: at(0.6, 0.45), withVelocity: 200, thenHoldForDuration: 1); shot("seek")
-        sleep(2); wake(); tap("Lock controls"); sleep(1); shot("locked")
+        sleep(2)
+        for _ in 0..<3 where !named("Unlock controls").exists { wake(); tap("Lock controls", wait: 2, exact: true); sleep(1) }
+        shot("locked")
         sleep(6); at(0.4, 0.3).tap(); sleep(1); shot("locked-again")
         tap("Unlock controls", wait: 3); sleep(1); shot("unlocked")
-        wake(); tap("Back", exact: true); sleep(4); shot("upright-again")
+        for _ in 0..<3 where wide { wake(); tap("Back", wait: 2, exact: true); sleep(4) }
+        shot("upright-again")
         wake(); tap("Back", exact: true); sleep(4); shot("title-again")
     }
 
+    private var wide: Bool { app.frame.width > app.frame.height }
+
+    private func named(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// Opens a pane with its button, which may go away before it is hit.
+    private func control(_ label: String) {
+        for _ in 0..<3 {
+            wake(); tap(label, wait: 2)
+            if named("Close").waitForExistence(timeout: 3) { break }
+        }
+        sleep(1)
+    }
+
+    /// Closes a pane with a tap next to it.
+    private func beside() { at(0.2, 0.3).tap(); sleep(2) }
+
     /// Brings the controls back if they have gone.
     private func wake() {
-        let any = app.descendants(matching: .any)
-        let there = any.matching(NSPredicate(format: "label == %@", "Options")).firstMatch
-        if !there.exists { at(0.3, app.frame.width > app.frame.height ? 0.3 : 0.12).tap(); usleep(700_000) }
+        if !named("Options").exists { at(0.3, wide ? 0.3 : 0.12).tap(); usleep(700_000) }
     }
 }
