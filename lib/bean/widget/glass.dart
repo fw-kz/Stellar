@@ -159,6 +159,28 @@ class GlassIconButton extends StatelessWidget {
   );
 }
 
+/// A drawing of a round glass button, for where the system's own can't be.
+class GlassStill extends StatelessWidget {
+  const GlassStill({super.key, required this.icon, required this.size});
+
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const ShapeDecoration(
+      color: Color(0xD9323232),
+      shape: CircleBorder(
+        side: BorderSide(color: Color(0x2EFFFFFF), width: 0.5),
+      ),
+    ),
+    child: SizedBox.square(
+      dimension: size,
+      child: SFIcon(icon, size: size * 0.48, color: Colors.white),
+    ),
+  );
+}
+
 /// Swells slightly under a finger, as interactive glass does.
 class GlassPress extends StatefulWidget {
   const GlassPress({

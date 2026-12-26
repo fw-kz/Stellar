@@ -5,6 +5,8 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/card/network_img_layer.dart';
 import 'package:kazumi/bean/widget/collect_button.dart';
 import 'package:kazumi/bean/widget/glass.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
+import 'package:kazumi/bean/widget/title_block.dart';
 import 'package:kazumi/bean/widget/title_logo.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/pages/menu/route_visibility.dart';
@@ -85,96 +87,96 @@ class _FeaturedCardState extends State<FeaturedCard> {
     super.dispose();
   }
 
+  /// Lets the show's page grow out of the card.
+  void _open(VoidCallback push) => ZoomCard.open(context, push);
+
   @override
-  Widget build(BuildContext context) {
-    final corners = BorderRadius.circular(26);
-    return Container(
-      foregroundDecoration: BoxDecoration(
-        borderRadius: corners,
-        border: Border.all(color: const Color(0x38FFFFFF), width: 0.7),
-      ),
-      decoration: BoxDecoration(
-        borderRadius: corners,
-        boxShadow: const [
-          BoxShadow(
-              color: Color(0x59000000), blurRadius: 30, offset: Offset(0, 14)),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: corners,
-        child: Stack(
-          children: [
-            // Holds still under a finger and while the library menu is open.
-            Listener(
-              onPointerDown: (_) => _pause(),
-              onPointerUp: (_) => _restart(),
-              onPointerCancel: (_) => _restart(),
-              child: PageView.builder(
-                controller: _pages,
-                itemCount: widget.items.length,
-                onPageChanged: (index) {
-                  setState(() => _index = index);
-                  _tellColour();
-                  _restart();
-                },
-                itemBuilder: (_, index) => _FeaturedShow(
-                  item: widget.items[index],
-                  onPlay: () => widget.onPlay(widget.items[index]),
+  Widget build(BuildContext context) => ZoomCard(
+        radius: 26,
+        border: const Color(0x38FFFFFF),
+        shadow: const BoxShadow(
+            color: Color(0x59000000), blurRadius: 30, offset: Offset(0, 14)),
+        face: (_) =>
+            _card(_FeaturedShow(item: widget.items[_index], still: true)),
+        // Holds still under a finger and while the library menu is open.
+        child: _card(
+          Listener(
+            onPointerDown: (_) => _pause(),
+            onPointerUp: (_) => _restart(),
+            onPointerCancel: (_) => _restart(),
+            child: PageView.builder(
+              controller: _pages,
+              itemCount: widget.items.length,
+              onPageChanged: (index) {
+                setState(() => _index = index);
+                _tellColour();
+                _restart();
+              },
+              itemBuilder: (context, index) {
+                final item = widget.items[index];
+                return _FeaturedShow(
+                  item: item,
+                  still: RouteVisibility.isCoveredOf(context),
+                  onOpen: () => _open(() =>
+                      this.context.pushNamed('/info/', arguments: item)),
+                  onPlay: () => _open(() => widget.onPlay(item)),
                   onMenu: (open) {
                     _menuOpen = open;
                     _restart();
                   },
-                ),
-              ),
+                );
+              },
             ),
-            Positioned(
-              top: 14,
-              left: 14,
-              child: IgnorePointer(
-                child: _Chip(
-                  child: Text(
-                    widget.label,
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelMedium
-                        ?.copyWith(color: Colors.white),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 14,
-              right: 14,
-              child: IgnorePointer(
-                child: ExcludeSemantics(
-                  child: _Chip(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (var i = 0; i < widget.items.length; i++)
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            margin: EdgeInsets.only(left: i == 0 ? 0 : 6),
-                            width: i == _index ? 16 : 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(3),
-                              color: i == _index
-                                  ? Colors.white
-                                  : const Color(0x80FFFFFF),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
-    );
-  }
+      );
+
+  Widget _card(Widget show) => Stack(
+        fit: StackFit.expand,
+        children: [
+          show,
+          Align(
+            alignment: Alignment.topCenter,
+            child: IgnorePointer(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _Chip(
+                      child: Text(
+                        widget.label,
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelMedium
+                            ?.copyWith(color: Colors.white),
+                      ),
+                    ),
+                    ExcludeSemantics(child: _Chip(child: _dots())),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+
+  Widget _dots() => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < widget.items.length; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              margin: EdgeInsets.only(left: i == 0 ? 0 : 6),
+              width: i == _index ? 16 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(3),
+                color: i == _index ? Colors.white : const Color(0x80FFFFFF),
+              ),
+            ),
+        ],
+      );
 }
 
 class _Chip extends StatelessWidget {
@@ -198,20 +200,27 @@ class _Chip extends StatelessWidget {
 class _FeaturedShow extends StatelessWidget {
   const _FeaturedShow({
     required this.item,
-    required this.onPlay,
-    required this.onMenu,
+    required this.still,
+    this.onOpen,
+    this.onPlay,
+    this.onMenu,
   });
 
   final BangumiItem item;
-  final VoidCallback onPlay;
+
+  /// Whether the card is out of sight or on the move, when the system's own
+  /// library button can't be on it.
+  final bool still;
+  final VoidCallback? onOpen;
+  final VoidCallback? onPlay;
 
   /// The library menu opened or closed.
-  final ValueChanged<bool> onMenu;
+  final ValueChanged<bool>? onMenu;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => context.pushNamed('/info/', arguments: item),
+      onTap: onOpen,
       child: LayoutBuilder(
         builder: (context, box) => Stack(
           fit: StackFit.expand,
@@ -239,47 +248,24 @@ class _FeaturedShow extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 60, 18, 18),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.bottomCenter,
-                      child: ConstrainedBox(
-                        constraints:
-                            BoxConstraints(maxWidth: box.maxWidth - 36),
-                        child: TitleLogo(item: item),
-                      ),
-                    ),
-                  ),
-                  if (item.metaTags.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      item.metaTags.take(3).join('  •  '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: const Color(0xE6FFFFFF)),
+              padding: const EdgeInsets.only(top: 60),
+              child: TitleBlock(
+                title: TitleLogo(item: item),
+                line: item.metaTags.take(3).join('  •  '),
+                buttons: Row(
+                  children: [
+                    Expanded(child: PlayPill(onPressed: onPlay ?? () {})),
+                    const SizedBox(
+                        width: TitleBlock.sideButton - TitleBlock.buttonHeight),
+                    CollectButton.glass(
+                      bangumiItem: item,
+                      size: TitleBlock.buttonHeight,
+                      still: still,
+                      onOpen: () => onMenu?.call(true),
+                      onClose: () => onMenu?.call(false),
                     ),
                   ],
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(child: PlayPill(onPressed: onPlay)),
-                      const SizedBox(width: 12),
-                      CollectButton.glass(
-                        bangumiItem: item,
-                        size: 50,
-                        onOpen: () => onMenu(true),
-                        onClose: () => onMenu(false),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
           ],

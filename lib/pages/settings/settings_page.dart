@@ -240,12 +240,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         _pushCategory(notification.path);
                         return true;
                       },
-                      child: Theme(
-                        data: Theme.of(context).copyWith(
-                          pageTransitionsTheme: pageTransitionsTheme2024,
-                        ),
-                        child: RouterOutlet(key: _outletKey),
-                      ),
+                      child: RouterOutlet(key: _outletKey),
                     ),
                   ),
                 ),

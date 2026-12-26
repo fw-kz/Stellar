@@ -1,7 +1,7 @@
 name: kazumi
 description: "An iPhone app for anime from community sources, with live upscaling."
 publish_to: "none"
-version: 0.6.0+600
+version: 0.7.0+700
 
 environment:
   sdk: ">=3.10.0 <4.0.0"

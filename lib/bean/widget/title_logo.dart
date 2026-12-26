@@ -40,9 +40,10 @@ class _TitleLogoState extends State<TitleLogo> {
 
   Future<void> _load() async {
     final id = widget.item.id;
-    _art = TitleLogoService.instance.remembered(id);
+    final known = TitleLogoService.instance.remembered(id);
+    _art = known?.art;
     _failed = false;
-    _waiting = _art == null;
+    _waiting = known == null;
     if (!_waiting) return;
     // The name takes over if the artwork is slow; it still swaps in later.
     Future.delayed(const Duration(seconds: 3), () {

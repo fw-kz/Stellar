@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/glass_menu_button.dart';
 import 'package:kazumi/bean/widget/kazumi_menu.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
@@ -15,6 +16,7 @@ class CollectButton extends StatefulWidget {
     this.onOpen,
     this.onClose,
   })  : _isExtended = false,
+        still = false,
         glassSize = null;
 
   const CollectButton.extend({
@@ -24,6 +26,7 @@ class CollectButton extends StatefulWidget {
     this.onOpen,
     this.onClose,
   })  : _isExtended = true,
+        still = false,
         glassSize = null;
 
   /// A round glass button.
@@ -31,6 +34,7 @@ class CollectButton extends StatefulWidget {
     super.key,
     required this.bangumiItem,
     double size = 44,
+    this.still = false,
     this.onOpen,
     this.onClose,
   })  : _isExtended = false,
@@ -41,6 +45,9 @@ class CollectButton extends StatefulWidget {
   final Color color;
   final bool _isExtended;
   final double? glassSize;
+
+  /// Only a picture of the button, to go along with a moving card.
+  final bool still;
   final VoidCallback? onOpen;
   final VoidCallback? onClose;
 
@@ -87,6 +94,9 @@ class _CollectButtonState extends State<CollectButton> {
       _collectController.getCollectType(widget.bangumiItem),
     );
     if (widget.glassSize case final size?) {
+      if (widget.still) {
+        return GlassStill(icon: _iconFor(collectType), size: size);
+      }
       return GlassMenuButton(
         icon: _iconFor(collectType),
         symbol: _symbolFor(collectType),

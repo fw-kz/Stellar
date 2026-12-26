@@ -10,6 +10,8 @@ import 'package:kazumi/bean/dialog/adaptive_bottom_sheet.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/collect_button.dart';
 import 'package:kazumi/bean/widget/glass.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
+import 'package:kazumi/bean/widget/title_block.dart';
 import 'package:kazumi/bean/widget/title_logo.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/pages/info/info_actions_menu.dart';
@@ -78,7 +80,14 @@ class _InfoPageState extends State<InfoPage>
   final _playback = inject<HistoryPlaybackService>();
   List<EpisodeInfo>? _episodes;
   bool _newestFirst = false;
-  ShowPalette _palette = ShowPalette.neutral;
+
+  late String? _colour = widget.inputBangumiItem.images['color'];
+  late ShowPalette _palette =
+      ShowPalette.parse(_colour) ?? ShowPalette.neutral;
+
+  /// What was loaded on the way is shown once the page is open, as building it
+  /// earlier would make the movement stutter.
+  final _opened = Future<void>.delayed(PageMotion.settled);
 
   bool get _isShowingBangumiInfoSkeleton =>
       infoController.isLoading || _showBangumiInfoSkeleton;
@@ -226,8 +235,6 @@ class _InfoPageState extends State<InfoPage>
   void initState() {
     super.initState();
     infoController.bangumiItem = widget.inputBangumiItem;
-    _palette = ShowPalette.parse(widget.inputBangumiItem.images['color']) ??
-        ShowPalette.neutral;
     _historyController.init();
     infoController.characterList.clear();
     infoController.clearComments();
@@ -322,6 +329,7 @@ class _InfoPageState extends State<InfoPage>
     final total =
         int.tryParse(RegExp(r'^\d+').stringMatch(item.info) ?? '');
     final episodes = await ShowDetailsService.episodes(item.id, total: total);
+    await _opened;
     if (mounted) setState(() => _episodes = episodes);
   }
 
@@ -397,8 +405,12 @@ class _InfoPageState extends State<InfoPage>
   /// AniList gives most covers a colour; the rest are read from the picture.
   Future<void> _findPalette() async {
     final item = infoController.bangumiItem;
-    var palette = ShowPalette.parse(item.images['color']);
+    final colour = item.images['color'];
+    var palette = ShowPalette.parse(colour);
+    if (palette != null && colour == _colour) return;
+    _colour = colour;
     final cover = item.images['medium'] ?? item.images['large'] ?? '';
+    await _opened;
     if (palette == null && cover.isNotEmpty) {
       try {
         final scheme = await ColorScheme.fromImageProvider(
@@ -447,8 +459,11 @@ class _InfoPageState extends State<InfoPage>
                 scrolledUnderElevation: 0,
                 backgroundColor: Theme.of(context).scaffoldBackgroundColor,
                 leadingWidth: 68,
-                leading: Center(
-                    child: GlassIconButton.back(() => context.maybePop())),
+                leading: FadeTransition(
+                  opacity: ZoomCard.openedOf(context),
+                  child: Center(
+                      child: GlassIconButton.back(() => context.maybePop())),
+                ),
                 title: innerBoxIsScrolled
                     ? Text(
                         infoController.bangumiItem.nameCn == ''
@@ -459,10 +474,19 @@ class _InfoPageState extends State<InfoPage>
                     : null,
                 centerTitle: true,
                 actions: [
-                  CollectButton.glass(bangumiItem: infoController.bangumiItem),
-                  const SizedBox(width: 10),
-                  InfoActionsMenu(bangumiItem: infoController.bangumiItem),
-                  const SizedBox(width: 16),
+                  FadeTransition(
+                    opacity: ZoomCard.openedOf(context),
+                    child: Row(
+                      children: [
+                        CollectButton.glass(
+                            bangumiItem: infoController.bangumiItem),
+                        const SizedBox(width: 10),
+                        InfoActionsMenu(
+                            bangumiItem: infoController.bangumiItem),
+                        const SizedBox(width: 16),
+                      ],
+                    ),
+                  ),
                 ],
                 expandedHeight:
                     AppDesign.heroHeight(MediaQuery.sizeOf(context).height),
@@ -566,60 +590,66 @@ class _TitleHeader extends StatelessWidget {
       if (showRating && item.ratingScore > 0)
         '★ ${item.ratingScore.toStringAsFixed(1)}',
     ];
-    // How far the header has collapsed: the logo is gone before it reaches the
-    // buttons at the top.
+    final src = item.images['large'] ?? '';
+    final title = _Collapsing(child: TitleLogo(item: item));
+    final play = SizedBox(
+      width: 400,
+      child: PlayPill(
+        onPressed: onPlay,
+        label: playLabel,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+    );
+    final opened = ZoomCard.openedOf(context);
+    return ZoomPicture(
+      builder: (context, size, card) => Stack(
+        fit: StackFit.expand,
+        children: [
+          ArtworkFade(
+            child: NetworkImgLayer(
+              src: src,
+              width: size.width,
+              height: size.height,
+              borderRadius: BorderRadius.zero,
+              preview: card,
+            ),
+          ),
+          TitleBlock(
+            title: title,
+            line: facts.join('  ·  '),
+            // As narrow as the one on the big card to begin with.
+            buttons: Padding(
+              padding: EdgeInsets.only(
+                right: card != null && card.width > size.width / 2
+                    ? TitleBlock.sideButton *
+                        size.width /
+                        card.width *
+                        (1 - opened.value)
+                    : 0,
+              ),
+              child: Center(child: play),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fades as the header collapses: gone before it reaches the buttons on top.
+class _Collapsing extends StatelessWidget {
+  const _Collapsing({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
     final settings =
         context.dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
     final shown = settings == null
         ? 1.0
         : ((settings.currentExtent - settings.minExtent - 190) / 70)
             .clamp(0.0, 1.0);
-    return LayoutBuilder(
-      builder: (context, box) => Stack(
-        fit: StackFit.expand,
-        children: [
-          ArtworkFade(
-            child: Hero(
-              transitionOnUserGestures: true,
-              flightShuttleBuilder: NetworkImgLayer.heroFlightShuttleBuilder,
-              tag: item.id,
-              child: NetworkImgLayer(
-                src: item.images['large'] ?? '',
-                width: box.maxWidth,
-                height: box.maxHeight,
-                fadeInDuration: Duration.zero,
-                fadeOutDuration: Duration.zero,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Opacity(opacity: shown, child: TitleLogo(item: item)),
-                const SizedBox(height: 10),
-                Text(facts.join('  ·  '),
-                    style: const TextStyle(
-                        color: Color(0xCCFFFFFF),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500)),
-                const SizedBox(height: 16),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
-                  child: SizedBox(
-                      width: double.infinity,
-                      child: PlayPill(
-                        onPressed: onPlay,
-                        label: playLabel,
-                        color: Theme.of(context).colorScheme.primary,
-                      )),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return Opacity(opacity: shown, child: child);
   }
 }

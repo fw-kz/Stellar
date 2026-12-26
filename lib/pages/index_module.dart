@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/widget/error_widget.dart';
 import 'package:kazumi/bean/widget/image_preview.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/pages/collect/collect_module.dart';
 import 'package:kazumi/pages/index_page.dart';
 import 'package:kazumi/pages/info/info_module.dart';
@@ -20,13 +21,6 @@ import 'package:kazumi/pages/collect/collect_controller.dart';
 import 'package:kazumi/pages/download/download_controller.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
 
-final _tabTransition = CustomTransition(
-  duration: const Duration(milliseconds: 70),
-  transitionsBuilder: (context, animation, secondaryAnimation, child) {
-    return FadeTransition(opacity: animation, child: child);
-  },
-);
-
 final _imagePreviewTransition = CustomTransition(
   duration: const Duration(milliseconds: 220),
   transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -43,7 +37,7 @@ final tabModule = createModule(
       ..route(
         '/',
         child: (context, state) => IndexPage(location: state.uri.path),
-        transition: _tabTransition,
+        transition: PageMotion.fade,
         children: (sub) {
           sub
             ..route(

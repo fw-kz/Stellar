@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/widget/app_tab_bar.dart';
 import 'package:kazumi/pages/history/history_controller.dart';
@@ -9,18 +10,20 @@ import 'package:kazumi/pages/popular/popular_page.dart';
 import 'package:kazumi/pages/route_error_page.dart';
 import 'package:kazumi/services/player/history_playback_service.dart';
 
+Widget buildDiscoverTab() => PopularPage(
+      controller: inject<DiscoverController>(),
+      historyController: inject<HistoryController>(),
+      playbackService: inject<HistoryPlaybackService>(),
+      news: inject<EpisodeNews>(),
+    );
+
 final popularModule = createModule(
   path: '/popular',
   register: (c) {
     c.route(
       '/',
       transition: TransitionType.none,
-      child: (context, state) => PopularPage(
-        controller: inject<DiscoverController>(),
-        historyController: inject<HistoryController>(),
-        playbackService: inject<HistoryPlaybackService>(),
-        news: inject<EpisodeNews>(),
-      ),
+      child: (context, state) => buildDiscoverTab(),
     );
   },
 );

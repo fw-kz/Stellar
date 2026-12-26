@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter/services.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/app_tab_bar.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/navigation.dart';
 import 'package:kazumi/pages/menu/route_visibility.dart';
 import 'package:kazumi/pages/router.dart';
@@ -17,14 +20,22 @@ class ScaffoldMenu extends StatefulWidget {
 }
 
 class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
-  final _outletKey = GlobalKey<RouterOutletState>();
   late int _selectedIndex = menu.indexForPath(widget.location);
+
+  /// The tabs opened so far. They are kept, so that each is as you left it
+  /// and there at once.
+  final _tabs = <int, Widget>{};
   DateTime? _lastExitPromptAt;
 
   /// The shell sits at the bottom of the root stack and stays mounted while
   /// other pages cover it, so it publishes that state for its subtree.
   bool _isCovered = false;
   Route<Object?>? _route;
+
+  /// What the subtree is told. Most of it rebuilds then, so that waits until
+  /// the page on top has stopped moving.
+  bool _published = false;
+  Timer? _publishing;
 
   @override
   void initState() {
@@ -71,6 +82,7 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
   @override
   void dispose() {
     rootRouteObserver.unsubscribe(this);
+    _publishing?.cancel();
     TabBarModel.instance.want(this, false);
     super.dispose();
   }
@@ -85,8 +97,11 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     if (!mounted || _isCovered == value) {
       return;
     }
+    _isCovered = value;
     TabBarModel.instance.want(this, !value);
-    setState(() => _isCovered = value);
+    _publishing?.cancel();
+    _publishing = Timer(
+        PageMotion.settled, () => setState(() => _published = value));
   }
 
   void _selectDestination(int index) {
@@ -94,9 +109,6 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     if (index == _selectedIndex) {
       return;
     }
-    final outlet = _outletKey.currentState;
-    if (outlet == null) return;
-    outlet.navigate('/tab${menu.getPath(index)}/');
     setState(() => _selectedIndex = index);
     TabBarModel.instance
       ..index = index
@@ -104,11 +116,6 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
   }
 
   void _handleSystemBack(BuildContext context) {
-    if (_outletKey.currentState?.maybePop() ?? false) {
-      _lastExitPromptAt = null;
-      return;
-    }
-
     if (_selectedIndex != 0) {
       _selectDestination(0);
       return;
@@ -129,32 +136,67 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
 
   @override
   Widget build(BuildContext context) {
-    return RouteVisibility(
-      isCovered: _isCovered,
-      child: PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) {
-            _handleSystemBack(context);
-          }
-        },
-        child: _bottomMenu(context),
+    _tabs[_selectedIndex] ??= menu.menuList[_selectedIndex].build();
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _handleSystemBack(context);
+        }
+      },
+      child: TabBarInset(
+        child: Scaffold(
+          body: ColoredBox(
+            color: Theme.of(context).colorScheme.primaryContainer,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                for (final MapEntry(key: index, value: tab) in _tabs.entries)
+                  _KeptTab(
+                    key: ValueKey(index),
+                    shown: index == _selectedIndex,
+                    covered: _published,
+                    child: tab,
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
+}
 
-  Widget _outlet(BuildContext context) {
-    final child = NotificationListener<NavigationNotification>(
-      // A non-poppable outlet must not override the shell's PopScope state.
-      onNotification: (notification) => !notification.canHandlePop,
-      child: RouterOutlet(key: _outletKey),
-    );
-    return ColoredBox(
-      color: Theme.of(context).colorScheme.primaryContainer,
-      child: child,
-    );
-  }
+/// A tab that stays as it was while another one is open.
+class _KeptTab extends StatelessWidget {
+  const _KeptTab({
+    super.key,
+    required this.shown,
+    required this.covered,
+    required this.child,
+  });
 
-  Widget _bottomMenu(BuildContext context) =>
-      TabBarInset(child: Scaffold(body: _outlet(context)));
+  final bool shown;
+
+  /// Whether a page lies over all the tabs.
+  final bool covered;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Offstage(
+        offstage: !shown,
+        child: TickerMode(
+          enabled: shown,
+          child: ExcludeFocus(
+            excluding: !shown,
+            child: HeroMode(
+              enabled: shown,
+              child: RouteVisibility(
+                isCovered: covered || !shown,
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      );
 }

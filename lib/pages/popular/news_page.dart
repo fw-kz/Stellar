@@ -8,6 +8,7 @@ import 'package:kazumi/bean/widget/empty_state_widget.dart';
 import 'package:kazumi/bean/widget/error_widget.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/large_title_page.dart';
+import 'package:kazumi/bean/widget/page_motion.dart';
 import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/popular/episode_news.dart';
 
@@ -134,16 +135,24 @@ class _Episode extends StatelessWidget {
     final secondary = theme.textTheme.bodySmall
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return InkWell(
-      onTap: () => context.pushNamed('/info/', arguments: item.show),
+      onTap: () => ZoomCard.open(context,
+          () => context.pushNamed('/info/', arguments: item.show)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         child: Row(
           children: [
-            NetworkImgLayer(
-              src: item.show.images['large'],
+            SizedBox(
               width: 44,
               height: 62,
-              borderRadius: BorderRadius.circular(8),
+              child: ZoomCard(
+                radius: 8,
+                child: NetworkImgLayer(
+                  src: item.show.images['large'],
+                  width: 44,
+                  height: 62,
+                  borderRadius: BorderRadius.zero,
+                ),
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(

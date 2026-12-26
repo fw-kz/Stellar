@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/constants.dart';
@@ -23,6 +25,9 @@ abstract final class AppDesign {
     return EdgeInsets.fromLTRB(
         pageInset + safe.left, top, pageInset + safe.right, bottom);
   }
+
+  /// How wide the big card on Discover is.
+  static double featuredWidth(double screen) => math.min(screen - 32, 520);
 
   /// Leaves the next row peeking in, also on a phone held sideways.
   static double heroHeight(double screen) =>
@@ -68,7 +73,6 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
     progressIndicatorTheme: progressIndicatorTheme2024,
     sliderTheme: sliderTheme2024,
-    pageTransitionsTheme: pageTransitionsTheme2024,
   );
   if (brightness == Brightness.dark &&
       GStorage.getSetting(SettingsKeys.oledEnhance)) {
@@ -151,7 +155,6 @@ ThemeData showTheme(ThemeData base, ShowPalette palette) {
     platform: base.platform,
     progressIndicatorTheme: base.progressIndicatorTheme,
     sliderTheme: base.sliderTheme,
-    pageTransitionsTheme: base.pageTransitionsTheme,
   );
   return withAppleType(themed);
 }

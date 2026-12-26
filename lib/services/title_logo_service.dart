@@ -31,6 +31,9 @@ class TitleLogoService {
   static const _maxSaved = 600;
 
   final Map<int, Future<TitleLogoArt?>> _lookups = {};
+
+  /// Shows that turned out to have none.
+  final Set<int> _without = {};
   Map<String, dynamic>? _saved;
 
   Map<String, dynamic> get _store {
@@ -45,21 +48,23 @@ class TitleLogoService {
     }
   }
 
-  /// Artwork found before, without waiting.
-  TitleLogoArt? remembered(int id) => switch (_store['$id']) {
+  /// The outcome of an earlier search, without waiting. Null when there
+  /// hasn't been one.
+  ({TitleLogoArt? art})? remembered(int id) => switch (_store['$id']) {
     // Earlier versions also kept Japanese artwork, marked "o".
-    final String value when value.startsWith('e') && value.length > 1 =>
-      TitleLogoArt(value.substring(1)),
-    _ => null,
+    final String value when value.startsWith('e') && value.length > 1 => (
+      art: TitleLogoArt(value.substring(1)),
+    ),
+    _ => _without.contains(id) ? (art: null) : null,
   };
 
   Future<TitleLogoArt?> find(BangumiItem item) {
     final id = item.id;
     final known = remembered(id);
-    if (known != null) return Future.value(known);
+    if (known != null) return Future.value(known.art);
     return _lookups[id] ??= _find(item)
         .then((art) {
-          if (art != null) _remember(id, art);
+          art == null ? _without.add(id) : _remember(id, art);
           return art;
         })
         .catchError((Object error) {
