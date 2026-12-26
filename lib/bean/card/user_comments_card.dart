@@ -6,6 +6,7 @@ import 'package:kazumi/bean/widget/tonal_card.dart';
 import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/utils/date_time.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class UserCommentsCard extends StatefulWidget {
   UserCommentsCard.episode(EpisodeCommentItem item, {super.key})
@@ -135,8 +136,8 @@ class _UserCommentsCardState extends State<UserCommentsCard> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.chat_bubble_outline_rounded,
+                      SFIcon(
+                        SF.chat,
                         size: 12,
                         color: colors.onSurfaceVariant,
                       ),
@@ -298,8 +299,8 @@ class _RepliesToggleSegment extends StatelessWidget {
                         ? Duration.zero
                         : const Duration(milliseconds: 200),
                     curve: Curves.easeOutCubic,
-                    child: Icon(
-                      Icons.expand_more_rounded,
+                    child: SFIcon(
+                      SF.chevronDown,
                       size: 18,
                       color: colors.onSecondaryContainer,
                     ),

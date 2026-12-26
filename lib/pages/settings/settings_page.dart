@@ -1,24 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
+import 'package:kazumi/bean/widget/app_tab_bar.dart';
 import 'package:kazumi/bean/widget/glass.dart';
+import 'package:kazumi/bean/widget/large_title_page.dart';
+import 'package:kazumi/pages/settings/settings_summary.dart';
 import 'package:kazumi/bean/appbar/sys_app_bar.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/content_section.dart';
 import 'package:kazumi/pages/settings/player_settings.dart';
 import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class _SettingsCategory {
   const _SettingsCategory({
     required this.label,
-    required this.description,
     required this.icon,
     required this.path,
   });
 
   final String label;
-  final String description;
   final IconData icon;
   final String path;
 }
@@ -36,8 +38,7 @@ const List<_SettingsGroup> _settingsGroups = [
     categories: [
       _SettingsCategory(
         label: 'Playback',
-        description: 'Decoding, upscaling and playback',
-        icon: Icons.display_settings_rounded,
+        icon: SF.video,
         path: '/settings/player',
       ),
     ],
@@ -47,14 +48,12 @@ const List<_SettingsGroup> _settingsGroups = [
     categories: [
       _SettingsCategory(
         label: 'Community sources',
-        description: 'Add, browse and manage sources',
-        icon: Icons.extension_rounded,
+        icon: SF.puzzle,
         path: '/settings/plugin',
       ),
       _SettingsCategory(
         label: 'Downloads',
-        description: 'How many run at once',
-        icon: Icons.downloading_rounded,
+        icon: SF.downloads,
         path: '/settings/download-settings',
       ),
     ],
@@ -64,26 +63,22 @@ const List<_SettingsGroup> _settingsGroups = [
     categories: [
       _SettingsCategory(
         label: 'Appearance',
-        description: 'Theme and colours',
-        icon: Icons.palette_rounded,
+        icon: SF.palette,
         path: '/settings/theme',
       ),
       _SettingsCategory(
         label: 'Interface',
-        description: 'Startup and Library layout',
-        icon: Icons.pages_rounded,
+        icon: SF.grid,
         path: '/settings/interface',
       ),
       _SettingsCategory(
         label: 'Sync',
-        description: 'History and library across devices',
-        icon: Icons.cloud_rounded,
+        icon: SF.cloud,
         path: '/settings/sync',
       ),
       _SettingsCategory(
         label: 'Network',
-        description: 'Connections and proxy',
-        icon: Icons.language_rounded,
+        icon: SF.network,
         path: '/settings/proxy',
       ),
     ],
@@ -93,20 +88,17 @@ const List<_SettingsGroup> _settingsGroups = [
     categories: [
       _SettingsCategory(
         label: 'Updates',
-        description: 'Source updates',
-        icon: Icons.update_rounded,
+        icon: SF.update,
         path: '/settings/update',
       ),
       _SettingsCategory(
         label: 'Storage and logs',
-        description: 'Image cache and error logs',
-        icon: Icons.storage_rounded,
+        icon: SF.storage,
         path: '/settings/storage',
       ),
       _SettingsCategory(
         label: 'About',
-        description: 'Version and open-source info',
-        icon: Icons.info_outline_rounded,
+        icon: SF.info,
         path: '/settings/about',
       ),
     ],
@@ -213,7 +205,8 @@ class _SettingsPageState extends State<SettingsPage> {
       final wide = constraints.maxWidth > LayoutBreakpoint.compact['width']!;
       return NavigatorPopHandler<Object?>(
         onPopWithResult: (_) => _goBack(),
-        child: Scaffold(
+        child: TabBarPage(
+          child: Scaffold(
           appBar: wide
               ? SysAppBar(
                   title: const Text('Settings'),
@@ -222,6 +215,7 @@ class _SettingsPageState extends State<SettingsPage> {
               : null,
           body: SafeArea(
             top: false,
+            bottom: false,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -231,7 +225,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Offstage(
                     offstage: !wide,
                     child: _SettingsMenu(
-                      wide: true,
                       selectedPath: _selectedCategoryPath,
                       onSelect: _replaceCategory,
                     ),
@@ -259,6 +252,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ),
           ),
+          ),
         ),
       );
     });
@@ -273,29 +267,53 @@ class SettingsIndexPage extends StatelessWidget {
     if (SettingsPaneScope.of(context)?.embedded ?? false) {
       return const PlayerSettingsPage();
     }
-    return Scaffold(
-      appBar: SysAppBar(
-        title: const Text('Settings'),
-        leading: GlassIconButton.back(() {
-          if (!context.maybePop()) context.navigate('/tab/my');
-        }),
-      ),
-      body: _SettingsMenu(
-        wide: false,
-        onSelect: (path) => _SettingsCategorySelected(path).dispatch(context),
-      ),
+    final values = _currentValues(context);
+    return LargeTitlePage(
+      title: 'All settings',
+      leading: GlassIconButton.back(() {
+        if (!context.maybePop()) context.navigate('/tab/my');
+      }),
+      slivers: [
+        SliverSettingsBody(
+          children: [
+            for (final group in _settingsGroups)
+              ContentSection.group(
+                title: group.title,
+                children: [
+                  for (final category in group.categories)
+                    SettingsCategoryTile(
+                      icon: category.icon,
+                      title: category.label,
+                      value: values[category.path],
+                      onTap: () => _SettingsCategorySelected(category.path)
+                          .dispatch(context),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ],
     );
+  }
+
+  Map<String, String?> _currentValues(BuildContext context) {
+    // Read again on the way back from a page that changed one.
+    ModalRoute.isCurrentOf(context);
+    return {
+        '/settings/theme': SettingsSummary.theme(),
+        '/settings/plugin': SettingsSummary.sources(),
+        '/settings/download-settings': SettingsSummary.parallelDownloads(),
+        '/settings/interface': SettingsSummary.library(),
+        '/settings/sync': SettingsSummary.sync(),
+        '/settings/proxy': SettingsSummary.proxy(),
+        '/settings/about': SettingsSummary.version(),
+    };
   }
 }
 
 class _SettingsMenu extends StatelessWidget {
-  const _SettingsMenu({
-    required this.wide,
-    this.selectedPath,
-    required this.onSelect,
-  });
+  const _SettingsMenu({this.selectedPath, required this.onSelect});
 
-  final bool wide;
   final String? selectedPath;
   final ValueChanged<String> onSelect;
 
@@ -304,38 +322,21 @@ class _SettingsMenu extends StatelessWidget {
     return ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
       child: ListView(
-        padding: wide
-            ? const EdgeInsets.fromLTRB(4, 0, 0, 12)
-            : const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: EdgeInsets.fromLTRB(
+            4, 0, 0, 12 + MediaQuery.paddingOf(context).bottom),
         children: [
-          for (final group in _settingsGroups)
-            if (wide) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(28, 16, 28, 8),
-                child: SectionHeader(title: Text(group.title)),
+          for (final group in _settingsGroups) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(28, 16, 28, 8),
+              child: SectionHeader(title: Text(group.title)),
+            ),
+            for (final category in group.categories)
+              _RailDestination(
+                category: category,
+                selected: selectedPath == category.path,
+                onTap: () => onSelect(category.path),
               ),
-              for (final category in group.categories)
-                _RailDestination(
-                  category: category,
-                  selected: selectedPath == category.path,
-                  onTap: () => onSelect(category.path),
-                ),
-            ] else
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: ContentSection.group(
-                  title: group.title,
-                  children: [
-                    for (final category in group.categories)
-                      SettingsCategoryTile(
-                        icon: category.icon,
-                        title: category.label,
-                        description: category.description,
-                        onTap: () => onSelect(category.path),
-                      ),
-                  ],
-                ),
-              ),
+          ],
         ],
       ),
     );
@@ -373,7 +374,7 @@ class _RailDestination extends StatelessWidget {
             child: Row(
               children: [
                 const SizedBox(width: 16),
-                Icon(category.icon, size: 24, color: foreground),
+                SFIcon(category.icon, size: 24, color: foreground),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(

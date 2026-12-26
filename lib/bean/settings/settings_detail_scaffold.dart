@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/appbar/sys_app_bar.dart';
 
@@ -84,7 +85,13 @@ class SettingsDetailScaffold extends StatelessWidget {
     // Keep routed panes opaque during transitions.
     return Scaffold(
       appBar: appBar,
-      body: body,
+      // Rows fade out under the title instead of being cut off.
+      body: EdgeBlur(
+        top: 20,
+        topInset: appBar.preferredSize.height +
+            MediaQuery.viewPaddingOf(context).top,
+        child: body,
+      ),
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: bottomNavigationBar,
     );

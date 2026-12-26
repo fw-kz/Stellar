@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/plugins/api_rule_config.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 abstract final class RuleModeText {
   static const xpath = 'XPath';
@@ -56,7 +57,7 @@ class RulePageIntro extends StatelessWidget {
                       color: colors.onPrimaryContainer)),
             ),
             const SizedBox(width: 16),
-            Icon(icon, size: 32, color: colors.onPrimaryContainer),
+            SFIcon(icon, size: 32, color: colors.onPrimaryContainer),
           ]),
           const SizedBox(height: 8),
           Text(description,
@@ -100,7 +101,7 @@ class RuleSection extends StatelessWidget {
           children: [
             Row(children: [
               if (icon != null) ...[
-                Icon(icon, color: theme.colorScheme.primary),
+                SFIcon(icon, color: theme.colorScheme.primary),
                 const SizedBox(width: 12),
               ],
               Expanded(

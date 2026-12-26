@@ -14,6 +14,7 @@ import 'package:kazumi/pages/video/episode_range_strip.dart';
 import 'package:kazumi/pages/video/episode_road_picker.dart';
 import 'package:kazumi/pages/video/player_panel_layout.dart';
 import 'package:kazumi/utils/episode_url.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 enum _EpisodeViewMode { grid, list }
 
@@ -330,7 +331,7 @@ class EpisodeSelectionPanelState extends State<EpisodeSelectionPanel>
                           if (widget.roads.length > 1) ...[
                             const SizedBox(height: 12),
                             SplitListSelectorCard(
-                              leading: const Icon(Icons.alt_route_rounded),
+                              leading: const SFIcon(SF.branch),
                               title: _roadName(_visibleRoad),
                               titleMaxLines: 1,
                               subtitle: 'Servers · ${widget.roads.length}',
@@ -395,7 +396,7 @@ class EpisodeSelectionPanelState extends State<EpisodeSelectionPanel>
                       hasScrollBody: false,
                       child: GeneralEmptyState(
                         compact: true,
-                        icon: Icons.video_library_outlined,
+                        icon: SF.videos,
                         title: 'No episodes on this server',
                       ),
                     )
@@ -620,7 +621,7 @@ class _EpisodeUtilityBar extends StatelessWidget {
               backgroundColor: colors.surfaceContainer,
               foregroundColor: colors.onSurfaceVariant,
             ),
-            icon: const Icon(Icons.my_location_rounded, size: 20),
+            icon: const SFIcon(SF.location, size: 20),
           ),
           if (onViewModeChanged != null) ...[
             const SizedBox(width: 6),
@@ -638,10 +639,10 @@ class _EpisodeUtilityBar extends StatelessWidget {
                 backgroundColor: colors.surfaceContainer,
                 foregroundColor: colors.onSurfaceVariant,
               ),
-              icon: Icon(
+              icon: SFIcon(
                 viewMode == _EpisodeViewMode.grid
-                    ? Icons.view_list_rounded
-                    : Icons.grid_view_rounded,
+                    ? SF.list
+                    : SF.grid,
                 size: 20,
               ),
             ),
@@ -656,7 +657,7 @@ class _EpisodeUtilityBar extends StatelessWidget {
                 backgroundColor: colors.surfaceContainer,
                 foregroundColor: colors.onSurfaceVariant,
               ),
-              icon: const Icon(Icons.download_rounded, size: 20),
+              icon: const SFIcon(SF.download, size: 20),
             ),
           ],
         ],
@@ -798,7 +799,7 @@ class _EpisodeGridTile extends StatelessWidget {
 
   Widget _buildCornerIcon(int status, ColorScheme colors) {
     final (icon, color) = _downloadStatusIcon(status, colors);
-    return Icon(icon, size: 12, color: selected ? colors.onPrimary : color);
+    return SFIcon(icon, size: 12, color: selected ? colors.onPrimary : color);
   }
 }
 
@@ -832,7 +833,7 @@ class _EpisodeDownloadTrailing extends StatelessWidget {
       );
     }
     final (icon, color) = _downloadStatusIcon(status, colors);
-    return Icon(icon, size: 18, color: SplitListRow.contentColorOf(context, color));
+    return SFIcon(icon, size: 18, color: SplitListRow.contentColorOf(context, color));
   }
 }
 
@@ -842,19 +843,19 @@ int _downloadPercent(DownloadEpisode? download) =>
 (IconData, Color) _downloadStatusIcon(int status, ColorScheme colors) {
   return switch (status) {
     DownloadStatus.completed => (
-        Icons.download_done_rounded,
+        SF.checkFill,
         colors.primary,
       ),
     DownloadStatus.failed => (
-        Icons.error_outline_rounded,
+        SF.alert,
         colors.error,
       ),
     DownloadStatus.paused => (
-        Icons.pause_circle_outline_rounded,
+        SF.pauseCircle,
         colors.onSurfaceVariant,
       ),
     _ => (
-        Icons.schedule_rounded,
+        SF.clock,
         colors.onSurfaceVariant,
       ),
   };

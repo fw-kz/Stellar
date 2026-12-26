@@ -1,7 +1,11 @@
+import 'package:flutter/cupertino.dart'
+    show CupertinoColors, CupertinoSlider, CupertinoSwitch;
 import 'package:flutter/material.dart';
 
 import 'package:kazumi/bean/widget/content_section.dart';
 import 'package:kazumi/bean/widget/split_list_row.dart';
+import 'package:kazumi/utils/theme.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 enum _TileKind { plain, toggle, radio }
 
@@ -18,8 +22,9 @@ class SettingsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final safe = MediaQuery.paddingOf(context);
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: EdgeInsets.only(top: 12 + safe.top, bottom: 24 + safe.bottom),
       itemCount: sections.length,
       itemBuilder: (context, index) => Center(
         child: ConstrainedBox(
@@ -50,19 +55,19 @@ class SettingsSection extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: margin ?? const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: margin ?? const EdgeInsets.fromLTRB(16, 0, 16, 26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (title != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
               child: SectionHeader(title: title!),
             ),
           SplitListGroup(children: tiles),
           if (bottomInfo != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
               child: DefaultTextStyle.merge(
                 style: textTheme.bodySmall
                     ?.copyWith(color: colorScheme.onSurfaceVariant),
@@ -132,8 +137,8 @@ class _TileLabel extends StatelessWidget {
     return Row(
       children: [
         if (leading != null) ...[
-          Icon(leading, size: 24, color: secondary),
-          const SizedBox(width: 12),
+          SFIcon(leading, size: 26, color: foreground),
+          const SizedBox(width: 14),
         ],
         Expanded(
           child: Column(
@@ -146,7 +151,7 @@ class _TileLabel extends StatelessWidget {
               ),
               if (description != null)
                 DefaultTextStyle.merge(
-                  style: textTheme.bodyMedium?.copyWith(color: secondary),
+                  style: textTheme.bodySmall?.copyWith(color: secondary),
                   child: description!,
                 ),
             ],
@@ -157,72 +162,52 @@ class _TileLabel extends StatelessWidget {
   }
 }
 
-class SettingsCategoryTile extends StatelessWidget {
+/// One line: icon, title, the current value in grey and a chevron.
+class SettingsCategoryTile extends StatelessWidget with GroupedRow {
   const SettingsCategoryTile({
     super.key,
     required this.icon,
     required this.title,
-    required this.description,
     required this.onTap,
+    this.value,
   });
 
   final IconData icon;
   final String title;
-  final String description;
+  final String? value;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return InkWell(
-      onTap: onTap,
-      statesController: SplitListRow.statesOf(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: colorScheme.secondaryContainer,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                size: 18,
-                color: colorScheme.onSecondaryContainer,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: textTheme.bodyLarge),
-                  Text(
-                    description,
-                    style: textTheme.bodyMedium
-                        ?.copyWith(color: colorScheme.onSurfaceVariant),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  bool get hasLeading => true;
+
+  @override
+  Widget build(BuildContext context) => SettingsTile(
+        leading: icon,
+        title: Text(title),
+        value: value == null ? null : Text(value!),
+        trailing: const SettingsChevron(),
+        onPressed: (_) => onTap(),
+      );
 }
 
-class SettingsSliderTile extends StatelessWidget {
+class SettingsChevron extends StatelessWidget {
+  const SettingsChevron({super.key});
+
+  @override
+  Widget build(BuildContext context) => SFIcon(
+        SF.chevronRight,
+        size: 17,
+        color: Theme.of(context)
+            .colorScheme
+            .onSurfaceVariant
+            .withValues(alpha: 0.7),
+      );
+}
+
+class SettingsSliderTile extends StatelessWidget with GroupedRow {
+  @override
+  bool get hasLeading => leading != null;
+
   const SettingsSliderTile({
     super.key,
     required this.title,
@@ -252,7 +237,7 @@ class SettingsSliderTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -266,31 +251,22 @@ class SettingsSliderTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  valueLabel,
-                  style: textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSecondaryContainer,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+              Text(
+                valueLabel,
+                style: textTheme.bodyLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Slider(
-            value: value,
+          CupertinoSlider(
+            value: value.clamp(min, max),
             min: min,
             max: max,
             divisions: divisions,
-            showValueIndicator: ShowValueIndicator.never,
-            padding: EdgeInsets.zero,
+            activeColor: chosenAccent() ?? CupertinoColors.activeBlue,
             onChanged: onChanged,
           ),
         ],
@@ -299,7 +275,10 @@ class SettingsSliderTile extends StatelessWidget {
   }
 }
 
-class SettingsTile<T> extends StatelessWidget {
+class SettingsTile<T> extends StatelessWidget with GroupedRow {
+  @override
+  bool get hasLeading => leading != null;
+
   const SettingsTile({
     super.key,
     required this.title,
@@ -382,9 +361,9 @@ class SettingsTile<T> extends StatelessWidget {
       onTap: _tapHandler(context),
       statesController: SplitListRow.statesOf(context),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: description == null ? 36 : 52),
+          constraints: const BoxConstraints(minHeight: 38),
           child: Row(
             children: [
               Expanded(
@@ -397,9 +376,16 @@ class SettingsTile<T> extends StatelessWidget {
               ),
               if (value != null) ...[
                 const SizedBox(width: 12),
-                DefaultTextStyle.merge(
-                  style: textTheme.bodyMedium?.copyWith(color: secondary),
-                  child: value!,
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.42,
+                  ),
+                  child: DefaultTextStyle.merge(
+                    style: textTheme.bodyLarge?.copyWith(color: secondary),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    child: value!,
+                  ),
                 ),
               ],
               if (trailing != null) ...[
@@ -411,8 +397,9 @@ class SettingsTile<T> extends StatelessWidget {
               ],
               if (_kind == _TileKind.toggle) ...[
                 const SizedBox(width: 12),
-                Switch(
+                CupertinoSwitch(
                   value: initialValue ?? false,
+                  activeTrackColor: chosenAccent(),
                   onChanged: enabled ? onToggle : null,
                 ),
               ],

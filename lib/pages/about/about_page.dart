@@ -4,6 +4,7 @@ import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/widget/content_section.dart';
 import 'package:kazumi/pages/about/about_widgets.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -21,22 +22,22 @@ class AboutPage extends StatelessWidget {
                   title: 'Kazumi, the original app',
                   children: const [
                     AboutLinkTile(
-                      icon: Icons.code_rounded,
+                      icon: SF.code,
                       title: 'Source code',
                       url: ApiEndpoints.sourceUrl,
                     ),
                     AboutLinkTile(
-                      icon: Icons.language_rounded,
+                      icon: SF.network,
                       title: 'Project website',
                       url: ApiEndpoints.projectUrl,
                     ),
                     AboutLinkTile(
-                      icon: Icons.bug_report_rounded,
+                      icon: SF.bug,
                       title: 'Report a problem',
                       url: '${ApiEndpoints.sourceUrl}/issues',
                     ),
                     AboutLinkTile(
-                      icon: Icons.forum_rounded,
+                      icon: SF.chats,
                       title: 'Telegram',
                       url: ApiEndpoints.telegramGroup,
                     ),
@@ -46,23 +47,23 @@ class AboutPage extends StatelessWidget {
                   title: 'Open source',
                   children: [
                     const AboutLinkTile(
-                      icon: Icons.handshake_outlined,
+                      icon: SF.agree,
                       title: 'Contributing guide',
                       url:
                           '${ApiEndpoints.sourceUrl}/blob/main/static/doc/CONTRIBUTING.md',
                     ),
                     const AboutLinkTile.route(
-                      icon: Icons.favorite_outline_rounded,
+                      icon: SF.heart,
                       title: 'Credits',
                       route: '/settings/about/credits',
                     ),
                     const AboutLinkTile(
-                      icon: Icons.balance_rounded,
+                      icon: SF.balance,
                       title: 'GPL-3.0 licence',
                       url: '${ApiEndpoints.sourceUrl}/blob/main/LICENSE',
                     ),
                     const AboutLinkTile.route(
-                      icon: Icons.description_outlined,
+                      icon: SF.document,
                       title: 'Third-party licences',
                       route: '/settings/about/license',
                     ),

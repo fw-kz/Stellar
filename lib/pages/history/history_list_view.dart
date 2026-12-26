@@ -5,6 +5,7 @@ import 'package:kazumi/bean/widget/split_list_row.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/modules/history/history_module.dart';
 import 'package:kazumi/pages/history/history_list_query.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class HistoryListView extends StatefulWidget {
   const HistoryListView({
@@ -123,13 +124,13 @@ class _HistoryListViewState extends State<HistoryListView> {
                             textInputAction: TextInputAction.search,
                             decoration: InputDecoration(
                               hintText: 'Search by title or source',
-                              prefixIcon: const Icon(Icons.search_rounded),
+                              prefixIcon: const SFIcon(SF.search),
                               suffixIcon: _query.isEmpty
                                   ? null
                                   : IconButton(
                                       tooltip: 'Clear search',
                                       onPressed: _clearSearch,
-                                      icon: const Icon(Icons.close_rounded),
+                                      icon: const SFIcon(SF.close),
                                     ),
                               filled: true,
                               fillColor: colors.surfaceContainerHigh,
@@ -264,7 +265,7 @@ class _HistoryListViewState extends State<HistoryListView> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (selected) ...[
-                      Icon(Icons.check_rounded,
+                      SFIcon(SF.check,
                           size: 18, color: colors.onSecondaryContainer),
                       const SizedBox(width: 8),
                     ],
@@ -288,7 +289,7 @@ class _HistoryListViewState extends State<HistoryListView> {
 
   Widget _emptyState(bool filtered) {
     return GeneralEmptyState(
-      icon: filtered ? Icons.search_off_rounded : Icons.history_rounded,
+      icon: filtered ? SF.searchNone : SF.history,
       title: filtered ? 'Nothing found' : 'Nothing watched yet',
       actions: [
         if (filtered)

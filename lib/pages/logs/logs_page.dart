@@ -11,6 +11,7 @@ import 'package:kazumi/bean/widget/empty_state_widget.dart';
 import 'package:kazumi/bean/widget/error_widget.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/utils/theme.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class LogsPage extends StatefulWidget {
   const LogsPage({super.key});
@@ -179,14 +180,14 @@ class _LogsPageState extends State<LogsPage> {
       return GeneralErrorWidget(
         title: 'Couldn\'t read the logs',
         errMsg: 'Try loading them again later.',
-        icon: Icons.receipt_long_rounded,
+        icon: SF.logs,
         onRetry: _loadLogs,
       );
     }
 
     if (_logLines.isEmpty) {
       return const GeneralEmptyState(
-        icon: Icons.receipt_long_rounded,
+        icon: SF.logs,
         title: 'No logs yet',
       );
     }
@@ -198,7 +199,8 @@ class _LogsPageState extends State<LogsPage> {
           width: MediaQuery.of(context).size.width.clamp(600, double.infinity),
           child: ListView.builder(
             controller: _scrollController,
-            padding: const EdgeInsets.all(16.0),
+            padding: EdgeInsets.fromLTRB(
+                16, 16, 16, 88 + MediaQuery.paddingOf(context).bottom),
             shrinkWrap: false,
             itemCount: _logLines.length,
             itemBuilder: (context, index) {
@@ -229,14 +231,14 @@ class _LogsPageState extends State<LogsPage> {
           heroTag: null,
           onPressed: _clearLogs,
           tooltip: 'Clear logs',
-          child: const Icon(Icons.clear_all),
+          child: const SFIcon(SF.clearAll),
         ),
         const SizedBox(width: 15),
         FloatingActionButton(
           heroTag: null,
           onPressed: _copyLogs,
           tooltip: 'Copy logs',
-          child: const Icon(Icons.copy),
+          child: const SFIcon(SF.copy),
         ),
       ],
     );

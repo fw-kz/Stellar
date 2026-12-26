@@ -13,6 +13,7 @@ import 'package:kazumi/pages/plugin_editor/plugin_update_actions.dart';
 import 'package:kazumi/pages/plugin_editor/rule_dialogs.dart';
 import 'package:kazumi/pages/plugin_editor/rule_management_widgets.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 enum _CatalogSort { lastUpdate, name }
 
@@ -137,7 +138,7 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
   Widget _sortButton() => KazumiMenuButton(
         builder: (context, toggle) => TextButton.icon(
           onPressed: toggle,
-          icon: const Icon(Icons.sort_rounded, size: 20),
+          icon: const SFIcon(SF.sort, size: 20),
           label: Text(_sort == _CatalogSort.name ? 'By name' : 'Recently updated'),
         ),
         menuChildren: [
@@ -159,7 +160,7 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
           description: _controller.ruleRepository.isNotEmpty
               ? 'Repository: ${_controller.ruleRepository}'
               : 'No repository added',
-          icon: Icons.travel_explore_rounded,
+          icon: SF.globeSearch,
         ),
         const SizedBox(height: 20),
         TextField(
@@ -167,13 +168,13 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
           onChanged: (_) => setState(() {}),
           decoration: ruleInputDecoration(context,
               hint: 'Search sources or authors',
-              prefix: const Icon(Icons.search_rounded),
+              prefix: const SFIcon(SF.search),
               suffix: _search.text.isEmpty
                   ? null
                   : IconButton(
                       tooltip: 'Clear search',
                       onPressed: () => setState(_search.clear),
-                      icon: const Icon(Icons.close_rounded))),
+                      icon: const SFIcon(SF.close))),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -228,12 +229,12 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
     if (!_controller.hasRuleRepository) {
       return Column(children: [
         const GeneralEmptyState(
-          icon: Icons.extension_rounded,
+          icon: SF.puzzle,
           title: 'Add a community repository link to see its sources.',
         ),
         FilledButton.icon(
           onPressed: _addRepository,
-          icon: const Icon(Icons.add_rounded),
+          icon: const SFIcon(SF.plus),
           label: const Text('Add repository'),
         ),
         const SizedBox(height: 32),
@@ -252,7 +253,7 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
         errMsg: customRepository
             ? 'Check the repository link and your connection, then try again.'
             : 'Add a community repository link to see its sources.',
-        icon: Icons.cloud_off_rounded,
+        icon: SF.cloudOff,
         onRetry: _refresh,
         retryText: 'Reload',
         actions: [
@@ -264,8 +265,8 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
           ? 'This repository has no sources'
           : 'No matching sources',
       icon: _controller.pluginHTTPList.isEmpty
-          ? Icons.extension_rounded
-          : Icons.search_off_rounded,
+          ? SF.puzzle
+          : SF.searchNone,
     );
   }
 
@@ -286,7 +287,8 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
           SliverPadding(
             padding: widget._onboarding
                 ? EdgeInsets.zero
-                : const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                : EdgeInsets.fromLTRB(
+                    16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
             sliver: SliverMainAxisGroup(slivers: [
               SliverToBoxAdapter(
                   child: _header(catalog.length, installed, updates)),
@@ -356,7 +358,7 @@ class _CatalogRuleAction extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.check_rounded, size: 18, color: colors.onSurfaceVariant),
+          SFIcon(SF.check, size: 18, color: colors.onSurfaceVariant),
           const SizedBox(width: 6),
           Text('Installed',
               style: Theme.of(context)
@@ -377,7 +379,7 @@ class _CatalogRuleAction extends StatelessWidget {
         if (busy)
           const LoadingIndicator(size: 20)
         else
-          Icon(installing ? Icons.add_rounded : Icons.sync_rounded, size: 18),
+          SFIcon(installing ? SF.plus : SF.sync, size: 18),
         const SizedBox(width: 6),
         Text(installing ? (busy ? 'Installing' : 'Install') : (busy ? 'Updating' : 'Update')),
       ]),

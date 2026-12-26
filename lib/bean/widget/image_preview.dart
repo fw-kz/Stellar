@@ -6,6 +6,7 @@ import 'package:photo_view/photo_view_gallery.dart';
 
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/media_error_widget.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class ImageViewerRouteArgs {
   ImageViewerRouteArgs({
@@ -123,7 +124,7 @@ class _ImageViewerState extends State<ImageViewer> {
               ),
               child: IconButton(
                 onPressed: _closePreview,
-                icon: const Icon(Icons.close, color: Colors.white),
+                icon: const SFIcon(SF.close, color: Colors.white),
               ),
             ),
           ),
@@ -155,7 +156,7 @@ class _ImageViewerState extends State<ImageViewer> {
   Widget _buildErrorWidget() => const MediaErrorWidget(
         title: 'Couldn\'t load image',
         errMsg: 'Check your connection, then go back and open the image again.',
-        icon: Icons.broken_image_outlined,
+        icon: SF.photo,
       );
 
   Widget _buildSingleImage() {

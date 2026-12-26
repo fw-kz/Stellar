@@ -15,11 +15,11 @@ class _ImageSourceSelector extends StatelessWidget {
           ButtonSegment(
             value: url,
             label: Text(url ? 'Image link' : 'From this device'),
-            icon: Icon(url == useUrl
-                ? Icons.check_rounded
+            icon: SFIcon(url == useUrl
+                ? SF.check
                 : url
-                    ? Icons.link_rounded
-                    : Icons.photo_library_outlined),
+                    ? SF.link
+                    : SF.photos),
           ),
       ],
       selected: useUrl,
@@ -35,7 +35,7 @@ class _ImageSearchEmblem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return StateIconBadge(
-      icon: Icons.image_search_rounded,
+      icon: SF.imageSearch,
       size: size,
       iconSize: size * .44,
       backgroundColor: colors.primaryContainer,
@@ -52,7 +52,7 @@ class _ScreenshotTip extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final type = Theme.of(context).textTheme;
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(Icons.aspect_ratio_rounded, size: 24, color: colors.primary),
+      SFIcon(SF.aspect, size: 24, color: colors.primary),
       const SizedBox(width: 12),
       Expanded(
           child:
@@ -91,13 +91,13 @@ class _ImageSearchResults extends StatelessWidget {
         return GeneralErrorWidget(
           title: 'Matching didn\'t finish',
           errMsg: error,
-          icon: Icons.wifi_off_rounded,
+          icon: SF.wifiOff,
           onRetry: onRetry,
           retryText: 'Match again',
         );
       }
       return const GeneralEmptyState(
-        icon: Icons.image_search_rounded,
+        icon: SF.imageSearch,
         title: 'No matching scene',
       );
     }
@@ -176,8 +176,8 @@ class _BestMatch extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(spacing: 8, runSpacing: 8, children: [
           _Metadata(
-              icon: Icons.movie_outlined, label: _episode(result.episode)),
-          _Metadata(icon: Icons.schedule_rounded, label: _timeRange(result)),
+              icon: SF.film, label: _episode(result.episode)),
+          _Metadata(icon: SF.clock, label: _timeRange(result)),
         ]),
         if (lowSimilarity) ...[
           const SizedBox(height: 12),
@@ -189,7 +189,7 @@ class _BestMatch extends StatelessWidget {
           FilledButton.icon(
             onPressed: () => onSelect(_title(result)),
             style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-            icon: const Icon(Icons.search_rounded, size: 20),
+            icon: const SFIcon(SF.search, size: 20),
             label: const Text('Search for this title'),
           ),
           if (video != null)
@@ -200,7 +200,7 @@ class _BestMatch extends StatelessWidget {
                 side: BorderSide(color: colors.onSurface.withValues(alpha: .5)),
                 minimumSize: const Size(0, 48),
               ),
-              icon: const Icon(Icons.play_arrow_rounded, size: 20),
+              icon: const SFIcon(SF.play, size: 20),
               label: const Text('Preview clip'),
             ),
         ]),
@@ -323,7 +323,7 @@ class _OtherMatch extends StatelessWidget {
                                   ?.copyWith(color: colors.onSurfaceVariant)),
                         ])),
                     const SizedBox(width: 8),
-                    Icon(Icons.arrow_outward_rounded,
+                    SFIcon(SF.openOut,
                         size: 20, color: colors.onSurfaceVariant),
                   ])),
         ),
@@ -345,7 +345,7 @@ class _Metadata extends StatelessWidget {
           TextSpan(children: [
             WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
-                child: Icon(icon, size: 16, color: colors.onSurface)),
+                child: SFIcon(icon, size: 16, color: colors.onSurface)),
             TextSpan(text: '  $label'),
           ]),
           style: Theme.of(context)
@@ -364,7 +364,7 @@ class _TraceFrame extends StatelessWidget {
     final source = result.image;
     final colors = Theme.of(context).colorScheme;
     final placeholder = Center(
-        child: Icon(Icons.movie_outlined,
+        child: SFIcon(SF.film,
             size: 40, color: colors.onSurfaceVariant));
     return AspectRatio(
         aspectRatio: 16 / 9,

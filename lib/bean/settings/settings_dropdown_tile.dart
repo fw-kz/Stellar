@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/kazumi_menu.dart';
+import 'package:kazumi/bean/widget/split_list_row.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
-class SettingsDropdownTile<T> extends StatefulWidget {
+class SettingsDropdownTile<T> extends StatefulWidget with GroupedRow {
+  @override
+  bool get hasLeading => leading != null;
+
   const SettingsDropdownTile({
     super.key,
     required this.title,
@@ -56,13 +61,13 @@ class _SettingsDropdownTileState<T> extends State<SettingsDropdownTile<T>> {
               selected: entry.key == widget.value,
               leadingIcon: widget.icons[entry.key] == null
                   ? null
-                  : Icon(widget.icons[entry.key]),
+                  : SFIcon(widget.icons[entry.key]),
               requestFocusOnHover: false,
               onPressed: enabled ? () => widget.onChanged(entry.key) : null,
             ),
         ],
       ),
-      trailing: const Icon(Icons.arrow_drop_down_rounded),
+      trailing: const SFIcon(SF.chevronUpDown, size: 16),
     );
   }
 }

@@ -19,6 +19,7 @@ import 'package:kazumi/utils/format.dart';
 import 'package:kazumi/pages/player/player_transport_bar.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class PlayerItemPanel extends StatefulWidget {
   const PlayerItemPanel({
@@ -429,14 +430,14 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
         items: _speedItems,
       ),
       _menuButton(
-        child: const Icon(Icons.aspect_ratio_rounded, color: Colors.white),
+        child: const SFIcon(SF.aspect, color: Colors.white),
         tooltip: 'Aspect ratio',
         items: _aspectRatioItems,
       ),
       if (widget.onToggleSidePanel != null)
         IconButton(
           color: Colors.white,
-          icon: const Icon(Icons.menu_open_rounded),
+          icon: const SFIcon(SF.playlist),
           tooltip: 'Episodes',
           onPressed: widget.onToggleSidePanel,
         ),
@@ -495,8 +496,8 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
               button(
                 'Back 10 seconds',
                 skip,
-                Icon(
-                  Icons.replay_10_rounded,
+                SFIcon(
+                  SF.back10,
                   color: Colors.white,
                   size: skip * 0.54,
                 ),
@@ -528,8 +529,8 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
               button(
                 'Forward 10 seconds',
                 skip,
-                Icon(
-                  Icons.forward_10_rounded,
+                SFIcon(
+                  SF.forward10,
                   color: Colors.white,
                   size: skip * 0.54,
                 ),
@@ -560,7 +561,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
         playPause: SizedBox(width: compact ? 14 : 0),
         nextEpisode: IconButton(
           color: Colors.white,
-          icon: const Icon(Icons.skip_next_rounded),
+          icon: const SFIcon(SF.next),
           tooltip: 'Next episode',
           onPressed: widget.onNextEpisode,
         ),
@@ -600,10 +601,10 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
     }
     return IconButton(
       color: Colors.white,
-      icon: Icon(
+      icon: SFIcon(
         videoPageController.isFullscreen
-            ? Icons.fullscreen_exit_rounded
-            : Icons.fullscreen_rounded,
+            ? SF.fullscreenExit
+            : SF.fullscreen,
       ),
       tooltip: videoPageController.isFullscreen
           ? 'Exit full screen'
@@ -636,8 +637,8 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                   style: GlassStyle.clear,
                   child: SizedBox.square(
                     dimension: 44,
-                    child: Icon(
-                      Icons.arrow_back_ios_new_rounded,
+                    child: SFIcon(
+                      SF.back,
                       color: Colors.white,
                       size: 20,
                     ),
@@ -683,8 +684,8 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                           return IconButton(
                             onPressed: toggle,
                             tooltip: 'More options',
-                            icon: const Icon(
-                              Icons.more_vert,
+                            icon: const SFIcon(
+                              SF.more,
                               color: Colors.white,
                             ),
                           );
@@ -817,18 +818,18 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
             const Spacer(),
             if (!playerController.panel.lockPanel)
               IconButton(
-                icon: const Icon(
-                  Icons.photo_camera_outlined,
+                icon: const SFIcon(
+                  SF.camera,
                   color: Colors.white,
                 ),
                 tooltip: 'Screenshot',
                 onPressed: widget.handleScreenShot,
               ),
             IconButton(
-              icon: Icon(
+              icon: SFIcon(
                 playerController.panel.lockPanel
-                    ? Icons.lock_outline
-                    : Icons.lock_open,
+                    ? SF.lock
+                    : SF.unlock,
                 color: Colors.white,
               ),
               tooltip: playerController.panel.lockPanel

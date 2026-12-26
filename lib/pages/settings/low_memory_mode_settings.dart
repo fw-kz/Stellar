@@ -4,6 +4,7 @@ import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/bean/widget/split_list_row.dart';
 import 'package:kazumi/services/network/metered_network_service.dart';
 import 'package:kazumi/services/player/low_memory_mode.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class LowMemoryModeSettingsTile extends StatelessWidget {
   const LowMemoryModeSettingsTile({super.key});
@@ -12,11 +13,11 @@ class LowMemoryModeSettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return _ModeBuilder(builder: (context, mode, isMetered) {
       return SettingsTile(
-        leading: Icons.data_saver_on_rounded,
+        leading: SF.dataSaver,
         title: const Text('Low memory mode'),
         description: Text(mode.statusDescription(isMetered)),
         value: Text(mode.label),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        trailing: const SFIcon(SF.chevronRight),
         onPressed: (_) => KazumiDialog.show<void>(
           builder: (_) => const _LowMemoryModeDialog(),
         ),
@@ -77,10 +78,10 @@ class _LowMemoryModeDialogState extends State<_LowMemoryModeDialog> {
                   ),
                   child: Row(
                     children: [
-                      Icon(
+                      SFIcon(
                         enabled
-                            ? Icons.data_saver_on_rounded
-                            : Icons.data_usage_rounded,
+                            ? SF.dataSaver
+                            : SF.dataSaver,
                         color: foreground,
                       ),
                       const SizedBox(width: 12),

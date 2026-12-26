@@ -5,6 +5,7 @@ import 'package:kazumi/bean/widget/kazumi_menu.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/collect/collect_type.dart';
 import 'package:kazumi/pages/collect/collect_controller.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class CollectButton extends StatefulWidget {
   const CollectButton({
@@ -54,12 +55,12 @@ class _CollectButtonState extends State<CollectButton> {
       type == CollectType.none ? 'Not in library' : type.label;
 
   IconData _iconFor(CollectType type) => switch (type) {
-    CollectType.none => Icons.add_rounded,
-    CollectType.watching => Icons.play_circle_outline_rounded,
-    CollectType.planToWatch => Icons.bookmark_rounded,
-    CollectType.onHold => Icons.pause_circle_outline_rounded,
-    CollectType.watched => Icons.check_rounded,
-    CollectType.abandoned => Icons.block_rounded,
+    CollectType.none => SF.plus,
+    CollectType.watching => SF.playCircle,
+    CollectType.planToWatch => SF.bookmarkFill,
+    CollectType.onHold => SF.pauseCircle,
+    CollectType.watched => SF.check,
+    CollectType.abandoned => SF.block,
   };
 
   String _symbolFor(CollectType type) => switch (type) {
@@ -111,13 +112,13 @@ class _CollectButtonState extends State<CollectButton> {
       builder: (context, toggle) => widget._isExtended
           ? FilledButton.icon(
               onPressed: toggle,
-              icon: Icon(_iconFor(collectType)),
+              icon: SFIcon(_iconFor(collectType)),
               label: Text(_labelFor(collectType)),
             )
           : IconButton(
               onPressed: toggle,
               tooltip: _labelFor(collectType),
-              icon: Icon(_iconFor(collectType), color: widget.color),
+              icon: SFIcon(_iconFor(collectType), color: widget.color),
             ),
       menuChildren: [
         for (final type in CollectType.values)

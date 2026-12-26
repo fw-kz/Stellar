@@ -4,6 +4,7 @@ import 'package:kazumi/bean/widget/kazumi_menu.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/modules/collect/collect_type.dart';
 import 'package:kazumi/modules/history/history_module.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class HistoryRecordTile extends StatelessWidget {
   const HistoryRecordTile({
@@ -74,7 +75,7 @@ class HistoryRecordTile extends StatelessWidget {
         decoration: BoxDecoration(
             color: colors.errorContainer, borderRadius: borderRadius),
         child:
-            Icon(Icons.delete_outline_rounded, color: colors.onErrorContainer),
+            SFIcon(SF.trash, color: colors.onErrorContainer),
       ),
       child: Material(
         color: colors.surfaceContainerLow,
@@ -157,7 +158,7 @@ class HistoryRecordTile extends StatelessWidget {
                                       width: coverWidth,
                                       height: coverWidth * 1.4,
                                       color: colors.surfaceContainerHighest,
-                                      child: Icon(Icons.movie_outlined,
+                                      child: SFIcon(SF.film,
                                           color: colors.onSurfaceVariant),
                                     )
                                   : NetworkImgLayer(
@@ -212,7 +213,7 @@ class HistoryRecordTile extends StatelessWidget {
           foregroundColor: colors.onErrorContainer,
         ),
         onPressed: onDelete,
-        icon: const Icon(Icons.delete_outline_rounded),
+        icon: const SFIcon(SF.trash),
       );
     }
 
@@ -225,7 +226,7 @@ class HistoryRecordTile extends StatelessWidget {
           foregroundColor: colors.onPrimaryContainer,
         ),
         onPressed: onPlay,
-        icon: const Icon(Icons.play_arrow_rounded),
+        icon: const SFIcon(SF.play),
       ),
       KazumiMenuButton(
         menuChildren: [
@@ -257,7 +258,7 @@ class HistoryRecordTile extends StatelessWidget {
           tooltip: 'More actions',
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           onPressed: toggle,
-          icon: const Icon(Icons.more_horiz_rounded),
+          icon: const SFIcon(SF.more),
         ),
       ),
     ];

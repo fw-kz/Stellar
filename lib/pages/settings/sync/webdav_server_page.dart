@@ -8,6 +8,7 @@ import 'package:kazumi/pages/settings/sync/sync_settings_widgets.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/sync/webdav.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class WebDavServerPage extends StatefulWidget {
   const WebDavServerPage({super.key});
@@ -76,7 +77,7 @@ class _WebDavServerPageState extends State<WebDavServerPage> {
             maxWidth: 640,
             children: [
               const SyncPageIntro(
-                icon: Icons.dns_rounded,
+                icon: SF.server,
                 title: 'Connect WebDAV',
                 description: 'Your sign-in stays on this device. Some services need an app password',
               ),
@@ -138,9 +139,9 @@ class _WebDavServerPageState extends State<WebDavServerPage> {
                             tooltip: _passwordVisible ? 'Hide password' : 'Show password',
                             onPressed: () => setState(
                                 () => _passwordVisible = !_passwordVisible),
-                            icon: Icon(_passwordVisible
-                                ? Icons.visibility_off_rounded
-                                : Icons.visibility_rounded),
+                            icon: SFIcon(_passwordVisible
+                                ? SF.eyeOff
+                                : SF.eye),
                           ),
                         ),
                       ),
@@ -151,7 +152,7 @@ class _WebDavServerPageState extends State<WebDavServerPage> {
               StateActionButton(
                 onPressed: _busy ? null : _save,
                 text: _busy ? 'Testing the connection…' : 'Save and test',
-                icon: Icons.cloud_done_rounded,
+                icon: SF.checkCircle,
               ),
               if (_message != null)
                 SyncFeedback(message: _message!, error: _failed, busy: _busy),

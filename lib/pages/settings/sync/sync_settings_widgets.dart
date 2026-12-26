@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:kazumi/bean/widget/state_presentation.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class SyncPageBody extends StatelessWidget {
   const SyncPageBody({super.key, required this.children, this.maxWidth = 880});
@@ -11,8 +12,10 @@ class SyncPageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
         top: false,
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          padding: EdgeInsets.fromLTRB(20, 12, 20,
+              32 + MediaQuery.paddingOf(context).bottom),
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: maxWidth),
@@ -107,12 +110,12 @@ class SyncFeedback extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
+                SFIcon(
                   error
-                      ? Icons.error_outline_rounded
+                      ? SF.alert
                       : busy
-                          ? Icons.sync_rounded
-                          : Icons.check_circle_outline_rounded,
+                          ? SF.sync
+                          : SF.checkCircle,
                   size: 20,
                   color: error
                       ? colors.onErrorContainer

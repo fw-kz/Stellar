@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/widget/split_list_row.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 void _showMessage(BuildContext context, String message) {
   KazumiDialog.showToast(context: context, message: message);
@@ -27,8 +28,10 @@ class AboutContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
         top: false,
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: EdgeInsets.fromLTRB(16, 12, 16,
+              32 + MediaQuery.paddingOf(context).bottom),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 880),
@@ -108,10 +111,10 @@ class AboutLinkTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Icon(
+              SFIcon(
                 _url == null
-                    ? Icons.chevron_right_rounded
-                    : Icons.open_in_new_rounded,
+                    ? SF.chevronRight
+                    : SF.openOut,
                 size: 20,
                 color: colors.onSurfaceVariant,
               ),

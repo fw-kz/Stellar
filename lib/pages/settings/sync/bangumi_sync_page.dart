@@ -9,6 +9,7 @@ import 'package:kazumi/modules/bangumi/sync_priority.dart';
 import 'package:kazumi/pages/settings/sync/sync_settings_widgets.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/sync/bangumi_sync_service.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 enum _BangumiAction { verify, connect, sync }
 
@@ -166,7 +167,7 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
                 maxWidth: 720,
                 children: [
                   const SyncPageIntro(
-                    icon: Icons.bookmarks_rounded,
+                    icon: SF.bookmarks,
                     title: 'Bangumi',
                     description: 'Sync Plan to watch, Watching, Watched and more.',
                   ),
@@ -175,7 +176,7 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
                   StateActionButton(
                     onPressed: enabled && configured && !_busy ? _sync : null,
                     text: _action == _BangumiAction.sync ? 'Syncing…' : 'Sync now',
-                    icon: Icons.sync_rounded,
+                    icon: SF.sync,
                   ),
                   if (message != null)
                     SyncFeedback(
@@ -188,7 +189,7 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
                     child: ExpansionTile(
                       shape: const Border(),
                       collapsedShape: const Border(),
-                      leading: const Icon(Icons.tune_rounded),
+                      leading: const SFIcon(SF.sliders),
                       title: const Text('Sync preferences'),
                       subtitle: Text('If there\'s a conflict: ${priority.label}'),
                       tilePadding: const EdgeInsets.symmetric(
@@ -260,7 +261,7 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
             margin: EdgeInsets.zero,
             tiles: [
               SettingsTile.switchTile(
-                leading: Icons.sync_rounded,
+                leading: SF.sync,
                 title: const Text('Sync automatically'),
                 description:
                     Text(configured ? 'Sync to Bangumi when you change a status' : 'Connect a Bangumi account first'),
@@ -305,7 +306,7 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
           collapsedShape: const Border(),
           tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
           childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          leading: const Icon(Icons.account_circle_outlined),
+          leading: const SFIcon(SF.personCircle),
           title: Text(configured ? 'Bangumi account' : 'Connect a Bangumi account'),
           subtitle: Text(_bangumi.initialized
               ? _bangumi.username
@@ -337,9 +338,9 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
                   tooltip: _passwordVisible ? 'Hide token' : 'Show token',
                   onPressed: () =>
                       setState(() => _passwordVisible = !_passwordVisible),
-                  icon: Icon(_passwordVisible
-                      ? Icons.visibility_off_rounded
-                      : Icons.visibility_rounded),
+                  icon: SFIcon(_passwordVisible
+                      ? SF.eyeOff
+                      : SF.eye),
                 ),
               ),
             ),
@@ -351,13 +352,13 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
               children: [
                 TextButton.icon(
                   onPressed: _busy ? null : _getToken,
-                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                  icon: const SFIcon(SF.openOut, size: 18),
                   label: const Text('Get a token'),
                 ),
                 StateActionButton.tonal(
                   onPressed: _busy ? null : _saveToken,
                   text: _action == _BangumiAction.verify ? 'Verifying…' : 'Verify and save',
-                  icon: Icons.check_rounded,
+                  icon: SF.check,
                 ),
               ],
             ),

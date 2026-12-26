@@ -3,6 +3,7 @@ import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/pages/plugin_editor/plugin_catalog_view.dart';
 import 'package:kazumi/pages/plugin_editor/rule_dialogs.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class PluginShopPage extends StatefulWidget {
   const PluginShopPage({super.key, required this.controller});
@@ -26,11 +27,12 @@ class _PluginShopPageState extends State<PluginShopPage> {
           IconButton(
             onPressed: _editRepository,
             tooltip: 'Repository link',
-            icon: const Icon(Icons.link_rounded),
+            icon: const SFIcon(SF.link),
           ),
         ],
         body: SafeArea(
           top: false,
+          bottom: false,
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(

@@ -12,6 +12,7 @@ import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/bangumi/bangumi_interest.dart';
 import 'package:kazumi/modules/bangumi/bangumi_review.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 Future<bool?> showRatingReviewDialog(
   BuildContext context, {
@@ -202,7 +203,7 @@ class _RatingReviewDialogState extends State<RatingReviewDialog> {
     final discard = await KazumiDialog.show<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.edit_note_rounded),
+        icon: const SFIcon(SF.compose),
         title: const Text('Discard changes?'),
         content: const Text('Your unsaved changes will be lost.'),
         actions: [
@@ -363,7 +364,7 @@ class _RatingReviewDialogState extends State<RatingReviewDialog> {
           IconButton(
             tooltip: 'Close',
             onPressed: _submitting ? null : _requestClose,
-            icon: const Icon(Icons.close_rounded),
+            icon: const SFIcon(SF.close),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -378,7 +379,7 @@ class _RatingReviewDialogState extends State<RatingReviewDialog> {
         trailing: IconButton(
           tooltip: 'Close',
           onPressed: _submitting ? null : _requestClose,
-          icon: const Icon(Icons.close_rounded),
+          icon: const SFIcon(SF.close),
         ),
       );
 
@@ -461,7 +462,7 @@ class _RatingReviewDialogState extends State<RatingReviewDialog> {
             IconButton(
               tooltip: 'Clear rating',
               onPressed: _submitting ? null : () => _setScore(0),
-              icon: Icon(Icons.restart_alt_rounded,
+              icon: SFIcon(SF.reset,
                   color: colors.onSecondaryContainer),
             ),
         ]),
@@ -542,10 +543,10 @@ class _RatingReviewDialogState extends State<RatingReviewDialog> {
           ),
         if (_popularTags.length > 6)
           ActionChip(
-            avatar: Icon(
+            avatar: SFIcon(
                 _showAllTags
-                    ? Icons.expand_less_rounded
-                    : Icons.expand_more_rounded,
+                    ? SF.chevronUp
+                    : SF.chevronDown,
                 size: 18),
             label: Text(_showAllTags ? 'Less' : 'More'),
             onPressed: _submitting
@@ -554,7 +555,7 @@ class _RatingReviewDialogState extends State<RatingReviewDialog> {
           ),
         if (!_showCustomTag)
           ActionChip(
-            avatar: const Icon(Icons.add_rounded, size: 18),
+            avatar: const SFIcon(SF.plus, size: 18),
             label: const Text('Custom tag'),
             onPressed: _submitting
                 ? null
@@ -590,7 +591,7 @@ class _RatingReviewDialogState extends State<RatingReviewDialog> {
                     suffixIcon: IconButton(
                       tooltip: 'Add tag',
                       onPressed: _submitting ? null : _addCustomTag,
-                      icon: const Icon(Icons.add_rounded),
+                      icon: const SFIcon(SF.plus),
                     ),
                   ),
                 ),
@@ -619,7 +620,7 @@ class _RatingReviewDialogState extends State<RatingReviewDialog> {
               color: colors.errorContainer,
               borderRadius: BorderRadius.circular(16)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.error_outline_rounded, color: colors.onErrorContainer),
+            SFIcon(SF.alert, color: colors.onErrorContainer),
             const SizedBox(width: 12),
             Expanded(
                 child: Text(_submitError!,
@@ -662,8 +663,8 @@ class _RatingReviewDialogState extends State<RatingReviewDialog> {
                     ? 'Save changes'
                     : 'Post',
             icon: _submitError != null
-                ? Icons.refresh_rounded
-                : Icons.arrow_upward_rounded,
+                ? SF.refresh
+                : SF.arrowUp,
           ),
       ]),
     );

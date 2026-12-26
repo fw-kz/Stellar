@@ -6,13 +6,14 @@ import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/pages/settings/sync/sync_settings_widgets.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/sync/bangumi_sync_service.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 enum _SyncStatus {
-  unconfigured('Not set up', Icons.settings_outlined),
-  connectionError('Connection problem', Icons.error_outline_rounded),
-  enabled('On', Icons.check_circle_outline_rounded),
-  disabled('Off', Icons.pause_circle_outline_rounded),
-  contentRequired('Choose what to sync', Icons.tune_rounded);
+  unconfigured('Not set up', SF.gear),
+  connectionError('Connection problem', SF.alert),
+  enabled('On', SF.checkCircle),
+  disabled('Off', SF.pauseCircle),
+  contentRequired('Choose what to sync', SF.sliders);
 
   const _SyncStatus(this.label, this.icon);
 
@@ -53,7 +54,7 @@ class _SyncSettingsPageState extends State<SyncSettingsPage> {
                 service: 'WebDAV',
                 description: 'Carry on watching on another device through your own cloud storage.',
                 content: 'History · Library',
-                icon: Icons.devices_rounded,
+                icon: SF.devices,
                 color: colors.tertiaryContainer,
                 onColor: colors.onTertiaryContainer,
                 status: !hasServer
@@ -70,7 +71,7 @@ class _SyncSettingsPageState extends State<SyncSettingsPage> {
             return SyncPageBody(
               children: [
                 const SyncPageIntro(
-                  icon: Icons.sync_rounded,
+                  icon: SF.sync,
                   title: 'Keep your library in sync',
                   description: 'Sync through your own cloud storage with WebDAV',
                 ),
@@ -159,7 +160,7 @@ class _SyncServiceCard extends StatelessWidget {
           StateActionButton.tonal(
             onPressed: onPressed,
             text: action,
-            icon: Icons.arrow_forward_rounded,
+            icon: SF.arrowRight,
           ),
         ],
       ),
@@ -195,7 +196,7 @@ class _SyncStatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(status.icon, size: 16, color: foreground),
+          SFIcon(status.icon, size: 16, color: foreground),
           const SizedBox(width: 6),
           Flexible(
             child: Text(status.label,

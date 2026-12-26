@@ -163,6 +163,21 @@ class SettingsKeys {
     group: SettingGroup.proxy,
   );
   /// Title artwork already found, as JSON: AniList ID to picture address.
+  static const showTabLabels = SettingKey<bool>(
+    'showTabLabels',
+    true,
+    group: SettingGroup.theme,
+  );
+  static const episodeAlerts = SettingKey<bool>(
+    'episodeAlerts',
+    false,
+    group: SettingGroup.misc,
+  );
+  static const seenEpisodeNews = SettingKey<int>(
+    'seenEpisodeNews',
+    0,
+    group: SettingGroup.misc,
+  );
   static const titleLogos = SettingKey<String>(
     'titleLogos',
     '',
@@ -370,6 +385,9 @@ class SettingsKeys {
     bangumiAcceleration,
     rulesMirror,
     enableSystemProxy,
+    showTabLabels,
+    episodeAlerts,
+    seenEpisodeNews,
     titleLogos,
     defaultStartupPage,
     webDavEnable,

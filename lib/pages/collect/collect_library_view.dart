@@ -11,6 +11,7 @@ import 'package:kazumi/modules/collect/collect_layout.dart';
 import 'package:kazumi/modules/collect/collect_module.dart';
 import 'package:kazumi/modules/collect/collect_type.dart';
 import 'package:kazumi/pages/collect/collect_library_query.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 part 'collect_library_card.dart';
 part 'collect_library_controls.dart';
@@ -276,8 +277,8 @@ class _CollectLibraryViewState extends State<CollectLibraryView>
               IconButton(
                 tooltip: _searchExpanded ? 'Close search' : 'Search library',
                 isSelected: _searchExpanded,
-                selectedIcon: const Icon(Icons.search_off_rounded),
-                icon: const Icon(Icons.search_rounded),
+                selectedIcon: const SFIcon(SF.searchNone),
+                icon: const SFIcon(SF.search),
                 onPressed: _searchExpanded ? _closeSearch : _focusSearch,
               ),
             const SizedBox(width: 8),
@@ -318,7 +319,7 @@ class _CollectLibraryViewState extends State<CollectLibraryView>
         child: SearchBar(
           controller: _searchController,
           focusNode: _searchFocus,
-          leading: const Icon(Icons.search_rounded, size: 22),
+          leading: const SFIcon(SF.search, size: 22),
           trailing: [
             if (_query.isNotEmpty)
               IconButton(
@@ -327,7 +328,7 @@ class _CollectLibraryViewState extends State<CollectLibraryView>
                   _searchController.clear();
                   _search('');
                 },
-                icon: const Icon(Icons.close_rounded),
+                icon: const SFIcon(SF.close),
               ),
           ],
           elevation: const WidgetStatePropertyAll(0),
@@ -510,7 +511,7 @@ class _CollectLibraryViewState extends State<CollectLibraryView>
       };
     }
     return GeneralEmptyState(
-      icon: searching ? Icons.search_off_rounded : Icons.video_library_outlined,
+      icon: searching ? SF.searchNone : SF.videos,
       title: title,
     );
   }

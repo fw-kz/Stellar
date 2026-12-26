@@ -5,6 +5,7 @@ import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/tonal_card.dart';
 import 'package:kazumi/pages/onboarding/onboarding_step_layout.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class DisclaimerStep extends StatefulWidget {
   const DisclaimerStep({super.key});
@@ -46,7 +47,7 @@ class _DisclaimerStepState extends State<DisclaimerStep> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return OnboardingStepLayout(
-      leading: const OnboardingStepIcon(icon: Icons.waving_hand_rounded),
+      leading: const OnboardingStepIcon(icon: SF.wave),
       title: 'Welcome to Starumi',
       child: TonalCard(
         padding: const EdgeInsets.all(24),
@@ -59,7 +60,7 @@ class _DisclaimerStepState extends State<DisclaimerStep> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    Icon(Icons.description_outlined,
+                    SFIcon(SF.document,
                         color: Theme.of(context).colorScheme.primary),
                     const SizedBox(width: 12),
                     Expanded(

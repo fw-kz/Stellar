@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 import 'package:kazumi/pages/player/controller/player_models.dart';
 import 'package:kazumi/pages/player/controller/player_syncplay_controller.dart';
 import 'package:kazumi/pages/player/syncplay_chat.dart';
@@ -83,7 +84,7 @@ void main() {
       ),
     ));
 
-    final send = find.widgetWithIcon(IconButton, Icons.arrow_circle_up_rounded);
+    final send = find.widgetWithIcon(IconButton, SF.arrowUp);
     expect(tester.widget<IconButton>(send).onPressed, isNull);
     await tester.enterText(find.byType(TextField), '  Hello  ');
     await tester.pump();

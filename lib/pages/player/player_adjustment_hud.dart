@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/utils/format.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 enum PlayerAdjustmentHudType {
   brightness,
@@ -62,20 +63,20 @@ class _PlayerAdjustmentHudState extends State<PlayerAdjustmentHud> {
   IconData get _icon {
     if (_displayType == PlayerAdjustmentHudType.brightness) {
       if (_percent <= 8) {
-        return Icons.brightness_low_rounded;
+        return SF.sunLow;
       }
       if (_percent < 55) {
-        return Icons.brightness_medium_rounded;
+        return SF.sunHigh;
       }
-      return Icons.brightness_high_rounded;
+      return SF.sunHigh;
     }
     if (_percent <= 0) {
-      return Icons.volume_off_rounded;
+      return SF.volumeOff;
     }
     if (_percent < 45) {
-      return Icons.volume_down_rounded;
+      return SF.volumeLow;
     }
-    return Icons.volume_up_rounded;
+    return SF.volumeHigh;
   }
 
   Color _accent(ColorScheme colorScheme) {
@@ -201,7 +202,7 @@ class _PlayerAdjustmentHudState extends State<PlayerAdjustmentHud> {
                           ),
                         );
                       },
-                      child: Icon(
+                      child: SFIcon(
                         _icon,
                         key: ValueKey(_icon),
                         color: onContainer,
@@ -618,10 +619,10 @@ class _PlayerSeekHudState extends State<PlayerSeekHud> {
         : const Duration(milliseconds: 200);
     final snapProgress = _snapProgressOnNextBuild;
     final icon = _displayCancelPending
-        ? Icons.close_rounded
+        ? SF.close
         : _isForward
-            ? Icons.fast_forward_rounded
-            : Icons.fast_rewind_rounded;
+            ? SF.forward
+            : SF.rewind;
 
     if (snapProgress) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -720,7 +721,7 @@ class _PlayerSeekHudState extends State<PlayerSeekHud> {
                                 ),
                               );
                             },
-                            child: Icon(
+                            child: SFIcon(
                               icon,
                               key: ValueKey(icon),
                               color: onContainer,
@@ -893,8 +894,8 @@ class _PlayerSpeedHudState extends State<PlayerSpeedHud> {
                       color: container,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(
-                      Icons.speed_rounded,
+                    child: SFIcon(
+                      SF.speed,
                       color: onContainer,
                       size: 15,
                     ),

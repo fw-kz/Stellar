@@ -13,6 +13,7 @@ import 'package:kazumi/plugins/plugins.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
 import 'package:kazumi/services/plugin/api_rule_engine.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 abstract final class _RuleEditorText {
   static const pageTitle = 'Source editor';
@@ -452,7 +453,7 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
                       searchMode: searchMode,
                       chapterMode: chapterMode,
                     ),
-                    icon: Icons.edit_note_rounded,
+                    icon: SF.compose,
                   ),
                   const SizedBox(height: 20),
                   if (_editorError != null) ...[
@@ -503,7 +504,7 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
                           style: FilledButton.styleFrom(
                               minimumSize: const Size(0, 48)),
                           onPressed: _saving ? null : _testRule,
-                          icon: const Icon(Icons.science_outlined),
+                          icon: const SFIcon(SF.flask),
                           label: Text(
                               MediaQuery.textScalerOf(context).scale(14) > 20
                                   ? 'Test'
@@ -516,7 +517,7 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
                           onPressed: _saving ? null : _save,
                           icon: _saving
                               ? const LoadingIndicator(size: 20)
-                              : const Icon(Icons.check_rounded),
+                              : const SFIcon(SF.check),
                           label: Text(_saving ? 'Saving' : _RuleEditorText.save))),
                 ]),
               ),
@@ -538,9 +539,9 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
         _ => _RuleEditorText.sectionChapter,
       },
       icon: switch (_section) {
-        0 => Icons.info_outline_rounded,
-        1 => Icons.search_rounded,
-        _ => Icons.video_library_outlined,
+        0 => SF.info,
+        1 => SF.search,
+        _ => SF.videos,
       },
       child: Column(
         spacing: 20,
@@ -597,7 +598,7 @@ class _PluginEditorPageState extends State<PluginEditorPage> {
   Widget _buildAdvancedOptionsCard() {
     return RuleSection(
       title: _RuleEditorText.advancedOptions,
-      icon: Icons.tune_rounded,
+      icon: SF.sliders,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

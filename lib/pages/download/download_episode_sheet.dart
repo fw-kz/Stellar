@@ -11,6 +11,7 @@ import 'package:kazumi/modules/roads/road_module.dart';
 import 'package:kazumi/pages/download/download_controller.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
 import 'package:kazumi/utils/episode_url.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class DownloadEpisodeSheet extends StatefulWidget {
   final int road;
@@ -189,7 +190,7 @@ class _DownloadEpisodeSheetState extends State<DownloadEpisodeSheet> {
                           onPressed: _selectedEpisodes.isEmpty
                               ? null
                               : () => _startBatchDownload(context),
-                          icon: const Icon(Icons.download_rounded),
+                          icon: const SFIcon(SF.download),
                           label: Text(_selectedEpisodes.isEmpty
                               ? 'Choose episodes'
                               : 'Download ${_selectedEpisodes.length} episodes'),
@@ -299,8 +300,8 @@ class _EpisodeTile extends StatelessWidget {
                 Positioned(
                   top: 4,
                   right: 4,
-                  child: Icon(
-                    Icons.download_done_rounded,
+                  child: SFIcon(
+                    SF.checkFill,
                     size: 14,
                     color: colorScheme.outline,
                   ),
@@ -313,8 +314,8 @@ class _EpisodeTile extends StatelessWidget {
                     scale: isSelected ? 1 : 0,
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeInOutCubic,
-                    child: Icon(
-                      Icons.check_circle_rounded,
+                    child: SFIcon(
+                      SF.checkFill,
                       size: 14,
                       color: colorScheme.onSecondaryContainer,
                     ),

@@ -5,6 +5,7 @@ import 'package:kazumi/bean/widget/content_section.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
 import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class SuperResolutionDialog extends StatefulWidget {
   const SuperResolutionDialog({
@@ -76,8 +77,8 @@ class _SuperResolutionDialogState extends State<SuperResolutionDialog> {
                   color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
+                child: SFIcon(
+                  SF.sparkles,
                   color: colors.onPrimaryContainer,
                   size: 28,
                 ),
@@ -130,8 +131,8 @@ class _SelectionWarning extends StatelessWidget {
               child: Row(
                 spacing: 8,
                 children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
+                  SFIcon(
+                    SF.warning,
                     size: 16,
                     color: colors.onSurfaceVariant,
                   ),
@@ -199,8 +200,8 @@ class _GroupHeader extends StatelessWidget {
           ),
           child: SizedBox.square(
             dimension: 32,
-            child: Icon(
-              Icons.help_outline_rounded,
+            child: SFIcon(
+              SF.help,
               size: 18,
               color: colors.onSurfaceVariant,
             ),

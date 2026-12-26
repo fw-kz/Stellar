@@ -19,6 +19,7 @@ import 'package:kazumi/services/plugin/rule_engine_models.dart'
     show RuleCancelToken;
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/utils/theme.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 /// Discover: a featured carousel, Continue Watching, then a wall of posters.
 class PopularPage extends StatefulWidget {
@@ -355,7 +356,7 @@ class ContinueCard extends StatelessWidget {
                   TitleLogo(item: item, compact: true),
                   const SizedBox(height: 6),
                   Row(children: [
-                    const Icon(Icons.play_arrow_rounded,
+                    const SFIcon(SF.play,
                         size: 18, color: Colors.white),
                     const SizedBox(width: 4),
                     Text('Episode ${history.lastWatchEpisode}',

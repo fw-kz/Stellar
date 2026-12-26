@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:kazumi/bean/widget/loading_indicator.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 /// Tonal refresh button that turns into a [LoadingIndicator] while loading.
 class RefreshIconButton extends StatelessWidget {
@@ -41,8 +42,8 @@ class RefreshIconButton extends StatelessWidget {
                 color: colors.primary,
                 semanticsLabel: loadingLabel,
               )
-            : const Icon(
-                Icons.refresh_rounded,
+            : const SFIcon(
+                SF.refresh,
                 key: ValueKey('refresh'),
                 size: 20,
               ),

@@ -6,6 +6,7 @@ import 'package:kazumi/bean/widget/kazumi_menu.dart';
 import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/modules/download/download_module.dart';
 import 'package:kazumi/utils/format.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 const Duration _kExpandDuration = Duration(milliseconds: 250);
 const Curve _kExpandCurve = Curves.easeInOutCubic;
@@ -124,7 +125,7 @@ class DownloadRecordCard extends StatelessWidget {
                   KazumiMenuButton(
                     animated: false,
                     builder: (context, toggle) => IconButton(
-                      icon: Icon(Icons.more_vert,
+                      icon: SFIcon(SF.more,
                           color: colorScheme.onSurfaceVariant),
                       tooltip: 'More actions',
                       onPressed: toggle,
@@ -144,8 +145,8 @@ class DownloadRecordCard extends StatelessWidget {
                       turns: expanded ? 0.5 : 0,
                       duration: _kExpandDuration,
                       curve: _kExpandCurve,
-                      child: Icon(
-                        Icons.expand_more,
+                      child: SFIcon(
+                        SF.chevronDown,
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -262,8 +263,8 @@ class _EpisodeStatusBadge extends StatelessWidget {
     switch (episode.status) {
       case DownloadStatus.completed:
         background = colorScheme.secondaryContainer;
-        child = Icon(
-          Icons.check_rounded,
+        child = SFIcon(
+          SF.check,
           size: 18,
           color: colorScheme.onSecondaryContainer,
         );
@@ -289,16 +290,16 @@ class _EpisodeStatusBadge extends StatelessWidget {
         break;
       case DownloadStatus.failed:
         background = colorScheme.errorContainer;
-        child = Icon(
-          Icons.error_outline_rounded,
+        child = SFIcon(
+          SF.alert,
           size: 18,
           color: colorScheme.onErrorContainer,
         );
         break;
       case DownloadStatus.paused:
         background = colorScheme.surfaceContainerHighest;
-        child = Icon(
-          Icons.pause_rounded,
+        child = SFIcon(
+          SF.pause,
           size: 18,
           color: colorScheme.onSurfaceVariant,
         );
@@ -306,8 +307,8 @@ class _EpisodeStatusBadge extends StatelessWidget {
       case DownloadStatus.pending:
       default:
         background = colorScheme.surfaceContainerHighest;
-        child = Icon(
-          Icons.schedule_rounded,
+        child = SFIcon(
+          SF.clock,
           size: 18,
           color: colorScheme.onSurfaceVariant,
         );

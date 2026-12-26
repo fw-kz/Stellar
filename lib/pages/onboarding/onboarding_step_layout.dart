@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 /// Keeps the rule catalog lazy within the responsive onboarding scroll surface.
 class OnboardingStepLayout extends StatelessWidget {
@@ -193,7 +194,7 @@ class OnboardingHint extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline_rounded,
+          SFIcon(SF.info,
               size: 20, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 10),
           Expanded(

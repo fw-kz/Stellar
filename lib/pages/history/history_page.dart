@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kazumi/bean/widget/edge_blur.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:kazumi/bean/appbar/sys_app_bar.dart';
@@ -12,6 +13,7 @@ import 'package:kazumi/pages/history/history_record_tile.dart';
 import 'package:kazumi/services/player/history_playback_service.dart';
 import 'package:kazumi/services/plugin/rule_engine_models.dart'
     show RuleCancelToken;
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key, required this.controller});
@@ -55,7 +57,7 @@ class _HistoryPageState extends State<HistoryPage> {
     final confirmed = await KazumiDialog.show<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.delete_sweep_outlined),
+        icon: const SFIcon(SF.trash),
         title: const Text('Clear history?'),
         content: Text(
             'This deletes all ${widget.controller.histories.length} history items, online and downloaded. It can\'t be undone.'),
@@ -120,7 +122,7 @@ class _HistoryPageState extends State<HistoryPage> {
                       : IconButton.filledTonal(
                           tooltip: 'Manage history',
                           onPressed: () => setState(() => _editing = true),
-                          icon: const Icon(Icons.edit_outlined),
+                          icon: const SFIcon(SF.pencil),
                         ),
                 ),
                 if (_editing)
@@ -129,7 +131,7 @@ class _HistoryPageState extends State<HistoryPage> {
                     onPressed: _clearing || _deleting.isNotEmpty
                         ? null
                         : _clearHistory,
-                    icon: const Icon(Icons.delete_sweep_outlined),
+                    icon: const SFIcon(SF.trash),
                   ),
               ],
             ],
@@ -137,7 +139,11 @@ class _HistoryPageState extends State<HistoryPage> {
           body: SafeArea(
             top: false,
             bottom: false,
-            child: HistoryListView(
+            child: EdgeBlur(
+              top: 20,
+              topInset:
+                  kToolbarHeight + MediaQuery.viewPaddingOf(context).top,
+              child: HistoryListView(
               entries: entries,
               editing: _editing,
               itemBuilder: (history, borderRadius) => _HistoryCard(
@@ -147,7 +153,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 busy: _clearing || _deleting.contains(history.key),
                 onDelete: () => _deleteHistory(history),
               ),
-            ),
+            )),
           ),
         ),
       );

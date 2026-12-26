@@ -1,15 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
-import 'package:kazumi/bean/card/palette_card.dart';
-import 'package:kazumi/utils/constants.dart';
-import 'package:kazumi/services/storage/storage.dart';
-import 'package:kazumi/bean/dialog/dialog_helper.dart';
-import 'package:kazumi/bean/settings/theme_provider.dart';
-import 'package:kazumi/bean/settings/color_type.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_dropdown_tile.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
+import 'package:kazumi/bean/settings/theme_provider.dart';
+import 'package:kazumi/bean/widget/app_tab_bar.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/services/system_service.dart';
 import 'package:kazumi/utils/theme.dart';
+
+/// Ready-made accents, Apple's own system colours.
+const _accents = <(String, Color)>[
+  ('Red', Color(0xFFFF453A)),
+  ('Orange', Color(0xFFFF9F0A)),
+  ('Yellow', Color(0xFFFFD60A)),
+  ('Green', Color(0xFF30D158)),
+  ('Teal', Color(0xFF40C8E0)),
+  ('Blue', Color(0xFF0A84FF)),
+  ('Indigo', Color(0xFF5E5CE6)),
+  ('Purple', Color(0xFFBF5AF2)),
+  ('Pink', Color(0xFFFF375F)),
+];
 
 class ThemeSettingsPage extends StatefulWidget {
   const ThemeSettingsPage({super.key});
@@ -19,182 +31,236 @@ class ThemeSettingsPage extends StatefulWidget {
 }
 
 class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
-  late dynamic defaultThemeMode;
-  late dynamic defaultThemeColor;
-  late bool oledEnhance;
-  late final ThemeProvider themeProvider;
+  late final ThemeProvider _themes = context.read<ThemeProvider>();
 
-  @override
-  void initState() {
-    super.initState();
-    defaultThemeMode = GStorage.getSetting(SettingsKeys.themeMode);
-    defaultThemeColor = GStorage.getSetting(SettingsKeys.themeColor);
-    oledEnhance = GStorage.getSetting(SettingsKeys.oledEnhance);
-    themeProvider = context.read<ThemeProvider>();
-  }
-
-  void setTheme(Color? color) {
-    // Saved first: the dark theme reads the choice back.
-    defaultThemeColor = color?.toARGB32().toRadixString(16) ?? 'default';
-    GStorage.putSetting(SettingsKeys.themeColor, defaultThemeColor);
-    var defaultDarkTheme = ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        colorSchemeSeed: color,
-        progressIndicatorTheme: progressIndicatorTheme2024,
-        sliderTheme: sliderTheme2024,
-        pageTransitionsTheme: pageTransitionsTheme2024);
-    var oledTheme = oledDarkTheme(defaultDarkTheme);
-    themeProvider.setTheme(
-      ThemeData(
-          useMaterial3: true,
-          brightness: Brightness.light,
-          colorSchemeSeed: color,
-          progressIndicatorTheme: progressIndicatorTheme2024,
-          sliderTheme: sliderTheme2024,
-          pageTransitionsTheme: pageTransitionsTheme2024),
-      oledEnhance ? oledTheme : defaultDarkTheme,
+  void _rebuildThemes() {
+    _themes.setTheme(
+      buildAppTheme(Brightness.light),
+      buildAppTheme(Brightness.dark),
     );
+    TabBarModel.instance.refresh();
+    if (mounted) setState(() {});
   }
 
-  void resetTheme() {
-    defaultThemeColor = 'default';
-    GStorage.putSetting(SettingsKeys.themeColor, 'default');
-    var defaultDarkTheme = ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        colorSchemeSeed: Colors.green,
-        progressIndicatorTheme: progressIndicatorTheme2024,
-        sliderTheme: sliderTheme2024,
-        pageTransitionsTheme: pageTransitionsTheme2024);
-    var oledTheme = oledDarkTheme(defaultDarkTheme);
-    themeProvider.setTheme(
-      ThemeData(
-          useMaterial3: true,
-          brightness: Brightness.light,
-          colorSchemeSeed: Colors.green,
-          progressIndicatorTheme: progressIndicatorTheme2024,
-          sliderTheme: sliderTheme2024,
-          pageTransitionsTheme: pageTransitionsTheme2024),
-      oledEnhance ? oledTheme : defaultDarkTheme,
-    );
-  }
-
-  void updateTheme(String theme) async {
-    if (theme == 'dark') {
-      themeProvider.setThemeMode(ThemeMode.dark);
-    }
-    if (theme == 'light') {
-      themeProvider.setThemeMode(ThemeMode.light);
-    }
-    if (theme == 'system') {
-      themeProvider.setThemeMode(ThemeMode.system);
-    }
-    await GStorage.putSetting(SettingsKeys.themeMode, theme);
-    setState(() {
-      defaultThemeMode = theme;
+  Future<void> _setMode(String mode) async {
+    await GStorage.putSetting(SettingsKeys.themeMode, mode);
+    _themes.setThemeMode(switch (mode) {
+      'dark' => ThemeMode.dark,
+      'light' => ThemeMode.light,
+      _ => ThemeMode.system,
     });
+    TabBarModel.instance.refresh();
+    if (mounted) setState(() {});
   }
 
-  void updateOledEnhance() {
-    dynamic color;
-    oledEnhance = GStorage.getSetting(SettingsKeys.oledEnhance);
-    if (defaultThemeColor == 'default') {
-      color = Colors.green;
-    } else {
-      color = Color(int.parse(defaultThemeColor, radix: 16));
-    }
-    setTheme(color);
+  Future<void> _setAccent(Color? color) async {
+    await GStorage.putSetting(SettingsKeys.themeColor,
+        color?.toARGB32().toRadixString(16) ?? 'default');
+    _rebuildThemes();
+  }
+
+  Future<void> _pickAccent() async {
+    final picked = await SystemService.pickColour(chosenAccent());
+    if (picked != null) await _setAccent(picked);
   }
 
   @override
   Widget build(BuildContext context) {
+    final trueBlack = GStorage.getSetting(SettingsKeys.oledEnhance);
     return SettingsDetailScaffold(
       title: const Text('Appearance'),
       body: SettingsList(
         sections: [
           SettingsSection(
-            title: Text('Appearance'),
+            title: const Text('Display'),
             tiles: [
               SettingsDropdownTile<String>(
-                leading: Icons.dark_mode_rounded,
+                leading: SF.moon,
                 title: const Text('Theme'),
-                value: defaultThemeMode,
+                value: GStorage.getSetting(SettingsKeys.themeMode),
                 fallbackLabel: 'System',
-                options: const {'system': 'System', 'light': 'Light', 'dark': 'Dark'},
-                onChanged: updateTheme,
-              ),
-              SettingsTile(
-                leading: Icons.palette_rounded,
-                onPressed: (_) async {
-                  KazumiDialog.show(builder: (context) {
-                    return AlertDialog(
-                      title: Text('Accent colour'),
-                      content: StatefulBuilder(builder:
-                          (BuildContext context, StateSetter setState) {
-                        final List<Map<String, dynamic>> colorThemes =
-                            colorThemeTypes;
-                        return Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 8,
-                          runSpacing: 0,
-                          children: [
-                            ...colorThemes.map(
-                              (e) {
-                                final index = colorThemes.indexOf(e);
-                                return GestureDetector(
-                                  onTap: () {
-                                    index == 0
-                                        ? resetTheme()
-                                        : setTheme(e['color']);
-                                    KazumiDialog.dismiss();
-                                  },
-                                  child: Column(
-                                    children: [
-                                      PaletteCard(
-                                        color: e['color'],
-                                        selected: (e['color']
-                                                    .value
-                                                    .toRadixString(16) ==
-                                                defaultThemeColor ||
-                                            (defaultThemeColor == 'default' &&
-                                                index == 0)),
-                                      ),
-                                      Text(e['label']),
-                                    ],
-                                  ),
-                                );
-                              },
-                            )
-                          ],
-                        );
-                      }),
-                    );
-                  });
+                options: const {
+                  'system': 'System',
+                  'light': 'Light',
+                  'dark': 'Dark',
                 },
-                title: Text('Accent colour'),
+                onChanged: _setMode,
+              ),
+              SettingsTile.switchTile(
+                leading: SF.contrast,
+                title: const Text('True black'),
+                initialValue: trueBlack,
+                onToggle: (value) async {
+                  await GStorage.putSetting(
+                      SettingsKeys.oledEnhance, value ?? !trueBlack);
+                  _rebuildThemes();
+                },
               ),
             ],
           ),
           SettingsSection(
-            title: Text('Display'),
+            title: const Text('Accent colour'),
+            bottomInfo: const Text(
+                'Tints the glass, the selected tab, buttons and switches. '
+                'A show\'s page uses the colours of its cover instead.'),
+            tiles: [
+              _AccentGrid(
+                selected: chosenAccent(),
+                onSelected: _setAccent,
+                onCustom: _pickAccent,
+              ),
+            ],
+          ),
+          SettingsSection(
+            title: const Text('Tab bar'),
             tiles: [
               SettingsTile.switchTile(
-                leading: Icons.contrast_rounded,
+                leading: SF.title,
+                title: const Text('Show names under icons'),
+                initialValue: GStorage.getSetting(SettingsKeys.showTabLabels),
                 onToggle: (value) async {
-                  oledEnhance = value ?? !oledEnhance;
                   await GStorage.putSetting(
-                      SettingsKeys.oledEnhance, oledEnhance);
-                  updateOledEnhance();
-                  setState(() {});
+                    SettingsKeys.showTabLabels,
+                    value ??
+                        !GStorage.getSetting(SettingsKeys.showTabLabels),
+                  );
+                  TabBarModel.instance.refresh();
+                  if (mounted) setState(() {});
                 },
-                title: Text('True black'),
-                description: Text('Pure black background in dark mode'),
-                initialValue: oledEnhance,
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AccentGrid extends StatelessWidget {
+  const _AccentGrid({
+    required this.selected,
+    required this.onSelected,
+    required this.onCustom,
+  });
+
+  final Color? selected;
+  final ValueChanged<Color?> onSelected;
+  final VoidCallback onCustom;
+
+  @override
+  Widget build(BuildContext context) {
+    final custom =
+        selected != null && !_accents.any((accent) => accent.$2 == selected);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final width = (constraints.maxWidth / 6).clamp(48.0, 84.0);
+        return Wrap(
+          runSpacing: 14,
+          alignment: WrapAlignment.center,
+          children: [
+            _Swatch(
+              width: width,
+              label: 'Clear',
+              selected: selected == null,
+              onTap: () => onSelected(null),
+            ),
+            for (final (label, color) in _accents)
+              _Swatch(
+                width: width,
+                label: label,
+                color: color,
+                selected: selected == color,
+                onTap: () => onSelected(color),
+              ),
+            _Swatch(
+              width: width,
+              label: 'Custom',
+              rainbow: true,
+              color: custom ? selected : null,
+              selected: custom,
+              onTap: onCustom,
+            ),
+          ],
+        );
+      }),
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({
+    required this.width,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.color,
+    this.rainbow = false,
+  });
+
+  final double width;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color? color;
+  final bool rainbow;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: width,
+          child: Column(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? colors.onSurface : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                    border: color == null && !rainbow
+                        ? Border.all(color: colors.onSurfaceVariant)
+                        : null,
+                    gradient: rainbow && color == null
+                        ? SweepGradient(colors: [
+                            for (final (_, accent) in _accents) accent,
+                            _accents.first.$2,
+                          ])
+                        : null,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall
+                    ?.copyWith(color: colors.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

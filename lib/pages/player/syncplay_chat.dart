@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/pages/player/controller/player_models.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 /// Watch Together messages, shown over the picture for a few seconds each.
 class SyncPlayChatOverlay extends StatefulWidget {
@@ -269,7 +270,7 @@ class _SyncPlayChatFieldState extends State<SyncPlayChatField> {
             padding: EdgeInsets.zero,
             color: ink,
             disabledColor: ink.withValues(alpha: 0.4),
-            icon: const Icon(Icons.arrow_circle_up_rounded, size: 28),
+            icon: const SFIcon(SF.arrowUp, size: 28),
             onPressed:
                 value.text.trim().isEmpty ? null : () => unawaited(_send()),
           ),

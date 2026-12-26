@@ -5,6 +5,7 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/services/storage/image_cache_service.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class StorageSettingsPage extends StatefulWidget {
   const StorageSettingsPage({super.key});
@@ -29,7 +30,7 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
     final confirmed = await KazumiDialog.show<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.cleaning_services_rounded),
+        icon: const SFIcon(SF.storage),
         title: const Text('Clear image cache?'),
         content: const Text('Images download again when needed. Videos, history and settings are kept.'),
         actions: [
@@ -76,7 +77,7 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
                 title: const Text('Downloaded'),
                 tiles: [
                   SettingsTile(
-                    leading: Icons.image_outlined,
+                    leading: SF.photo,
                     title: const Text('Clear image cache'),
                     description: Text(_cacheDescription(snapshot)),
                     enabled: snapshot.connectionState == ConnectionState.done &&
@@ -89,9 +90,9 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
                             ? IconButton(
                                 tooltip: 'Measure again',
                                 onPressed: _refreshSize,
-                                icon: const Icon(Icons.refresh_rounded),
+                                icon: const SFIcon(SF.refresh),
                               )
-                            : const Icon(Icons.cleaning_services_rounded),
+                            : const SFIcon(SF.storage),
                   ),
                 ],
               ),
@@ -99,9 +100,9 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
                 title: const Text('Diagnostics'),
                 tiles: [
                   SettingsTile(
-                    leading: Icons.receipt_long_rounded,
+                    leading: SF.logs,
                     title: const Text('Error logs'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const SFIcon(SF.chevronRight),
                     onPressed: (_) =>
                         context.pushNamed('/settings/storage/logs'),
                   ),

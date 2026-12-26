@@ -10,6 +10,7 @@ import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/modules/bangumi/episode_item.dart';
 import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/pages/video/player_panel_layout.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class EpisodeCommentsView extends StatelessWidget {
   const EpisodeCommentsView({
@@ -97,7 +98,7 @@ class EpisodeCommentsView extends StatelessWidget {
                   hasScrollBody: false,
                   child: GeneralErrorWidget(
                     compact: true,
-                    icon: Icons.cloud_off_rounded,
+                    icon: SF.cloudOff,
                     title: 'Couldn\'t load comments',
                     errMsg: 'Check your connection and try again',
                     onRetry: onRefresh,
@@ -109,12 +110,12 @@ class EpisodeCommentsView extends StatelessWidget {
                   hasScrollBody: false,
                   child: GeneralEmptyState(
                     compact: true,
-                    icon: Icons.forum_outlined,
+                    icon: SF.chats,
                     title: 'No discussion for this episode yet',
                     actions: [
                       StateActionButton.tonal(
                         onPressed: onSelectEpisode,
-                        icon: Icons.swap_horiz_rounded,
+                        icon: SF.swap,
                         text: 'Change episode',
                       ),
                     ],
@@ -275,10 +276,10 @@ class _CommentsControlBar extends StatelessWidget {
                 backgroundColor: colors.surfaceContainer,
                 foregroundColor: colors.onSurfaceVariant,
               ),
-              icon: Icon(
+              icon: SFIcon(
                 isAscending
-                    ? Icons.arrow_upward_rounded
-                    : Icons.arrow_downward_rounded,
+                    ? SF.arrowUp
+                    : SF.arrowDown,
                 size: 20,
               ),
             ),
@@ -310,8 +311,8 @@ class _RefreshErrorBanner extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
         child: Row(
           children: [
-            Icon(
-              Icons.cloud_off_rounded,
+            SFIcon(
+              SF.cloudOff,
               size: 18,
               color: colors.onErrorContainer,
             ),

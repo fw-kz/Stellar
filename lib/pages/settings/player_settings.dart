@@ -9,6 +9,7 @@ import 'package:kazumi/pages/settings/low_memory_mode_settings.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class PlayerSettingsPage extends StatefulWidget {
   const PlayerSettingsPage({super.key});
@@ -234,7 +235,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
             title: Text('Decoding and rendering'),
             tiles: [
               SettingsTile.switchTile(
-                leading: Icons.memory_rounded,
+                leading: SF.chip,
                 onToggle: (value) async {
                   hAenable = value ?? !hAenable;
                   await GStorage.putSetting<bool>(
@@ -245,7 +246,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 initialValue: hAenable,
               ),
               SettingsTile(
-                leading: Icons.developer_board_rounded,
+                leading: SF.chip,
                 onPressed: (_) async {
                   await context.pushNamed('/settings/player/decoder');
                 },
@@ -254,7 +255,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
               ),
               const LowMemoryModeSettingsTile(),
               SettingsTile(
-                leading: Icons.auto_awesome_rounded,
+                leading: SF.sparkles,
                 onPressed: (_) async {
                   context.pushNamed('/settings/player/super');
                 },
@@ -266,7 +267,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
             title: Text('Playback behaviour'),
             tiles: [
               SettingsTile.switchTile(
-                leading: Icons.headphones_rounded,
+                leading: SF.headphones,
                 onToggle: (value) async {
                   backgroundPlayback = value ?? !backgroundPlayback;
                   await GStorage.putSetting<bool>(
@@ -278,7 +279,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 initialValue: backgroundPlayback,
               ),
               SettingsTile.switchTile(
-                leading: Icons.history_rounded,
+                leading: SF.history,
                 onToggle: (value) async {
                   playResume = value ?? !playResume;
                   await GStorage.putSetting<bool>(
@@ -290,7 +291,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 initialValue: playResume,
               ),
               SettingsTile.switchTile(
-                leading: Icons.playlist_play_rounded,
+                leading: SF.playlist,
                 onToggle: (value) async {
                   autoPlayNext = value ?? !autoPlayNext;
                   await GStorage.putSetting<bool>(
@@ -302,7 +303,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 initialValue: autoPlayNext,
               ),
               SettingsTile.switchTile(
-                leading: Icons.block_rounded,
+                leading: SF.block,
                 onToggle: (value) async {
                   forceAdBlocker = value ?? !forceAdBlocker;
                   await GStorage.putSetting<bool>(
@@ -314,7 +315,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 initialValue: forceAdBlocker,
               ),
               SettingsTile.switchTile(
-                leading: Icons.animation_rounded,
+                leading: SF.motion,
                 onToggle: (value) async {
                   playerDisableAnimations = value ?? !playerDisableAnimations;
                   await GStorage.putSetting<bool>(
@@ -327,7 +328,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 initialValue: playerDisableAnimations,
               ),
               SettingsTile.switchTile(
-                leading: Icons.swipe_vertical_rounded,
+                leading: SF.swipe,
                 onToggle: (value) async {
                   brightnessVolumeGesture = value ?? !brightnessVolumeGesture;
                   await GStorage.putSetting<bool>(
@@ -340,7 +341,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 initialValue: brightnessVolumeGesture,
               ),
               SettingsTile.switchTile(
-                leading: Icons.visibility_off_rounded,
+                leading: SF.eyeOff,
                 onToggle: (value) async {
                   privateMode = value ?? !privateMode;
                   await GStorage.putSetting<bool>(
@@ -357,7 +358,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
             title: Text('Diagnostics'),
             tiles: [
               SettingsTile.switchTile(
-                leading: Icons.error_outline_rounded,
+                leading: SF.alert,
                 onToggle: (value) async {
                   showPlayerError = value ?? !showPlayerError;
                   await GStorage.putSetting<bool>(
@@ -369,7 +370,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 initialValue: showPlayerError,
               ),
               SettingsTile.switchTile(
-                leading: Icons.bug_report_rounded,
+                leading: SF.bug,
                 onToggle: (value) async {
                   playerDebugMode = value ?? !playerDebugMode;
                   await GStorage.putSetting<bool>(
@@ -381,7 +382,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 initialValue: playerDebugMode,
               ),
               SettingsDropdownTile<int>(
-                leading: Icons.receipt_long_rounded,
+                leading: SF.logs,
                 title: const Text('Log level'),
                 description: const Text('How much the player logs'),
                 value: playerLogLevel,
@@ -395,7 +396,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
             title: Text('Playback values'),
             tiles: [
               SettingsSliderTile(
-                leading: Icons.speed_rounded,
+                leading: SF.speed,
                 title: Text('Default speed'),
                 value: defaultPlaySpeed,
                 min: 0.25,
@@ -406,7 +407,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                     double.parse(value.toStringAsFixed(2))),
               ),
               SettingsSliderTile(
-                leading: Icons.fast_forward_rounded,
+                leading: SF.forward,
                 title: Text('Hold speed'),
                 description: Text('Speed while holding the screen'),
                 value: defaultShortcutForwardPlaySpeed,
@@ -418,7 +419,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                     double.parse(value.toStringAsFixed(2))),
               ),
               SettingsTile(
-                leading: Icons.skip_next_rounded,
+                leading: SF.next,
                 onPressed: (_) async {
                   await updateButtonSkipTime();
                 },
@@ -427,7 +428,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 value: Text('$playerButtonSkipTime s'),
               ),
               SettingsSliderTile(
-                leading: Icons.timer_rounded,
+                leading: SF.timer,
                 title: Text('Hide controls after'),
                 description: Text('How long the controls stay on screen'),
                 value: playerControllerLayerDisappearSeconds,
@@ -439,7 +440,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 onChanged: updatePlayerControllerLayerDisappearSeconds,
               ),
               SettingsDropdownTile<PlayerAspectRatio>(
-                leading: Icons.aspect_ratio_rounded,
+                leading: SF.aspect,
                 title: const Text('Default aspect ratio'),
                 value: defaultAspectRatioMode,
                 options: {
@@ -452,7 +453,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
           SettingsSection(
             tiles: [
               SettingsTile(
-                leading: Icons.settings_backup_restore_rounded,
+                leading: SF.reset,
                 onPressed: (_) => resetPlayerSettings(),
                 title: Text('Reset settings'),
                 description: Text('Set all playback settings back to default'),

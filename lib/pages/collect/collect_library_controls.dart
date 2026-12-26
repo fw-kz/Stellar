@@ -84,9 +84,9 @@ class _CollectLayoutSwitch extends StatelessWidget {
           ButtonSegment(
             value: layout,
             tooltip: '${layout.label} layout',
-            icon: Icon(layout == CollectLayout.list
-                ? Icons.view_list_rounded
-                : Icons.grid_view_rounded),
+            icon: SFIcon(layout == CollectLayout.list
+                ? SF.list
+                : SF.grid),
           ),
       ],
       selected: value,
@@ -128,12 +128,12 @@ class _CollectSortMenu extends StatelessWidget {
                         Theme.of(context).colorScheme.onSurfaceVariant,
                     minimumSize: const Size(48, 48),
                   ),
-                  icon: const Icon(Icons.sort_rounded, size: 20),
+                  icon: const SFIcon(SF.sort, size: 20),
                   label: Text(value.label),
                 )
               : IconButton(
                   onPressed: toggle,
-                  icon: const Icon(Icons.sort_rounded),
+                  icon: const SFIcon(SF.sort),
                 ),
         );
       },

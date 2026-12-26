@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:kazumi/pages/video/player_panel_layout.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class PlayerContentTabs extends StatelessWidget {
   const PlayerContentTabs({
@@ -47,7 +48,7 @@ class PlayerContentTabs extends StatelessWidget {
                       backgroundColor: colors.surfaceContainer,
                       foregroundColor: colors.onSurfaceVariant,
                     ),
-                    icon: const Icon(Icons.close_rounded, size: 20),
+                    icon: const SFIcon(SF.close, size: 20),
                   ),
                 ],
               ],

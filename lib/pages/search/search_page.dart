@@ -18,6 +18,7 @@ import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/utils/date_time.dart';
 import 'package:kazumi/utils/search_parser.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 part 'search_filter_sheet.dart';
 part 'search_widgets.dart';
@@ -151,18 +152,18 @@ class _SearchPageState extends State<SearchPage> {
         leading: IconButton(
           tooltip: 'Search',
           onPressed: () => _submit(_input.text),
-          icon: const Icon(Icons.search_rounded),
+          icon: const SFIcon(SF.search),
         ),
         trailing: [
           if (value.text.isNotEmpty || _hasSearched)
             IconButton(
                 tooltip: 'Clear search',
                 onPressed: _clearSearch,
-                icon: const Icon(Icons.close_rounded)),
+                icon: const SFIcon(SF.close)),
           IconButton(
             tooltip: 'Image search',
             onPressed: _imageSearch,
-            icon: const Icon(Icons.image_search_rounded),
+            icon: const SFIcon(SF.imageSearch),
           ),
         ],
         onSubmitted: _submit,
@@ -186,10 +187,10 @@ class _SearchPageState extends State<SearchPage> {
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            leading: const Icon(Icons.tune_rounded),
+            leading: const SFIcon(SF.sliders),
             title: const Text('Browse with filters'),
             subtitle: const Text('Genre, release date and rating'),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const SFIcon(SF.chevronRight),
             onTap: _showFilters,
           )),
       const SizedBox(height: 28),
@@ -228,7 +229,7 @@ class _SearchPageState extends State<SearchPage> {
                           horizontal: 16, vertical: 4),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16)),
-                      leading: Icon(Icons.history_rounded,
+                      leading: SFIcon(SF.history,
                           color: theme.colorScheme.onSurfaceVariant, size: 22),
                       title: Text(_readableQuery(history.keyword),
                           maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -237,8 +238,8 @@ class _SearchPageState extends State<SearchPage> {
                               tooltip: 'Delete this search',
                               onPressed: () =>
                                   _controller.deleteSearchHistory(history),
-                              icon: const Icon(Icons.close_rounded, size: 20))
-                          : Icon(Icons.north_west_rounded,
+                              icon: const SFIcon(SF.close, size: 20))
+                          : SFIcon(SF.arrowUpLeft,
                               size: 18,
                               color: theme.colorScheme.onSurfaceVariant),
                       onTap: () => _submit(history.keyword),
@@ -291,7 +292,7 @@ class _SearchPageState extends State<SearchPage> {
                       _controller.notShowWatchedBangumis ||
                       _controller.notShowAbandonedBangumis,
                   smallSize: 6,
-                  child: const Icon(Icons.tune_rounded)),
+                  child: const SFIcon(SF.sliders)),
             ),
           ]),
           Text(
@@ -315,14 +316,14 @@ class _SearchPageState extends State<SearchPage> {
       else if (allItems.isEmpty)
         const SliverToBoxAdapter(
           child: GeneralEmptyState(
-            icon: Icons.search_off_rounded,
+            icon: SF.searchNone,
             title: 'No titles found',
           ),
         )
       else if (items.isEmpty)
         SliverToBoxAdapter(
             child: GeneralEmptyState(
-          icon: Icons.filter_alt_off_rounded,
+          icon: SF.filterOff,
           title: 'Your filters hid these titles',
           actions: [
             StateActionButton.tonal(
@@ -330,7 +331,7 @@ class _SearchPageState extends State<SearchPage> {
                 await _controller.setNotShowWatchedBangumis(false);
                 await _controller.setNotShowAbandonedBangumis(false);
               },
-              icon: Icons.visibility_outlined,
+              icon: SF.eye,
               text: 'Show all',
             ),
           ],
@@ -353,7 +354,7 @@ class _SearchPageState extends State<SearchPage> {
                       : _controller.hasMoreSearchResults
                           ? TextButton.icon(
                               onPressed: _loadMore,
-                              icon: const Icon(Icons.expand_more_rounded),
+                              icon: const SFIcon(SF.chevronDown),
                               label: const Text('Show more'))
                           : Text('That\'s everything',
                               style: Theme.of(context)

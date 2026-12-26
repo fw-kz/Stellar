@@ -260,7 +260,7 @@ class _SearchFilterSheetState extends State<_SearchFilterSheet> {
                         suffixIcon: IconButton(
                             tooltip: 'Add tag',
                             onPressed: () => _addTag(_tagController.text),
-                            icon: const Icon(Icons.add_rounded))),
+                            icon: const SFIcon(SF.plus))),
                     onSubmitted: _addTag,
                   ),
                 ],
@@ -294,7 +294,7 @@ class _SearchFilterSheetState extends State<_SearchFilterSheet> {
                       child: Wrap(spacing: 8, children: [
                         TextButton.icon(
                             onPressed: _pickCustomDateRange,
-                            icon: const Icon(Icons.date_range_outlined),
+                            icon: const SFIcon(SF.calendar),
                             label: const Text('Custom dates')),
                         if (_draft.dateRange != null ||
                             _draft.season.isNotEmpty)

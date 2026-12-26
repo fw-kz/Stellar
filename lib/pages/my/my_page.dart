@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
-import 'package:kazumi/bean/appbar/sys_app_bar.dart';
 import 'package:kazumi/pages/menu/route_visibility.dart';
 import 'package:kazumi/pages/my/my_controller.dart';
 import 'package:kazumi/pages/my/my_space_view.dart';
+import 'package:kazumi/pages/settings/settings_summary.dart';
 
 class MyPage extends StatefulWidget {
   const MyPage({super.key, required this.controller});
@@ -60,34 +60,29 @@ class _MyPageState extends State<MyPage> {
         MyDestination.sync => '/settings/sync',
         MyDestination.storage => '/settings/storage',
         MyDestination.about => '/settings/about/',
+        MyDestination.all => '/settings/',
       });
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: SysAppBar(
-        toolbarHeight: 72,
-        large: true,
-        title: const Text('Settings'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: MySettingsButton(
-              onTap: () => context.pushNamed('/settings/'),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: Observer(
-          builder: (context) => MySpaceView(
-            stats: widget.controller.watchStats,
-            onOpen: _open,
-          ),
-        ),
-      ),
+    // Rebuilt on the way back from a page that changed one of the values.
+    RouteVisibility.isCoveredOf(context);
+    return Observer(
+      builder: (context) {
+        final stats = widget.controller.watchStats;
+        return MySpaceView(
+          stats: stats,
+          onOpen: _open,
+          values: {
+            if (stats.downloadTaskCount > 0)
+              MyDestination.downloads: '${stats.downloadTaskCount}',
+            MyDestination.rules: SettingsSummary.sources(),
+            MyDestination.theme: SettingsSummary.theme(),
+            MyDestination.sync: SettingsSummary.sync(),
+            MyDestination.about: SettingsSummary.version(),
+          },
+        );
+      },
     );
   }
 }

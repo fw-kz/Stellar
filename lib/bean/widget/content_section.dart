@@ -18,9 +18,8 @@ class SectionHeader extends StatelessWidget {
         Semantics(
           header: true,
           child: DefaultTextStyle.merge(
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w600,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
             child: title,
           ),
@@ -68,7 +67,7 @@ class ContentSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
             child: SectionHeader(
               title: Text(title),
               description: description == null ? null : Text(description!),

@@ -14,6 +14,7 @@ import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/modules/characters/character_item.dart';
 import 'package:kazumi/modules/staff/staff_item.dart';
 import 'package:kazumi/utils/constants.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class InfoTabView extends StatefulWidget {
   const InfoTabView({
@@ -202,7 +203,7 @@ class _InfoTabViewState extends State<InfoTabView> {
                   return const SliverFillRemaining(
                     hasScrollBody: false,
                     child: GeneralEmptyState(
-                      icon: Icons.account_tree_rounded,
+                      icon: SF.branch,
                       title: 'No related titles',
                     ),
                   );
@@ -348,7 +349,7 @@ class _InfoTabViewState extends State<InfoTabView> {
                 return const SliverFillRemaining(
                   hasScrollBody: false,
                   child: GeneralEmptyState(
-                    icon: Icons.groups_rounded,
+                    icon: SF.groups,
                     title: 'No staff listed',
                   ),
                 );
@@ -426,7 +427,7 @@ class _InfoTabViewState extends State<InfoTabView> {
                 return const SliverFillRemaining(
                   hasScrollBody: false,
                   child: GeneralEmptyState(
-                    icon: Icons.people_alt_rounded,
+                    icon: SF.people,
                     title: 'No characters listed',
                   ),
                 );

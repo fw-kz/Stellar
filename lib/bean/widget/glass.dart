@@ -4,6 +4,8 @@ import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:kazumi/services/logging/logger.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
+import 'package:kazumi/utils/theme.dart';
 
 /// Regular glass stays readable over anything, clear glass suits video, and a
 /// lens leaves what is under it sharp.
@@ -65,7 +67,9 @@ class Glass extends StatelessWidget {
               : CNGlassEffectShape.rect,
           cornerRadius: radius,
           // Keeps white symbols readable over a bright picture.
-          tint: style == GlassStyle.clear ? const Color(0x40000000) : null,
+          tint: style == GlassStyle.clear
+              ? const Color(0x40000000)
+              : chosenAccent()?.withValues(alpha: 0.14),
         ),
         child: content,
       );
@@ -136,7 +140,7 @@ class GlassIconButton extends StatelessWidget {
       child: Glass(
         child: SizedBox.square(
           dimension: size,
-          child: Icon(
+          child: SFIcon(
             icon,
             size: size * 0.48,
             color: Theme.of(context).colorScheme.onSurface,
@@ -148,7 +152,7 @@ class GlassIconButton extends StatelessWidget {
 
   /// The back button used by every page.
   static Widget back(VoidCallback onPressed) => GlassIconButton(
-    icon: Icons.arrow_back_ios_new_rounded,
+    icon: SF.back,
     symbol: 'chevron.left',
     label: 'Back',
     onPressed: onPressed,
@@ -208,7 +212,7 @@ class PlayPill extends StatelessWidget {
     super.key,
     required this.onPressed,
     this.label = 'Play',
-    this.icon = Icons.play_arrow_rounded,
+    this.icon = SF.play,
   });
 
   final VoidCallback onPressed;
@@ -226,7 +230,7 @@ class PlayPill extends StatelessWidget {
       shape: const StadiumBorder(),
       textStyle: Theme.of(context).textTheme.titleMedium,
     ),
-    icon: Icon(icon, size: 26),
+    icon: SFIcon(icon, size: 26),
     label: Text(label),
   );
 }

@@ -10,6 +10,7 @@ import 'package:kazumi/bean/widget/loading_indicator.dart';
 import 'package:kazumi/bean/widget/split_list_row.dart';
 import 'package:kazumi/bean/widget/split_list_selector.dart';
 import 'package:kazumi/modules/bangumi/episode_item.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 typedef _IndexedEpisode = ({int listIndex, EpisodeInfo info});
 
@@ -119,7 +120,7 @@ class _EpisodeCommentsPickerState extends State<EpisodeCommentsPicker> {
       return const GeneralEmptyState(
         key: ValueKey('empty'),
         compact: true,
-        icon: Icons.video_library_outlined,
+        icon: SF.videos,
         title: 'No episode list found',
       );
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 const EdgeInsets materialBottomSheetContentPadding =
     EdgeInsets.fromLTRB(24, 0, 24, 24);
@@ -62,7 +63,7 @@ class MaterialBottomSheetHeader extends StatelessWidget {
                 IconButton(
                   onPressed: onClose,
                   tooltip: 'Close',
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const SFIcon(SF.close),
                 ),
               ],
             ],

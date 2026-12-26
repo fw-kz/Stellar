@@ -24,19 +24,45 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
   /// The shell sits at the bottom of the root stack and stays mounted while
   /// other pages cover it, so it publishes that state for its subtree.
   bool _isCovered = false;
+  Route<Object?>? _route;
+
+  @override
+  void initState() {
+    super.initState();
+    TabBarModel.instance
+      ..onSelected = _selectFromBar
+      ..onSearch = _openSearch
+      ..index = _selectedIndex
+      ..want(this, true);
+  }
+
+  /// The bar also floats over the settings pages, which cover this shell.
+  void _selectFromBar(int index) {
+    if (_isCovered) {
+      rootNavigatorKey.currentState
+          ?.popUntil((route) => route == _route);
+    }
+    _selectDestination(index);
+  }
+
+  void _openSearch() {
+    final top = rootNavigatorKey.currentContext;
+    if (top != null) context.pushNamed<void>('/search/');
+  }
 
   @override
   void didUpdateWidget(covariant ScaffoldMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.location != widget.location) {
       _selectedIndex = menu.indexForPath(widget.location);
+      TabBarModel.instance.index = _selectedIndex;
     }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final route = ModalRoute.of(context);
+    final route = _route = ModalRoute.of(context);
     if (route is PageRoute<void>) {
       rootRouteObserver.subscribe(this, route);
     }
@@ -45,6 +71,7 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
   @override
   void dispose() {
     rootRouteObserver.unsubscribe(this);
+    TabBarModel.instance.want(this, false);
     super.dispose();
   }
 
@@ -58,6 +85,7 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     if (!mounted || _isCovered == value) {
       return;
     }
+    TabBarModel.instance.want(this, !value);
     setState(() => _isCovered = value);
   }
 
@@ -70,6 +98,9 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     if (outlet == null) return;
     outlet.navigate('/tab${menu.getPath(index)}/');
     setState(() => _selectedIndex = index);
+    TabBarModel.instance
+      ..index = index
+      ..expand();
   }
 
   void _handleSystemBack(BuildContext context) {
@@ -107,7 +138,7 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
             _handleSystemBack(context);
           }
         },
-        child: _bottomMenu(context, _selectedIndex),
+        child: _bottomMenu(context),
       ),
     );
   }
@@ -124,15 +155,6 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     );
   }
 
-  Widget _bottomMenu(BuildContext context, int selectedIndex) {
-    return Scaffold(
-      extendBody: true,
-      body: _outlet(context),
-      bottomNavigationBar: AppTabBar(
-        index: selectedIndex,
-        onSelected: _selectDestination,
-        onSearch: () async => context.pushNamed<void>('/search/'),
-      ),
-    );
-  }
+  Widget _bottomMenu(BuildContext context) =>
+      Scaffold(body: TabBarInset(child: _outlet(context)));
 }

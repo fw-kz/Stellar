@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class RuleCard extends StatelessWidget {
   const RuleCard({
@@ -83,10 +84,10 @@ class RuleCard extends StatelessWidget {
                           borderRadius:
                               BorderRadius.circular(installed ? 24 : 16),
                         ),
-                        child: Icon(
+                        child: SFIcon(
                           selected
-                              ? Icons.check_rounded
-                              : Icons.extension_rounded,
+                              ? SF.check
+                              : SF.puzzle,
                           color: selected || installed
                               ? colors.onSecondaryContainer
                               : colors.onPrimaryContainer,

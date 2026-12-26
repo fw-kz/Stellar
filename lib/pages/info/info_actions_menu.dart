@@ -9,6 +9,7 @@ import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:saver_gallery/saver_gallery.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class InfoActionsMenu extends StatefulWidget {
   const InfoActionsMenu({super.key, required this.bangumiItem});
@@ -90,7 +91,7 @@ class _InfoActionsMenuState extends State<InfoActionsMenu> {
   @override
   Widget build(BuildContext context) {
     return GlassMenuButton(
-      icon: Icons.more_horiz_rounded,
+      icon: SF.more,
       symbol: 'ellipsis',
       label: 'More actions',
       entries: [

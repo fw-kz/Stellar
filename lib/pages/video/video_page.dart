@@ -25,6 +25,7 @@ import 'package:kazumi/pages/video/video_system_bars.dart';
 import 'package:kazumi/services/player/timed_shutdown_service.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/episode_url.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class VideoPage extends StatefulWidget {
   const VideoPage({
@@ -285,7 +286,7 @@ class _VideoPageState extends State<VideoPage>
                       return MediaErrorWidget(
                         title: 'Can\'t play right now',
                         errMsg: errorMessage,
-                        icon: Icons.videocam_off_outlined,
+                        icon: SF.videoOff,
                       );
                     }
                     return Center(
@@ -340,13 +341,13 @@ class _VideoPageState extends State<VideoPage>
                     child: Row(
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.arrow_back,
+                            icon: const SFIcon(SF.back,
                                 color: Colors.white),
                             onPressed: _onBackPressed,
                           ),
                           const Spacer(),
                           IconButton(
-                            icon: const Icon(Icons.refresh_outlined,
+                            icon: const SFIcon(SF.refresh,
                                 color: Colors.white),
                             onPressed: () {
                               changeEpisode(
@@ -358,16 +359,16 @@ class _VideoPageState extends State<VideoPage>
                           if (layout.hasSidePanel)
                             IconButton(
                               onPressed: _toggleSidePanel,
-                              icon: const Icon(
-                                Icons.menu_open_rounded,
+                              icon: const SFIcon(
+                                SF.playlist,
                                 color: Colors.white,
                               ),
                             ),
                           IconButton(
-                            icon: Icon(
+                            icon: SFIcon(
                                 showDebugLog
-                                    ? Icons.bug_report
-                                    : Icons.bug_report_outlined,
+                                    ? SF.bug
+                                    : SF.bug,
                                 color: Colors.white),
                             onPressed: _toggleDebugConsole,
                           ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class DownloadSettingsPage extends StatefulWidget {
   const DownloadSettingsPage({super.key});
@@ -35,7 +36,7 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
             title: Text('Simultaneous downloads'),
             tiles: [
               SettingsSliderTile(
-                leading: Icons.video_library_rounded,
+                leading: SF.videos,
                 title: Text('Episodes at once'),
                 description: Text('How many episodes download together'),
                 value: parallelEpisodes.toDouble(),
@@ -52,7 +53,7 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
                 },
               ),
               SettingsSliderTile(
-                leading: Icons.call_split_rounded,
+                leading: SF.branch,
                 title: Text('Parts at once'),
                 description: Text('How many parts of each episode download together'),
                 value: parallelSegments.toDouble(),
@@ -74,7 +75,7 @@ class _DownloadSettingsPageState extends State<DownloadSettingsPage> {
             title: Text('About these settings'),
             tiles: [
               SettingsTile(
-                leading: Icons.info_outline_rounded,
+                leading: SF.info,
                 title: Text('Simultaneous downloads'),
                 description: Text(
                   '• Episodes at once: how many videos download together\n'

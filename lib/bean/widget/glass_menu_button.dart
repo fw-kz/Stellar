@@ -2,6 +2,7 @@ import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/widget/glass.dart';
 import 'package:kazumi/bean/widget/kazumi_menu.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class GlassMenuEntry {
   const GlassMenuEntry({
@@ -98,8 +99,8 @@ class GlassMenuButton extends StatelessWidget {
                   for (final entry in entries)
                     KazumiMenuItem(
                       label: entry.label,
-                      leadingIcon: Icon(
-                        Icons.check_rounded,
+                      leadingIcon: SFIcon(
+                        SF.check,
                         size: 20,
                         color: entry.selected
                             ? Theme.of(context).colorScheme.onSurface
@@ -119,7 +120,7 @@ class GlassMenuButton extends StatelessWidget {
         child: Glass(
           child: SizedBox.square(
             dimension: size,
-            child: Icon(
+            child: SFIcon(
               icon,
               size: size * 0.52,
               color: Theme.of(context).colorScheme.onSurface,

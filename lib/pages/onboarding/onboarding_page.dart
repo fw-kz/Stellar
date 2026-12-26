@@ -9,6 +9,7 @@ import 'package:kazumi/pages/onboarding/steps/disclaimer_step.dart';
 import 'package:kazumi/pages/onboarding/steps/plugin_shop_step.dart';
 import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({
@@ -127,8 +128,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
         ),
         onPressed: () => _navigate(forward: true),
         iconAlignment: IconAlignment.end,
-        icon: Icon(
-            _isLastStep ? Icons.check_rounded : Icons.arrow_forward_rounded),
+        icon: SFIcon(
+            _isLastStep ? SF.check : SF.arrowRight),
         label: Text(_primaryLabel),
       );
       return Padding(
@@ -200,7 +201,7 @@ class _SkipRulesDialog extends StatelessWidget {
   Widget build(BuildContext context) => AlertDialog(
         scrollable: true,
         constraints: const BoxConstraints(maxWidth: 560),
-        icon: const Icon(Icons.warning_amber_rounded),
+        icon: const SFIcon(SF.warning),
         title: const Text('Skip adding sources?'),
         content: const Text(
           'You need at least one source to search and play. You can add one later in Community sources.',

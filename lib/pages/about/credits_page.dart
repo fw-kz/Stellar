@@ -4,6 +4,7 @@ import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/widget/content_section.dart';
 import 'package:kazumi/pages/about/about_widgets.dart';
 import 'package:kazumi/request/config/api_endpoints.dart';
+import 'package:kazumi/bean/widget/symbols.dart';
 
 class CreditsPage extends StatelessWidget {
   const CreditsPage({super.key});
@@ -17,18 +18,18 @@ class CreditsPage extends StatelessWidget {
               title: 'Contributions',
               children: const [
                 AboutLinkTile(
-                  icon: Icons.people_outline_rounded,
+                  icon: SF.people,
                   title: 'Contributors',
                   url: '${ApiEndpoints.sourceUrl}/graphs/contributors',
                 ),
                 AboutLinkTile(
-                  icon: Icons.code_rounded,
+                  icon: SF.code,
                   title: 'Kazumi',
                   subtitle: 'The app this is built on',
                   url: ApiEndpoints.sourceUrl,
                 ),
                 AboutLinkTile(
-                  icon: Icons.palette_outlined,
+                  icon: SF.palette,
                   title: 'Vesper',
                   subtitle: 'Design inspiration',
                   url: 'https://github.com/DjangoCustard225/Vesper',
@@ -40,19 +41,19 @@ class CreditsPage extends StatelessWidget {
               title: 'Services',
               children: const [
                 AboutLinkTile(
-                  icon: Icons.menu_book_rounded,
+                  icon: SF.book,
                   title: 'AniList',
                   subtitle: 'Show info',
                   url: 'https://anilist.co',
                 ),
                 AboutLinkTile(
-                  icon: Icons.title_rounded,
+                  icon: SF.title,
                   title: 'ani.zip, TheTVDB and Metahub',
                   subtitle: 'Title artwork',
                   url: 'https://www.thetvdb.com',
                 ),
                 AboutLinkTile(
-                  icon: Icons.image_search_rounded,
+                  icon: SF.imageSearch,
                   title: 'trace.moe',
                   subtitle: 'Image search',
                   url: 'https://trace.moe',
@@ -64,43 +65,43 @@ class CreditsPage extends StatelessWidget {
               title: 'Open-source projects',
               children: const [
                 AboutLinkTile(
-                  icon: Icons.flutter_dash_rounded,
+                  icon: SF.app,
                   title: 'Flutter',
                   subtitle: 'App framework',
                   url: 'https://flutter.dev',
                 ),
                 AboutLinkTile(
-                  icon: Icons.play_circle_outline_rounded,
+                  icon: SF.playCircle,
                   title: 'media-kit',
                   subtitle: 'Video playback',
                   url: 'https://github.com/media-kit/media-kit',
                 ),
                 AboutLinkTile(
-                  icon: Icons.auto_awesome_rounded,
+                  icon: SF.sparkles,
                   title: 'Anime4K',
                   subtitle: 'Live upscaling',
                   url: 'https://github.com/bloc97/Anime4K',
                 ),
                 AboutLinkTile(
-                  icon: Icons.sync_rounded,
+                  icon: SF.sync,
                   title: 'Syncplay',
                   subtitle: 'Synced playback',
                   url: 'https://github.com/Syncplay/syncplay',
                 ),
                 AboutLinkTile(
-                  icon: Icons.account_tree_rounded,
+                  icon: SF.branch,
                   title: 'XpathSelector',
                   subtitle: 'XPath parsing',
                   url: 'https://github.com/simonkimi/xpath_selector',
                 ),
                 AboutLinkTile(
-                  icon: Icons.video_settings_rounded,
+                  icon: SF.video,
                   title: 'avbuild',
                   subtitle: 'Non-standard stream support',
                   url: 'https://github.com/wang-bin/avbuild',
                 ),
                 AboutLinkTile(
-                  icon: Icons.storage_rounded,
+                  icon: SF.storage,
                   title: 'Hive CE',
                   subtitle: 'Local storage',
                   url: 'https://github.com/IO-Design-Team/hive_ce',
