@@ -144,4 +144,73 @@ final class LabTests: XCTestCase {
         drag(0.35, 0.7); sleep(1); shot("bar-whole")
         at(0.09, 0.09).tap(); sleep(2); shot("settings")
     }
+
+    /// 0.8: Search, and going back by pulling down.
+    func test6Search() {
+        n = 100; open(); shot("discover")
+        at(0.879, 0.944).tap(); sleep(5); shot("search"); tree("tree-search")
+        drag(0.8, 0.3); sleep(2); shot("search-genres")
+        at(0.3, 0.5).tap(); sleep(4); shot("genre")
+        at(0.09, 0.09).tap(); sleep(2)
+        drag(0.3, 0.8); sleep(2); shot("search-top")
+        tap("Shows and films"); sleep(2); shot("keyboard")
+        app.typeText("frieren"); sleep(5); shot("typed"); tree("tree-typed")
+        app.typeText("\n"); sleep(2); shot("results")
+        tap("Sort by"); sleep(1); shot("sort")
+        tap("Rating", wait: 3, exact: true, last: true); sleep(4); shot("by-rating")
+        tap("Filters"); sleep(2); shot("filters")
+        tap("Fantasy", last: true); sleep(1)
+        tap("Season", last: true); sleep(1); shot("season")
+        tap("Back", last: true); sleep(1)
+        tap("Close", last: true); sleep(5); shot("filtered")
+        at(0.2, 0.5).tap(); sleep(5); shot("title")
+        at(0.5, 0.3).press(forDuration: 0.05, thenDragTo: at(0.54, 0.41), withVelocity: 120, thenHoldForDuration: 0.6)
+        sleep(2); shot("title-stays")
+        drag(0.75, 0.4); sleep(2); drag(0.4, 0.5); sleep(2); shot("title-scrolled")
+        drag(0.3, 0.8); sleep(2); drag(0.3, 0.8); sleep(3); shot("search-again")
+        at(0.5, 0.3).press(forDuration: 0.05, thenDragTo: at(0.5, 0.7)); sleep(3); shot("discover-again")
+        at(0.5, 0.35).tap(); sleep(4); shot("big-card")
+        at(0.5, 0.3).press(forDuration: 0.05, thenDragTo: at(0.45, 0.6), withVelocity: 500, thenHoldForDuration: 0.3)
+        sleep(2); shot("into-the-card")
+    }
+
+    /// The new player, with a video from the little site beside the tests.
+    func test7Player() {
+        n = 200; open()
+        at(0.5, 0.35).tap(); sleep(5)
+        tap("Play"); sleep(5); shot("sources"); tree("tree-sources")
+        tap("Lab Show"); sleep(5); shot("loading")
+        sleep(12); wake(); shot("upright"); tree("tree-upright")
+        wake(); tap("Options"); sleep(2); shot("upright-options")
+        tap("Upscaling", last: true); sleep(2); shot("upright-upscaling")
+        tap("Close", last: true); sleep(2)
+        wake(); tap("Full screen"); sleep(5); wake(); shot("wide"); tree("tree-wide")
+        wake(); tap("Upscaling"); sleep(2); shot("upscaling"); tree("tree-upscaling")
+        for look in ["Natural", "Vivid", "Cinema", "Cool", "Retro"] { tap(look, wait: 2); sleep(1); shot("look-\(look)") }
+        tap("Sharpen", wait: 3); sleep(3); shot("sharpen")
+        at(0.2, 0.3).tap(); sleep(2); shot("pane-closed")
+        wake(); tap("Speed"); sleep(2); shot("speed")
+        tap("1.5", wait: 3); sleep(2); shot("speed-15")
+        at(0.2, 0.3).tap(); sleep(2)
+        wake(); shot("speed-in-bar"); tap("Episodes"); sleep(2); shot("episodes")
+        tap("Show as a grid", wait: 3); sleep(1); shot("episodes-grid")
+        at(0.2, 0.3).tap(); sleep(2)
+        wake(); tap("Options"); sleep(2); shot("options")
+        at(0.2, 0.3).tap(); sleep(2)
+        at(0.8, 0.7).press(forDuration: 0.05, thenDragTo: at(0.8, 0.45), withVelocity: 200, thenHoldForDuration: 1); shot("volume")
+        at(0.2, 0.7).press(forDuration: 0.05, thenDragTo: at(0.2, 0.5), withVelocity: 200, thenHoldForDuration: 1); shot("brightness")
+        at(0.4, 0.45).press(forDuration: 0.05, thenDragTo: at(0.6, 0.45), withVelocity: 200, thenHoldForDuration: 1); shot("seek")
+        sleep(2); wake(); tap("Lock controls"); sleep(1); shot("locked")
+        sleep(6); at(0.4, 0.3).tap(); sleep(1); shot("locked-again")
+        tap("Unlock controls", wait: 3); sleep(1); shot("unlocked")
+        wake(); tap("Back", exact: true); sleep(4); shot("upright-again")
+        wake(); tap("Back", exact: true); sleep(4); shot("title-again")
+    }
+
+    /// Brings the controls back if they have gone.
+    private func wake() {
+        let any = app.descendants(matching: .any)
+        let there = any.matching(NSPredicate(format: "label == %@", "Options")).firstMatch
+        if !there.exists { at(0.3, app.frame.width > app.frame.height ? 0.3 : 0.12).tap(); usleep(700_000) }
+    }
 }
