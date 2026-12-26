@@ -34,7 +34,7 @@ class _SuperResolutionSettingsState extends State<SuperResolutionSettings> {
           SettingsRadioSection<SuperResolutionMode>(
             title: Text('Level'),
             bottomInfo: const Text(
-                'The difference shows best in full screen. Needs hardware decoding.'),
+                'Each level cleans up the video, draws it at the size of your screen and sharpens the outlines. Quality uses the most battery. Needs hardware decoding.'),
             groupValue: superResolutionMode,
             onChanged: (SuperResolutionMode? value) {
               if (value == null) return;

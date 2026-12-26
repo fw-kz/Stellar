@@ -46,9 +46,11 @@ class SettingsKeys {
     true,
     group: SettingGroup.player,
   );
+  /// Up to 0.7 this was stored as `hardwareDecoder` and started as automatic.
+  /// The new name lets every phone start from VideoToolbox once.
   static const hardwareDecoder = SettingKey<String>(
-    _SettingBoxKey.hardwareDecoder,
-    'auto-safe',
+    'videoDecoder',
+    'videotoolbox',
     group: SettingGroup.player,
   );
   static const searchEnhanceEnable = SettingKey<bool>(
@@ -442,7 +444,6 @@ class SettingsKeys {
 // existing persisted key.
 class _SettingBoxKey {
   static const String hAenable = 'hAenable',
-      hardwareDecoder = 'hardwareDecoder',
       searchEnhanceEnable = 'searchEnhanceEnable',
       defaultPlaySpeed = 'defaultPlaySpeed',
       defaultShortcutForwardPlaySpeed = 'defaultShortcutForwardPlaySpeed',

@@ -12,6 +12,13 @@ class DecoderSettings extends StatefulWidget {
 }
 
 class _DecoderSettingsState extends State<DecoderSettings> {
+  static const _descriptions = {
+    'videotoolbox': 'Apple\'s own decoder, the best choice for an iPhone',
+    'videotoolbox-copy': 'Slower, for videos that show a wrong picture',
+    'auto-safe': 'The player chooses',
+    'auto-copy': 'The player chooses, slower',
+  };
+
   late String _decoder = GStorage.getSetting(SettingsKeys.hardwareDecoder);
 
   @override
@@ -24,7 +31,7 @@ class _DecoderSettingsState extends State<DecoderSettings> {
           SettingsRadioSection<String>(
             title: const Text('Decoder'),
             bottomInfo: const Text(
-                'Decoders your phone can\'t use fall back to software decoding.'),
+                'A video that the decoder can\'t play falls back to software decoding.'),
             groupValue: _decoder,
             onChanged: (String? value) {
               if (value != null) {
@@ -35,13 +42,15 @@ class _DecoderSettingsState extends State<DecoderSettings> {
                 });
               }
             },
-            tiles: hardwareDecodersList.entries
-                .map((e) => SettingsTile<String>.radioTile(
-                      title: Text(e.key),
-                      description: Text(e.value),
-                      radioValue: e.key,
-                    ))
-                .toList(),
+            tiles: [
+              for (final MapEntry(key: decoder, value: name)
+                  in hardwareDecodersList.entries)
+                SettingsTile<String>.radioTile(
+                  title: Text(name),
+                  description: Text(_descriptions[decoder]!),
+                  radioValue: decoder,
+                ),
+            ],
           ),
         ],
       ),

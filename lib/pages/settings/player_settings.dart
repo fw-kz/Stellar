@@ -5,6 +5,7 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/settings/settings_dropdown_tile.dart';
 import 'package:kazumi/pages/player/controller/player_aspect_ratio.dart';
+import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
 import 'package:kazumi/pages/settings/low_memory_mode_settings.dart';
 import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/services/storage/storage.dart';
@@ -250,17 +251,26 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                 leading: SF.chip,
                 onPressed: (_) async {
                   await context.pushNamed('/settings/player/decoder');
+                  if (mounted) setState(() {});
                 },
                 title: Text('Hardware decoder'),
+                value: Text(hardwareDecodersList[
+                        GStorage.getSetting(SettingsKeys.hardwareDecoder)] ??
+                    ''),
                 trailing: const SettingsChevron(),
               ),
               const LowMemoryModeSettingsTile(),
               SettingsTile(
                 leading: SF.sparkles,
                 onPressed: (_) async {
-                  context.pushNamed('/settings/player/super');
+                  await context.pushNamed('/settings/player/super');
+                  if (mounted) setState(() {});
                 },
                 title: Text('Upscaling'),
+                value: Text(SuperResolutionMode.fromStorageValue(
+                        GStorage.getSetting(
+                            SettingsKeys.defaultSuperResolutionMode))
+                    .label),
                 trailing: const SettingsChevron(),
               ),
             ],

@@ -425,13 +425,7 @@ abstract class _PlayerPlaybackController with Store {
       if (!identical(mediaPlayer, currentPlayer)) {
         return;
       }
-      final shaders = switch (mode) {
-        SuperResolutionMode.off => null,
-        SuperResolutionMode.sharpen => mpvAnime4KShadersSharpen,
-        SuperResolutionMode.efficiency => mpvAnime4KShadersLite,
-        SuperResolutionMode.quality => mpvAnime4KShaders,
-      };
-      if (shaders == null) {
+      if (!mode.isOn) {
         await pp.command(['change-list', 'glsl-shaders', 'clr', '']);
       } else {
         await pp.command([
@@ -440,7 +434,7 @@ abstract class _PlayerPlaybackController with Store {
           'set',
           buildShadersAbsolutePath(
             shaderAssetService.shadersDirectory.path,
-            shaders,
+            mode.shaders,
           ),
         ]);
       }
@@ -495,8 +489,8 @@ abstract class _PlayerPlaybackController with Store {
     });
   }
 
-  /// Draws the video as large as it is shown while [mode] enlarges it, and at
-  /// its own size otherwise.
+  /// Draws the video as large as it is shown while [mode] is on, and at its own
+  /// size otherwise.
   Future<void> _drawAsShown(SuperResolutionMode mode) async {
     final player = mediaPlayer;
     final controller = videoController;
@@ -506,7 +500,7 @@ abstract class _PlayerPlaybackController with Store {
     }
     // Without hardware decoding the frames never reach the graphics chip, and
     // the shaders don't run.
-    final size = hAenable && mode.enlarges
+    final size = hAenable && mode.isOn
         ? upscaledSize(video: video, shown: _shown, fit: _shownFit)
         : null;
     if (size == _upscaled && (size == null || video == _upscaledFrom)) {
@@ -538,7 +532,7 @@ abstract class _PlayerPlaybackController with Store {
   /// when there is nothing to tell. [screen] is the whole screen, in pixels.
   Future<String?> describeUpscaling(Size screen) async {
     final video = videoSize;
-    if (!superResolutionMode.enlarges || video.isEmpty) {
+    if (!superResolutionMode.isOn || video.isEmpty) {
       return null;
     }
     if (!hAenable) {

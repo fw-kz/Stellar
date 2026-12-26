@@ -71,33 +71,41 @@ Map<String, String> bangumiHTTPHeader = {
   'content-type': 'application/json'
 };
 
-/// 可选硬件解码器
+/// The hardware decoders to choose from, by mpv's name for each.
 const Map<String, String> hardwareDecodersList = {
-  'auto-safe': 'Best decoder',
-  'auto-copy': 'Best decoder with copy',
-  'videotoolbox': 'Apple VideoToolbox',
-  'videotoolbox-copy': 'Apple VideoToolbox with copy',
+  'videotoolbox': 'VideoToolbox',
+  'videotoolbox-copy': 'VideoToolbox with copy',
+  'auto-safe': 'Automatic',
+  'auto-copy': 'Automatic with copy',
 };
 
-/// The Anime4K models of each upscaling level, in the order they run. The ones
-/// that double the picture only work when it is drawn larger than the video,
-/// which `upscaledSize` takes care of. A 1080p video skips M and L.
-const List<String> mpvAnime4KShaders = [
+/// The shaders of each upscaling level, in the order they run. Every level first
+/// cleans up what compression left behind, then lets the Anime4K models redraw
+/// the lines, and at the end sharpens the outlines at the size of the screen.
+///
+/// The models that double the picture skip a video that is nearly large enough
+/// already, such as one in 1080p.
+const List<String> mpvShadersSharpen = [
+  'Starumi_Clean.glsl',
   'Anime4K_Clamp_Highlights.glsl',
-  'Anime4K_Restore_CNN_VL.glsl',
-  'Anime4K_Upscale_CNN_x2_L.glsl',
-  'Anime4K_Upscale_CNN_x2_S.glsl',
-];
-
-const List<String> mpvAnime4KShadersSharpen = [
   'Anime4K_Restore_CNN_S.glsl',
+  'Starumi_Outlines.glsl',
 ];
 
-const List<String> mpvAnime4KShadersLite = [
+const List<String> mpvShadersEfficient = [
+  'Starumi_Clean.glsl',
   'Anime4K_Clamp_Highlights.glsl',
   'Anime4K_Restore_CNN_M.glsl',
   'Anime4K_Upscale_CNN_x2_M.glsl',
-  'Anime4K_Upscale_CNN_x2_S.glsl',
+  'Starumi_Outlines.glsl',
+];
+
+const List<String> mpvShadersQuality = [
+  'Starumi_Clean.glsl',
+  'Anime4K_Clamp_Highlights.glsl',
+  'Anime4K_Restore_CNN_VL.glsl',
+  'Anime4K_Upscale_CNN_x2_L.glsl',
+  'Starumi_Outlines.glsl',
 ];
 
 /// 可选播放倍速
